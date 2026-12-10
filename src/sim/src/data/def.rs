@@ -172,6 +172,13 @@ impl DataDef {
                     s.id, s.position, s.land
                 ));
             }
+            // One land, one settlement: they share a name.
+            if land.name != s.name {
+                problems.push(format!(
+                    "settlement `{}` is named `{}` but its land `{}` is named `{}`; they must match",
+                    s.id, s.name, s.land, land.name
+                ));
+            }
         }
 
         let settlements_by_id: HashMap<_, _> = self.settlements.iter().map(|s| (s.id.as_str(), s)).collect();

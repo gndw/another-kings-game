@@ -68,3 +68,32 @@
   stroke: var(--map-badge-hover);
   stroke-width: 3;
 }
+
+/* Settlements that are not capitals: a small dot, named only while hovered. */
+.map-view-settlement-minor {
+  cursor: pointer;
+}
+
+.map-view-settlement-hit {
+  fill: transparent;
+}
+
+.map-view-settlement-dot {
+  fill: var(--map-badge-stroke);
+  stroke: var(--map-badge);
+  stroke-width: 1.5;
+}
+
+.map-view-settlement-minor:hover .map-view-settlement-dot {
+  fill: var(--map-badge-hover);
+}
+
+.map-view-settlement-minor .map-view-settlement-label {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.map-view-settlement-minor:hover .map-view-settlement-label,
+.map-view-settlement-minor-shown .map-view-settlement-label {
+  opacity: 1;
+}

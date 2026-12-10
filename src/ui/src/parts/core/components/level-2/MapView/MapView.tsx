@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from "react";
+import { cn } from "cn";
 import type { MapView as MapData } from "@/types";
 import { bounds, territoryPath, type Box } from "@/utils/geometry";
-import { fitLandLabel, settlementBox } from "@/utils/landLabel";
+import { dotClearance, fitLandLabel } from "@/utils/landLabel";
 import SettlementIcon from "../../level-1/SettlementIcon/SettlementIcon";
 import "./MapView.css";
 
@@ -24,9 +25,12 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
   const lands = useMemo(
     () =>
       map.lands.map((l) => {
-        // The name must stay clear of the settlement marker and its name.
-        const obstacles = map.settlements.filter((s) => s.landId === l.id).map((s) => settlementBox(s.position, s.name));
-        return { ...l, d: territoryPath(l.territory), label: fitLandLabel(l.name, l.territory, obstacles) };
+        // A capital's land shares its name, which the capital marker already shows. Other lands
+        // keep their name, placed so it stays clear of their settlement's dot.
+        const hasCapital = map.settlements.some((s) => s.landId === l.id && s.isCapital);
+        const dots = map.settlements.filter((s) => s.landId === l.id).map((s) => dotClearance(s.position));
+        const label = hasCapital ? null : fitLandLabel(l.name, l.territory, dots);
+        return { ...l, d: territoryPath(l.territory), label };
       }),
     [map],
   );
@@ -145,8 +149,25 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
         ))}
       </g>
 
+      {/* other settlements: a small dot; the name shows while the dot or its land is hovered */}
       <g>
-        {map.settlements.map((s) => (
+        {map.settlements.filter((s) => !s.isCapital).map((s) => (
+          <g
+            key={s.id}
+            data-land-id={s.landId}
+            className={cn("map-view-settlement-minor", hoveredLandId === s.landId && "map-view-settlement-minor-shown")}
+            transform={`translate(${s.position[0]} ${s.position[1]})`}
+          >
+            <circle r={10} className="map-view-settlement-hit" />
+            <circle r={4} className="map-view-settlement-dot" />
+            <text y={19} className="map-view-settlement-label">{s.name}</text>
+          </g>
+        ))}
+      </g>
+
+      {/* capitals: the full marker with the name always shown */}
+      <g>
+        {map.settlements.filter((s) => s.isCapital).map((s) => (
           <g
             key={s.id}
             data-land-id={s.landId}

@@ -30,6 +30,8 @@ pub struct SettlementView {
     pub name: String,
     pub land_id: String,
     pub position: Point,
+    /// Capitals get the full marker on the map; other settlements a small dot.
+    pub is_capital: bool,
 }
 
 impl MapView {
@@ -39,6 +41,7 @@ impl MapView {
             &SettlementName,
             &SettlementPosition,
             &SettlementLocatedIn,
+            Has<SettlementCapitalOf>,
         )>();
         let mut lands = world.query::<(
             &LandId,
@@ -65,11 +68,12 @@ impl MapView {
                 .collect(),
             settlements: settlements
                 .iter(world)
-                .map(|(id, name, pos, located_in)| SettlementView {
+                .map(|(id, name, pos, located_in, is_capital)| SettlementView {
                     id: id.0.clone(),
                     name: name.0.clone(),
                     land_id: land_id(located_in.0),
                     position: pos.0,
+                    is_capital,
                 })
                 .collect(),
         };

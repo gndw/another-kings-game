@@ -18,7 +18,7 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
   e.g. `LandId`, `LandName`, `LandTerritory`, `LandTerrain`, `SettlementLocatedIn`.
 - A land has **at most one** settlement. The link is a bevy relationship:
   `SettlementLocatedIn(land)` on the settlement, which bevy mirrors automatically to
-  `LandSettlement` on the land.
+  `LandSettlement` on the land. A land with a settlement has the same name as it (checked when loading), so on a capital's land the map shows only the capital's name; every other land keeps its land name, drawn over its settlement's dot.
 - Terrain is data, not code: each entry in `terrains.ron` (id, name, map colour) is spawned as a terrain entity. A land links to its terrain with the relationship `LandTerrain(terrain)`, mirrored to `TerrainLands` on the terrain. Add terrains in `terrains.ron`, and put gameplay differences there as fields, not as `match`es on a terrain id in code. Views embed a `TerrainView` (id, name, colour) wherever a land's terrain is shown.
 - Kingdoms (`kingdoms.ron`): a kingdom holds lands, `LandKingdom(kingdom)` on the land mirrored to `KingdomLands`, and settlements, `SettlementKingdom(kingdom)` mirrored to `KingdomSettlements`. At spawn a kingdom holds every settlement on its lands. A land is held by at most one kingdom, or none (unclaimed). Its capital is `KingdomCapital(settlement)`, mirrored to `SettlementCapitalOf`, and must sit on one of its lands. Views refer to a kingdom with `KingdomRefView` (id, name).
 - Stable string ids (`KingdomId`, `LandId`, `SettlementId`, `TerrainId`) are what the UI and the map files use. Never expose `Entity` to the UI.

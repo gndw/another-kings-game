@@ -27,6 +27,8 @@ export interface SettlementView {
   name: string;
   landId: string;
   position: Point;
+  /** Capitals get the full marker on the map; other settlements a small dot. */
+  isCapital: boolean;
 }
 
 export interface MapView {

@@ -9,10 +9,11 @@
 //
 // terrain: the `id` of a terrain in terrains.ron
 // territory: one or more polygons; each may have `holes: [[...]]` for lakes.
+// name: a land with a settlement must have the same name as that settlement.
 [
     (
         id: "westreach",
-        name: "Westreach",
+        name: "Westhold",
         terrain: "hills",
         territory: [
             (outer: [
@@ -52,7 +53,7 @@
     ),
     (
         id: "kingsmouth",
-        name: "Kingsmouth",
+        name: "Kingsport",
         terrain: "plains",
         territory: [
             (outer: [
@@ -79,7 +80,7 @@
     ),
     (
         id: "thornmark",
-        name: "Thornmark",
+        name: "Thornwall",
         terrain: "hills",
         territory: [
             (outer: [

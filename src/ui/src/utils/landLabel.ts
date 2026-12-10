@@ -126,8 +126,8 @@ export function fitLandLabel(name: string, polys: Polygon[], obstacles: Point[][
   return label;
 }
 
-/** Map-unit box around a settlement's icon and the name drawn under it, for `fitLandLabel`. */
-export const settlementBox = ([x, y]: Point, name: string): Point[] => {
-  const half = Math.max(18, (name.length * 7.2) / 2 + 6);
-  return [[x - half, y - 18], [x + half, y - 18], [x + half, y + 38], [x - half, y + 38]];
+/** Box around a settlement dot (r 4 plus its ring, and a small gap), for `fitLandLabel` to avoid. */
+export const dotClearance = ([x, y]: Point): Point[] => {
+  const r = 9;
+  return [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]];
 };

@@ -2,12 +2,13 @@
 //
 // land: the `id` of a land in lands.ron
 // position: where the settlement is drawn; must lie inside its land.
+// name: must equal the name of its land in lands.ron.
 [
     (
         id: "kingsport",
         name: "Kingsport",
         land: "kingsmouth",
-        // On Kingsmouth's south coast, facing Fennmoor across the strait.
+        // On the south coast, facing Fennmoor across the strait.
         position: (580, 460),
     ),
     (
@@ -23,5 +24,26 @@
         land: "thornmark",
         // In the north-eastern hills, facing Frostholm.
         position: (750, 165),
+    ),
+    (
+        id: "brightvale",
+        name: "Brightvale",
+        land: "brightvale",
+        // In the middle of the farmland vale.
+        position: (395, 532),
+    ),
+    (
+        id: "ashwood",
+        name: "Ashwood",
+        land: "ashwood",
+        // In a clearing in the heart of the wood.
+        position: (633, 285),
+    ),
+    (
+        id: "emberfell",
+        name: "Emberfell",
+        land: "emberfell",
+        // On the main island of Emberfell.
+        position: (96, 619),
     ),
 ]
