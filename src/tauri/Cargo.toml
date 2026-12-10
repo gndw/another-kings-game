@@ -1,0 +1,18 @@
+[package]
+name = "another-kings-game"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "another_kings_game_lib"
+# Desktop only needs rlib. Mobile targets need "staticlib" and "cdylib" back,
+# but building those on every dev rebuild roughly triples link time.
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+sim = { path = "../sim" }
+tauri = { version = "2", features = [] }
+serde.workspace = true

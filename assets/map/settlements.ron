@@ -1,0 +1,28 @@
+// Settlements of the Isle of Varrow. A land holds at most one settlement.
+//
+// kind: Castle | City | Temple
+// land: the `id` of a land in lands.ron
+// position: where the settlement is drawn; must lie inside its land.
+[
+    (
+        id: "kingsheart_castle",
+        name: "Kingsheart Castle",
+        kind: Castle,
+        land: "kingsheart",
+        position: (495, 345),
+    ),
+    (
+        id: "port_saltreach",
+        name: "Port Saltreach",
+        kind: City,
+        land: "saltreach",
+        position: (560, 560),
+    ),
+    (
+        id: "ashwood_abbey",
+        name: "Ashwood Abbey",
+        kind: Temple,
+        land: "ashwood",
+        position: (720, 200),
+    ),
+]

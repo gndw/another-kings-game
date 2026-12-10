@@ -1,0 +1,154 @@
+import { useMemo, useRef, useState } from "react";
+import type { MapView as MapData } from "@/types";
+import { bounds, labelPoint, territoryPath, type Box } from "@/utils/geometry";
+import { TERRAIN_COLOR } from "@/constants/terrain";
+import SettlementIcon from "../../level-1/SettlementIcon/SettlementIcon";
+import "./MapView.css";
+
+interface MapViewProps {
+  map: MapData;
+  selectedLandId: string | null;
+  onSelectLand: (id: string | null) => void;
+}
+
+const MIN_ZOOM_W = 150;
+const DRAG_THRESHOLD_PX = 4;
+
+const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const home = useMemo(() => bounds(map.lands.flatMap((l) => l.territory), 120), [map]);
+  const [view, setView] = useState<Box>(home);
+  const [hoveredLandId, setHoveredLandId] = useState<string | null>(null);
+  const drag = useRef<{ start: DOMPoint; view: Box; ctm: DOMMatrix; moved: boolean } | null>(null);
+
+  const lands = useMemo(
+    () => map.lands.map((l) => ({ ...l, d: territoryPath(l.territory), label: labelPoint(l.territory) })),
+    [map],
+  );
+
+  /** Screen (client) coordinates → map coordinates, using a given CTM. */
+  const toMap = (x: number, y: number, ctm: DOMMatrix) =>
+    new DOMPoint(x, y).matrixTransform(ctm.inverse());
+
+  const onWheel = (e: React.WheelEvent) => {
+    const ctm = svgRef.current?.getScreenCTM();
+    if (!ctm) return;
+    const p = toMap(e.clientX, e.clientY, ctm);
+    const factor = Math.exp(e.deltaY * 0.0015);
+    setView((v) => {
+      const w = Math.min(Math.max(v.w * factor, MIN_ZOOM_W), home.w * 3);
+      const k = w / v.w;
+      // keep the point under the cursor fixed
+      return { x: p.x - (p.x - v.x) * k, y: p.y - (p.y - v.y) * k, w, h: v.h * k };
+    });
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    const ctm = svgRef.current?.getScreenCTM();
+    if (!ctm || e.button !== 0) return;
+    drag.current = { start: new DOMPoint(e.clientX, e.clientY), view, ctm, moved: false };
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    if (!d.moved && Math.hypot(e.clientX - d.start.x, e.clientY - d.start.y) < DRAG_THRESHOLD_PX) return;
+    if (!d.moved) {
+      d.moved = true;
+      svgRef.current?.setPointerCapture(e.pointerId);
+    }
+    const a = toMap(d.start.x, d.start.y, d.ctm);
+    const b = toMap(e.clientX, e.clientY, d.ctm);
+    setView({ ...d.view, x: d.view.x - (b.x - a.x), y: d.view.y - (b.y - a.y) });
+  };
+
+  const onPointerUp = (e: React.PointerEvent) => {
+    const d = drag.current;
+    drag.current = null;
+    if (d?.moved) return; // was a pan, not a click
+    const landId = (e.target as Element).closest("[data-land-id]")?.getAttribute("data-land-id");
+    onSelectLand(landId ?? null);
+  };
+
+  const hovered = hoveredLandId ? lands.find((l) => l.id === hoveredLandId) : null;
+  const selected = selectedLandId ? lands.find((l) => l.id === selectedLandId) : null;
+
+  return (
+    <svg
+      ref={svgRef}
+      className="map-view"
+      viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+      onWheel={onWheel}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onDoubleClick={() => setView(home)}
+    >
+      <defs>
+        <radialGradient id="sea" cx="50%" cy="50%" r="75%">
+          <stop offset="0%" style={{ stopColor: "var(--map-sea-inner)" }} />
+          <stop offset="100%" style={{ stopColor: "var(--map-sea-outer)" }} />
+        </radialGradient>
+        <filter id="paper" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={3} seed={7} />
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.18 0" />
+          <feComposite in2="SourceGraphic" operator="in" />
+          <feBlend in="SourceGraphic" mode="multiply" />
+        </filter>
+      </defs>
+
+      <rect x={home.x - home.w * 2} y={home.y - home.h * 2} width={home.w * 5} height={home.h * 5} fill="url(#sea)" />
+
+      {/* shallow water: thick strokes under the land read as a coastline halo */}
+      <g className="map-view-coast">
+        {lands.map((l) => <path key={l.id} d={l.d} className="map-view-coast-outer" />)}
+        {lands.map((l) => <path key={l.id} d={l.d} className="map-view-coast-inner" />)}
+      </g>
+
+      <g filter="url(#paper)">
+        {lands.map((l) => (
+          <path
+            key={l.id}
+            d={l.d}
+            data-land-id={l.id}
+            className="map-view-land"
+            fill={TERRAIN_COLOR[l.terrain]}
+            fillRule="evenodd"
+            onPointerEnter={() => setHoveredLandId(l.id)}
+            onPointerLeave={() => setHoveredLandId((h) => (h === l.id ? null : h))}
+          />
+        ))}
+      </g>
+
+      {hovered && hovered !== selected && <path d={hovered.d} className="map-view-land-hover" />}
+      {selected && <path d={selected.d} className="map-view-land-selected" />}
+
+      <g className="map-view-land-labels">
+        {lands.map((l) => {
+          // keep the label clear of a settlement sitting near the centre
+          const s = l.settlementId ? map.settlements.find((s) => s.id === l.settlementId) : null;
+          const [x, y] = s && Math.hypot(s.position[0] - l.label[0], s.position[1] - l.label[1]) < 50
+            ? [l.label[0], s.position[1] - 34]
+            : l.label;
+          return <text key={l.id} x={x} y={y} className="map-view-land-label">{l.name}</text>;
+        })}
+      </g>
+
+      <g>
+        {map.settlements.map((s) => (
+          <g
+            key={s.id}
+            data-land-id={s.landId}
+            className="map-view-settlement"
+            transform={`translate(${s.position[0]} ${s.position[1]})`}
+          >
+            <SettlementIcon kind={s.kind} />
+            <text y={30} className="map-view-settlement-label">{s.name}</text>
+          </g>
+        ))}
+      </g>
+    </svg>
+  );
+};
+
+export default MapView;

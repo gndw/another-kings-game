@@ -1,0 +1,9 @@
+.settlement-icon-badge {
+  fill: var(--map-badge);
+  stroke: var(--map-badge-stroke);
+  stroke-width: 2;
+}
+
+.settlement-icon-glyph {
+  fill: var(--map-glyph);
+}

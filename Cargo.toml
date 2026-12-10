@@ -1,0 +1,17 @@
+[workspace]
+resolver = "3"
+members = ["src/sim", "src/tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+bevy_ecs = "0.20"
+ron = "0.12"
+serde = { version = "1", features = ["derive"] }
+
+# Faster dev rebuilds: dependencies carry no debug info, which shrinks what the
+# linker has to process. Our own crates keep full debug info.
+[profile.dev.package."*"]
+debug = false

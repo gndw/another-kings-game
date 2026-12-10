@@ -1,0 +1,13 @@
+{
+  "name": "another-kings-game",
+  "private": true,
+  "workspaces": ["src/ui"],
+  "scripts": {
+    "dev": "tauri dev --additional-watch-folders assets",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}
