@@ -15,7 +15,7 @@ interface LandPanelProps {
 const LandPanel = ({ land, settlement, onClose }: LandPanelProps) => {
 
   return (
-    <Card className="w-[280px] gap-3 rounded-sm border bg-card text-sm shadow-[0_8px_24px_rgba(0,0,0,0.5)] ring-0">
+    <Card className="w-[280px] gap-3 rounded-sm border bg-card text-sm shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-0">
       <CardHeader>
         <CardTitle className="text-base font-semibold tracking-wider uppercase">{land.name}</CardTitle>
         <CardAction>

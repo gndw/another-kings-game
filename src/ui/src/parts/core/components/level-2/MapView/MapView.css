@@ -34,8 +34,8 @@
   stroke-linejoin: round;
 }
 
-.map-view-land-hover { fill: rgba(255, 255, 255, 0.14); stroke: var(--map-hover); stroke-width: 2.5; }
-.map-view-land-selected { fill: rgba(255, 255, 255, 0.2); stroke: var(--map-selected); stroke-width: 4; }
+.map-view-land-hover { fill: rgba(0, 0, 0, 0.06); stroke: var(--map-hover); stroke-width: 2.5; }
+.map-view-land-selected { fill: rgba(0, 0, 0, 0.1); stroke: var(--map-selected); stroke-width: 4; }
 
 .map-view-land-label,
 .map-view-settlement-label {

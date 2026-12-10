@@ -5,7 +5,7 @@ interface MapTitleProps {
 const MapTitle = ({ title }: MapTitleProps) => {
 
   return (
-    <header className="font-heading text-lg font-semibold tracking-[0.25em] whitespace-nowrap text-foreground uppercase [text-shadow:0_2px_6px_rgba(0,0,0,0.6)]">
+    <header className="font-heading text-lg font-semibold tracking-[0.25em] whitespace-nowrap text-foreground uppercase [text-shadow:0_1px_4px_rgba(255,255,255,0.8)]">
       {title}
     </header>
   );
