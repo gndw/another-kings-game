@@ -3140,6 +3140,7 @@ dependencies = [
  "bevy_ecs",
  "ron",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
