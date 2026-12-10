@@ -1,11 +1,11 @@
 import type { LandTerrain } from "../types";
 
-// Grayscale placeholders, lightest (open land) to darkest (rough land).
+// Soft, desaturated fills, so the land reads by terrain without overpowering the map.
 export const TERRAIN_COLOR: Record<LandTerrain, string> = {
-  Farmlands: "#fafafa",
-  Plains: "#f0f0f0",
-  Marsh: "#e6e6e6",
-  Hills: "#dcdcdc",
-  Forest: "#d2d2d2",
-  Mountains: "#c8c8c8",
+  Farmlands: "#efe9cf",
+  Plains: "#e3ead0",
+  Marsh: "#d5e0d6",
+  Hills: "#e3dccb",
+  Forest: "#cddcc6",
+  Mountains: "#d6d3cf",
 };

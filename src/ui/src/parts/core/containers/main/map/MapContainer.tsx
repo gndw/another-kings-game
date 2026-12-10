@@ -1,18 +1,21 @@
 import { useState } from "react";
-import type { MapView as MapData } from "@/types";
+import { useLoad } from "@/hooks/useLoad";
+import { getMap } from "@/services/sim-service";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
 import MapView from "../../../components/level-2/MapView/MapView";
 import LandPanel from "../../../components/level-2/LandPanel/LandPanel";
 import MapTitle from "../../../components/level-1/MapTitle/MapTitle";
 import ControlsHint from "../../../components/level-1/ControlsHint/ControlsHint";
+import LoadStatusContainer from "../../LoadStatusContainer";
 
-interface MapContainerProps {
-  map: MapData;
-}
+const MapContainer = () => {
 
-const MapContainer = ({ map }: MapContainerProps) => {
-
+  const { data: map, error } = useLoad(getMap);
   const [selectedLandId, setSelectedLandId] = useState<string | null>(null);
+
+  if (!map) {
+    return <LoadStatusContainer what="map" error={error} />;
+  }
 
   const land = map.lands.find((l) => l.id === selectedLandId) ?? null;
   const settlement = land?.settlementId ? map.settlements.find((s) => s.id === land.settlementId) ?? null : null;

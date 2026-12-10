@@ -20,7 +20,7 @@ install: node_modules
 
 ## Run the desktop app in dev mode (Vite + Tauri, hot reload for the UI)
 run: node_modules
-	npm run dev
+	node node_modules/@tauri-apps/cli/tauri.js dev --additional-watch-folders assets
 
 ## Build a release bundle
 build: node_modules

@@ -5,7 +5,7 @@ pub mod view;
 use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError};
-pub use view::MapView;
+pub use view::{LandRowView, MapView, SettlementRowView};
 
 /// Owns the ECS world. The UI bridge talks only to this type.
 pub struct Simulation {
@@ -25,5 +25,13 @@ impl Simulation {
 
     pub fn map_view(&mut self) -> MapView {
         MapView::from_world(&mut self.world)
+    }
+
+    pub fn land_rows(&mut self) -> Vec<LandRowView> {
+        LandRowView::all(&mut self.world)
+    }
+
+    pub fn settlement_rows(&mut self) -> Vec<SettlementRowView> {
+        SettlementRowView::all(&mut self.world)
     }
 }

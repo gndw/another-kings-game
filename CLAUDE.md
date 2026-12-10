@@ -20,7 +20,7 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
   `SettlementLocatedIn(land)` on the settlement, which bevy mirrors automatically to
   `LandSettlement` on the land.
 - Stable string ids (`LandId`, `SettlementId`) are what the UI and the map files use. Never expose `Entity` to the UI.
-- Static geometry is sent to the UI once (`get_map`). Dynamic state should go out as small per-tick updates later.
+- Each UI screen has its own Tauri command and view (`get_map` → `MapView`, `get_lands` → `LandRowView`, `get_settlements` → `SettlementRowView`). Only `get_map` carries geometry. Dynamic state should go out as small per-tick updates later.
 - Neighbouring lands in `lands.ron` must repeat the exact same border points.
 
 ## UI structure (`src/ui/src`)
@@ -28,12 +28,12 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
 - `parts/core/templates/X/X.tsx + X.css`: layout only. Content comes in through slot props (`map`, `top`, `right`, `children`…).
 - `parts/core/components/level-1/X/`: atoms. `level-2/X/` holds composites built from level-1 pieces. Components are presentational: data comes in as props and events go out as `onX` callbacks. They never call `services/`.
 - `parts/core/containers/`: they load data, own state and put templates and components together, with no CSS of their own. A screen's containers go under `containers/main/<screen>/`.
-- Screens: `MainContainer` renders `GameTemplate`, with `LeftSideBarContainer` in the left sidebar and the active screen in the center. The screen list is `constants/screens.ts`. To add a screen (kingdoms, resources, guilds…), add its id and a row there, then a `case` in `MainContainer`'s `renderScreen` that renders its `containers/main/<screen>/` container. Data shared across screens, such as the map, loads once in `MainContainer`.
+- Screens: `MainContainer` renders `GameTemplate`, with `LeftSideBarContainer` in the left sidebar and the active screen in the center. The screen list is `constants/screens.ts`. To add a screen (kingdoms, resources, guilds…), add its id and a row there, then a `case` in `MainContainer`'s `renderScreen` that renders its `containers/main/<screen>/` container. Each screen has its own sim call and its screen container loads it with `useLoad` (`hooks/useLoad.ts`), showing `LoadStatusContainer` until it arrives. `useLoad` is stale-while-revalidate: it keeps each call's last result in memory, shows it at once when the screen reopens, and always refetches, swapping in the new data when it lands. Pass it a module-level service function (it is the cache key): the map screen calls `get_map`, Lands `get_lands`, Settlements `get_settlements`. `MainContainer` loads nothing. List screens use `PageTemplate` and a shadcn `Table`.
 - Write each one as `const X = ({ ... }: XProps) => { ... }` and `export default X`.
 - **UI kit is shadcn/ui** (Radix base, Tailwind v4). Build widgets from the primitives in `parts/core/components/ui/` (add more with `npx shadcn@latest add <name>` from `src/ui`; `components.json` already points there). Don't hand-edit those files beyond theming. They're vendored, and our own components wrap them.
 - Style with Tailwind classes. Add an `X.css` beside a component only for what Tailwind handles badly (SVG map styling such as `MapView.css`), with kebab-case classes prefixed by the component name (`map-view-land`).
-- Theme: **grayscale and monospace for now.** Colour waits until the art direction is decided, so don't add hues. Every colour lives in `index.css`: shadcn's tokens (`--card`, `--primary`…) for the UI and `--map-*` tokens for the SVG map. The one exception is the terrain fills in `constants/terrain.ts`. The font is JetBrains Mono for everything (`font-sans`, `font-heading` and `font-mono` all point to it). Change colours there, never hard-code them in components.
-- Import with the `@/` alias (`@/types`, `@/parts/core/components/ui/button`). Use `utils/` for pure helpers, `constants/` for constant tables and `services/` for Tauri `invoke` calls.
+- Theme: **grayscale and monospace for now**, except the map, which has soft, desaturated colour (pale blue sea, pastel terrain). Keep it muted and add no other hues until the art direction is decided. Every colour lives in `index.css`: shadcn's tokens (`--card`, `--primary`…) for the UI and `--map-*` tokens for the SVG map. The one exception is the terrain fills in `constants/terrain.ts`. The font is JetBrains Mono for everything (`font-sans`, `font-heading` and `font-mono` all point to it). Change colours there, never hard-code them in components.
+- Import with the `@/` alias (`@/types`, `@/parts/core/components/ui/button`). Use `utils/` for pure helpers, `hooks/` for React hooks, `constants/` for constant tables and `services/` for Tauri `invoke` calls.
 
 ## Testing
 
@@ -50,6 +50,7 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
 ## Commands
 
 - `make run`: runs the app in dev mode (installs npm deps the first time, starts Vite on :5173, then runs `tauri dev`). Leave it running. UI edits hot-reload in the window, and Rust or `assets/map` edits rebuild and restart the app automatically (about 4 s).
+- `make run` and `beforeDevCommand` (`tauri.conf.json`) start Tauri and Vite with `node <script>.js`, not `npm run`: npm's `.cmd` shims are batch files, and closing the app would leave a "Terminate batch job (Y/N)?" prompt. Keep it that way.
 - Dev build speed depends on `crate-type = ["rlib"]` in `src/tauri/Cargo.toml` and on `debug = false` for dependencies in the root `Cargo.toml`. Keep both.
 - `make check`: `cargo build` plus a TypeScript typecheck
 - `make build`: release bundle

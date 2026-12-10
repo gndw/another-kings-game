@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "dev.anotherkings.game",
   "build": {
-    "beforeDevCommand": "npm run dev -w src/ui",
+    "beforeDevCommand": "node node_modules/vite/bin/vite.js src/ui",
     "devUrl": "http://localhost:5173",
     "beforeBuildCommand": "npm run build -w src/ui",
     "frontendDist": "../ui/dist"

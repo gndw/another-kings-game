@@ -29,10 +29,10 @@
   --ring: #737373;
   --radius: 0.125rem;
 
-  --map-sea-inner: #cfcfcf;
-  --map-sea-outer: #b3b3b3;
-  --map-coast-outer: #9a9a9a;
-  --map-coast-inner: #e6e6e6;
+  --map-sea-inner: #dde8ef;
+  --map-sea-outer: #c3d4e0;
+  --map-coast-outer: #a9bfcf;
+  --map-coast-inner: #edf3f6;
   --map-land-border: #8a8a8a;
   --map-hover: #262626;
   --map-selected: #000000;
