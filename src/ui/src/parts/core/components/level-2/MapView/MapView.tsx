@@ -142,7 +142,7 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
             className="map-view-settlement"
             transform={`translate(${s.position[0]} ${s.position[1]})`}
           >
-            <SettlementIcon kind={s.kind} />
+            <SettlementIcon />
             <text y={30} className="map-view-settlement-label">{s.name}</text>
           </g>
         ))}

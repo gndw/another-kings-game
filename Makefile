@@ -1,4 +1,4 @@
-.PHONY: run web build check install clean
+.PHONY: run build check install clean
 
 # Shell-agnostic helpers (GNU make on Windows runs recipes in cmd.exe).
 ifeq ($(OS),Windows_NT)
@@ -21,10 +21,6 @@ install: node_modules
 ## Run the desktop app in dev mode (Vite + Tauri, hot reload for the UI)
 run: node_modules
 	npm run dev
-
-## UI only, in the browser (no Tauri build); the sim answers via `cargo run --bin dump_map`
-web: node_modules
-	npm run dev -w src/ui -- --open
 
 ## Build a release bundle
 build: node_modules

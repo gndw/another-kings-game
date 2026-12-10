@@ -8,7 +8,6 @@ export interface Polygon {
 }
 
 export type LandTerrain = "Plains" | "Farmlands" | "Hills" | "Mountains" | "Forest" | "Marsh";
-export type SettlementKind = "Castle" | "City" | "Temple";
 
 export interface LandView {
   id: string;
@@ -21,7 +20,6 @@ export interface LandView {
 export interface SettlementView {
   id: string;
   name: string;
-  kind: SettlementKind;
   landId: string;
   position: Point;
 }

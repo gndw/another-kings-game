@@ -20,7 +20,7 @@ const MapContainer = ({ map }: MapContainerProps) => {
   return (
     <MapLayout
       map={<MapView map={map} selectedLandId={selectedLandId} onSelectLand={setSelectedLandId} />}
-      top={<MapTitle title="Isle of Varrow" />}
+      top={<MapTitle title="The Varrow Isles" />}
       right={land && <LandPanel land={land} settlement={settlement} onClose={() => setSelectedLandId(null)} />}
       bottom={<ControlsHint hints={["Scroll to zoom", "drag to pan", "double-click to reset"]} />}
     />

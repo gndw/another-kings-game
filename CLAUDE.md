@@ -51,6 +51,5 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
 
 - `make run`: runs the app in dev mode (installs npm deps the first time, starts Vite on :5173, then runs `tauri dev`). Leave it running. UI edits hot-reload in the window, and Rust or `assets/map` edits rebuild and restart the app automatically (about 4 s).
 - Dev build speed depends on `crate-type = ["rlib"]` in `src/tauri/Cargo.toml` and on `debug = false` for dependencies in the root `Cargo.toml`. Keep both.
-- `make web`: the UI alone in the browser, with no Tauri build, for fast UI work. Outside Tauri, `services/sim-service.ts` fetches `/__sim/map` instead of calling `invoke`. A Vite dev middleware (`vite.config.ts`) answers it by running `cargo run -p sim --bin dump_map`, which compiles only the `sim` crate. Vite logs each run as `[sim]` in its terminal. Under WSL it calls the Windows `cargo` through `cmd.exe`, because Linux cargo would rebuild everything slowly on `/mnt/c`. Reload the page to pick up edits to `src/sim` or `assets/map`. When adding a new Tauri command, give it the same browser fallback if the UI needs it.
 - `make check`: `cargo build` plus a TypeScript typecheck
 - `make build`: release bundle

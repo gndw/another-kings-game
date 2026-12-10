@@ -56,7 +56,6 @@ pub struct LandDef {
 pub struct SettlementDef {
     pub id: String,
     pub name: String,
-    pub kind: SettlementKind,
     /// The `id` of the land it sits in.
     pub land: String,
     pub position: Point,
@@ -145,7 +144,6 @@ impl DataDef {
             world.spawn((
                 SettlementId(s.id.clone()),
                 SettlementName(s.name.clone()),
-                s.kind,
                 SettlementPosition(s.position),
                 SettlementLocatedIn(land_entities[s.land.as_str()]),
             ));

@@ -27,7 +27,6 @@ pub struct LandView {
 pub struct SettlementView {
     pub id: String,
     pub name: String,
-    pub kind: SettlementKind,
     pub land_id: String,
     pub position: Point,
 }
@@ -37,7 +36,6 @@ impl MapView {
         let mut settlements = world.query::<(
             &SettlementId,
             &SettlementName,
-            &SettlementKind,
             &SettlementPosition,
             &SettlementLocatedIn,
         )>();
@@ -66,10 +64,9 @@ impl MapView {
                 .collect(),
             settlements: settlements
                 .iter(world)
-                .map(|(id, name, kind, pos, located_in)| SettlementView {
+                .map(|(id, name, pos, located_in)| SettlementView {
                     id: id.0.clone(),
                     name: name.0.clone(),
-                    kind: *kind,
                     land_id: land_id(located_in.0),
                     position: pos.0,
                 })
