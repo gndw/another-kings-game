@@ -11,6 +11,7 @@ use crate::components::*;
 
 pub const LANDS_FILE: &str = "lands.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
+pub const TERRAINS_FILE: &str = "terrains.ron";
 
 #[derive(Debug)]
 pub enum DataError {
@@ -40,15 +41,25 @@ impl std::error::Error for DataError {}
 /// Everything in `assets/map/`.
 #[derive(Debug, Clone)]
 pub struct DataDef {
+    pub terrains: Vec<TerrainDef>,
     pub lands: Vec<LandDef>,
     pub settlements: Vec<SettlementDef>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct TerrainDef {
+    pub id: String,
+    pub name: String,
+    /// Map fill, `#rrggbb`.
+    pub color: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct LandDef {
     pub id: String,
     pub name: String,
-    pub terrain: LandTerrain,
+    /// The `id` of a terrain in `terrains.ron`.
+    pub terrain: String,
     pub territory: Vec<Polygon>,
 }
 
@@ -63,31 +74,47 @@ pub struct SettlementDef {
 
 impl DataDef {
     /// Parse map files from their text content.
-    pub fn from_ron(lands_ron: &str, settlements_ron: &str) -> Result<Self, DataError> {
+    pub fn from_ron(terrains_ron: &str, lands_ron: &str, settlements_ron: &str) -> Result<Self, DataError> {
+        let terrains =
+            ron::from_str(terrains_ron).map_err(|e| DataError::Parse(TERRAINS_FILE.into(), e))?;
         let lands = ron::from_str(lands_ron).map_err(|e| DataError::Parse(LANDS_FILE.into(), e))?;
         let settlements = ron::from_str(settlements_ron)
             .map_err(|e| DataError::Parse(SETTLEMENTS_FILE.into(), e))?;
-        let map = DataDef { lands, settlements };
+        let map = DataDef { terrains, lands, settlements };
         map.validate()?;
         Ok(map)
     }
 
-    /// Load `lands.ron` and `settlements.ron` from a directory.
+    /// Load `terrains.ron`, `lands.ron` and `settlements.ron` from a directory.
     pub fn load_dir(dir: impl AsRef<Path>) -> Result<Self, DataError> {
         let read = |name: &str| {
             std::fs::read_to_string(dir.as_ref().join(name)).map_err(|e| DataError::Io(name.into(), e))
         };
-        Self::from_ron(&read(LANDS_FILE)?, &read(SETTLEMENTS_FILE)?)
+        Self::from_ron(&read(TERRAINS_FILE)?, &read(LANDS_FILE)?, &read(SETTLEMENTS_FILE)?)
     }
 
     /// Catch hand-editing mistakes early, reporting every problem at once.
     pub fn validate(&self) -> Result<(), DataError> {
         let mut problems = Vec::new();
 
+        let mut terrain_ids = HashSet::new();
+        for t in &self.terrains {
+            if !terrain_ids.insert(t.id.as_str()) {
+                problems.push(format!("duplicate terrain id `{}`", t.id));
+            }
+            let hex = t.color.strip_prefix('#').unwrap_or("");
+            if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+                problems.push(format!("terrain `{}` color `{}` is not `#rrggbb`", t.id, t.color));
+            }
+        }
+
         let mut lands_by_id = HashMap::new();
         for land in &self.lands {
             if lands_by_id.insert(land.id.as_str(), land).is_some() {
                 problems.push(format!("duplicate land id `{}`", land.id));
+            }
+            if !terrain_ids.contains(land.terrain.as_str()) {
+                problems.push(format!("land `{}` refers to unknown terrain `{}`", land.id, land.terrain));
             }
             if land.territory.is_empty() {
                 problems.push(format!("land `{}` has no territory", land.id));
@@ -126,15 +153,22 @@ impl DataDef {
         if problems.is_empty() { Ok(()) } else { Err(DataError::Invalid(problems)) }
     }
 
-    /// Spawn one entity per land and per settlement.
+    /// Spawn one entity per terrain, land and settlement.
     pub fn spawn(&self, world: &mut World) {
+        let mut terrain_entities = HashMap::new();
+        for t in &self.terrains {
+            let entity = world
+                .spawn((TerrainId(t.id.clone()), TerrainName(t.name.clone()), TerrainColor(t.color.clone())))
+                .id();
+            terrain_entities.insert(t.id.as_str(), entity);
+        }
         let mut land_entities = HashMap::new();
         for land in &self.lands {
             let entity = world
                 .spawn((
                     LandId(land.id.clone()),
                     LandName(land.name.clone()),
-                    land.terrain,
+                    LandTerrain(terrain_entities[land.terrain.as_str()]),
                     LandTerritory(land.territory.clone()),
                 ))
                 .id();

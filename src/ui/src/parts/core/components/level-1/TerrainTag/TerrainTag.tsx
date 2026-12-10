@@ -1,9 +1,8 @@
 import { Badge } from "@/parts/core/components/ui/badge";
-import { TERRAIN_COLOR } from "@/constants/terrain";
-import type { LandTerrain } from "@/types";
+import type { TerrainView } from "@/types";
 
 interface TerrainTagProps {
-  terrain: LandTerrain;
+  terrain: TerrainView;
 }
 
 const TerrainTag = ({ terrain }: TerrainTagProps) => {
@@ -12,9 +11,9 @@ const TerrainTag = ({ terrain }: TerrainTagProps) => {
     <Badge variant="outline" className="h-6 gap-2 px-2.5 text-xs text-card-foreground">
       <span
         className="size-3 rounded-[2px] border border-foreground/40"
-        style={{ background: TERRAIN_COLOR[terrain] }}
+        style={{ background: terrain.color }}
       />
-      {terrain}
+      {terrain.name}
     </Badge>
   );
 };

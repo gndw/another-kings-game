@@ -3,7 +3,9 @@
 pub mod landlist;
 pub mod mapview;
 pub mod settlementlist;
+pub mod terrainview;
 
 pub use landlist::*;
 pub use mapview::*;
 pub use settlementlist::*;
+pub use terrainview::*;

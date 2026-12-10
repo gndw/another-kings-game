@@ -5,12 +5,12 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
 ## Layout
 
 - `src/sim`: the simulation as plain `bevy_ecs` (not the full Bevy engine). It must not depend on Tauri.
-  - `components/`: one file per entity (`land.rs`, `settlement.rs`). Shared types (`Point`, `Polygon`) live in `mod.rs`, which re-exports everything.
+  - `components/`: one file per entity (`land.rs`, `settlement.rs`, `terrain.rs`). Shared types (`Point`, `Polygon`) live in `mod.rs`, which re-exports everything.
   - `data/def.rs`: everything about the map files. It holds the `*Def` structs the RON files deserialize into and `DataDef` (all of them together), plus its `impl` that loads, validates and spawns them. It also has `DataError`, the file-name constants and the point-in-polygon helper.
   - `view/`: serializable snapshots for the UI, one file per view (`mapview.rs` → `MapView`).
 - `src/tauri`: a thin bridge. It owns the `Simulation` and exposes Tauri commands.
 - `src/ui`: React app (npm workspace). It renders the map as SVG.
-- `assets/map`: the hand-made map as RON files (`lands.ron`, `settlements.ron`). These are embedded into the Tauri binary with `include_str!`, so rebuild after editing them.
+- `assets/map`: the hand-made map as RON files (`terrains.ron`, `lands.ron`, `settlements.ron`). These are embedded into the Tauri binary with `include_str!`, so rebuild after editing them.
 
 ## Conventions
 
@@ -19,7 +19,8 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
 - A land has **at most one** settlement. The link is a bevy relationship:
   `SettlementLocatedIn(land)` on the settlement, which bevy mirrors automatically to
   `LandSettlement` on the land.
-- Stable string ids (`LandId`, `SettlementId`) are what the UI and the map files use. Never expose `Entity` to the UI.
+- Terrain is data, not code: each entry in `terrains.ron` (id, name, map colour) is spawned as a terrain entity. A land links to its terrain with the relationship `LandTerrain(terrain)`, mirrored to `TerrainLands` on the terrain. Add terrains in `terrains.ron`, and put gameplay differences there as fields, not as `match`es on a terrain id in code. Views embed a `TerrainView` (id, name, colour) wherever a land's terrain is shown.
+- Stable string ids (`LandId`, `SettlementId`, `TerrainId`) are what the UI and the map files use. Never expose `Entity` to the UI.
 - Each UI screen has its own Tauri command and view (`get_map` → `MapView`, `get_lands` → `LandRowView`, `get_settlements` → `SettlementRowView`). Only `get_map` carries geometry. Dynamic state should go out as small per-tick updates later.
 - Neighbouring lands in `lands.ron` must repeat the exact same border points.
 
@@ -32,7 +33,7 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
 - Write each one as `const X = ({ ... }: XProps) => { ... }` and `export default X`.
 - **UI kit is shadcn/ui** (Radix base, Tailwind v4). Build widgets from the primitives in `parts/core/components/ui/` (add more with `npx shadcn@latest add <name>` from `src/ui`; `components.json` already points there). Don't hand-edit those files beyond theming. They're vendored, and our own components wrap them.
 - Style with Tailwind classes. Add an `X.css` beside a component only for what Tailwind handles badly (SVG map styling such as `MapView.css`), with kebab-case classes prefixed by the component name (`map-view-land`).
-- Theme: **grayscale and monospace for now**, except the map, which has soft, desaturated colour (pale blue sea, pastel terrain). Keep it muted and add no other hues until the art direction is decided. Every colour lives in `index.css`: shadcn's tokens (`--card`, `--primary`…) for the UI and `--map-*` tokens for the SVG map. The one exception is the terrain fills in `constants/terrain.ts`. The font is JetBrains Mono for everything (`font-sans`, `font-heading` and `font-mono` all point to it). Change colours there, never hard-code them in components.
+- Theme: **grayscale and monospace for now**, except the map, which has soft, desaturated colour (pale blue sea, pastel terrain). Keep it muted and add no other hues until the art direction is decided. Every colour lives in `index.css`: shadcn's tokens (`--card`, `--primary`…) for the UI and `--map-*` tokens for the SVG map. The one exception is the terrain fills, which are game data in `assets/map/terrains.ron`. The font is JetBrains Mono for everything (`font-sans`, `font-heading` and `font-mono` all point to it). Change colours there, never hard-code them in components.
 - Import with the `@/` alias (`@/types`, `@/parts/core/components/ui/button`). Use `utils/` for pure helpers, `hooks/` for React hooks, `constants/` for constant tables and `services/` for Tauri `invoke` calls.
 
 ## Testing

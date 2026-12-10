@@ -1,7 +1,6 @@
 use bevy_ecs::prelude::*;
-use serde::{Deserialize, Serialize};
 
-use super::{Polygon, SettlementLocatedIn};
+use super::{Polygon, SettlementLocatedIn, TerrainLands};
 
 /// Stable, human-readable id from the map files (e.g. `"kingsheart"`).
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
@@ -14,15 +13,10 @@ pub struct LandName(pub String);
 #[derive(Component, Debug, Clone)]
 pub struct LandTerritory(pub Vec<Polygon>);
 
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum LandTerrain {
-    Plains,
-    Farmlands,
-    Hills,
-    Mountains,
-    Forest,
-    Marsh,
-}
+/// The terrain entity this land is made of. Bevy mirrors it to [`TerrainLands`] on the terrain.
+#[derive(Component, Debug)]
+#[relationship(relationship_target = TerrainLands)]
+pub struct LandTerrain(pub Entity);
 
 /// Back-reference to the (at most one) settlement in this land.
 /// Maintained automatically by bevy from [`SettlementLocatedIn`]; never insert it by hand.

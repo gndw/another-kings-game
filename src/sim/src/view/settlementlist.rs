@@ -4,6 +4,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
+use super::TerrainView;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,7 +13,7 @@ pub struct SettlementRowView {
     pub name: String,
     pub land_id: String,
     pub land_name: String,
-    pub land_terrain: LandTerrain,
+    pub land_terrain: TerrainView,
 }
 
 impl SettlementRowView {
@@ -27,7 +28,7 @@ impl SettlementRowView {
                     name: name.0.clone(),
                     land_id: land.get::<LandId>()?.0.clone(),
                     land_name: land.get::<LandName>()?.0.clone(),
-                    land_terrain: *land.get::<LandTerrain>()?,
+                    land_terrain: TerrainView::of(world, land.get::<LandTerrain>()?.0)?,
                 })
             })
             .collect();

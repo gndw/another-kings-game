@@ -7,12 +7,17 @@ export interface Polygon {
   holes?: Point[][];
 }
 
-export type LandTerrain = "Plains" | "Farmlands" | "Hills" | "Mountains" | "Forest" | "Marsh";
+/** A terrain type from `assets/map/terrains.ron`. `color` is the land's map fill (`#rrggbb`). */
+export interface TerrainView {
+  id: string;
+  name: string;
+  color: string;
+}
 
 export interface LandView {
   id: string;
   name: string;
-  terrain: LandTerrain;
+  terrain: TerrainView;
   territory: Polygon[];
   settlementId: string | null;
 }
@@ -33,7 +38,7 @@ export interface MapView {
 export interface LandRowView {
   id: string;
   name: string;
-  terrain: LandTerrain;
+  terrain: TerrainView;
   settlementId: string | null;
   settlementName: string | null;
 }
@@ -44,5 +49,5 @@ export interface SettlementRowView {
   name: string;
   landId: string;
   landName: string;
-  landTerrain: LandTerrain;
+  landTerrain: TerrainView;
 }

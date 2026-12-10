@@ -4,6 +4,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
+use super::TerrainView;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,7 +18,7 @@ pub struct MapView {
 pub struct LandView {
     pub id: String,
     pub name: String,
-    pub terrain: LandTerrain,
+    pub terrain: TerrainView,
     pub territory: Vec<Polygon>,
     pub settlement_id: Option<String>,
 }
@@ -54,13 +55,13 @@ impl MapView {
         let mut view = MapView {
             lands: lands
                 .iter(world)
-                .map(|(id, name, terrain, territory, settlement)| LandView {
+                .filter_map(|(id, name, terrain, territory, settlement)| Some(LandView {
                     id: id.0.clone(),
                     name: name.0.clone(),
-                    terrain: *terrain,
+                    terrain: TerrainView::of(world, terrain.0)?,
                     territory: territory.0.clone(),
                     settlement_id: settlement.map(|s| settlement_id(s.get())),
-                })
+                }))
                 .collect(),
             settlements: settlements
                 .iter(world)

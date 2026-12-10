@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { MapView as MapData } from "@/types";
 import { bounds, labelPoint, territoryPath, type Box } from "@/utils/geometry";
-import { TERRAIN_COLOR } from "@/constants/terrain";
 import SettlementIcon from "../../level-1/SettlementIcon/SettlementIcon";
 import "./MapView.css";
 
@@ -112,7 +111,7 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
             d={l.d}
             data-land-id={l.id}
             className="map-view-land"
-            fill={TERRAIN_COLOR[l.terrain]}
+            fill={l.terrain.color}
             fillRule="evenodd"
             onPointerEnter={() => setHoveredLandId(l.id)}
             onPointerLeave={() => setHoveredLandId((h) => (h === l.id ? null : h))}

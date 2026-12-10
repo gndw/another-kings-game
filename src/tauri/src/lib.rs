@@ -3,6 +3,7 @@ use std::sync::Mutex;
 use sim::{DataDef, LandRowView, MapView, SettlementRowView, Simulation};
 
 /// The map is embedded at compile time; edit `assets/map/*.ron` and rebuild.
+const TERRAINS_RON: &str = include_str!("../../../assets/map/terrains.ron");
 const LANDS_RON: &str = include_str!("../../../assets/map/lands.ron");
 const SETTLEMENTS_RON: &str = include_str!("../../../assets/map/settlements.ron");
 
@@ -25,7 +26,7 @@ fn get_settlements(state: tauri::State<'_, GameState>) -> Vec<SettlementRowView>
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let map = DataDef::from_ron(LANDS_RON, SETTLEMENTS_RON).unwrap_or_else(|e| panic!("{e}"));
+    let map = DataDef::from_ron(TERRAINS_RON, LANDS_RON, SETTLEMENTS_RON).unwrap_or_else(|e| panic!("{e}"));
     let simulation = Simulation::new(&map);
 
     tauri::Builder::default()

@@ -1,0 +1,12 @@
+// Terrain types. Lands refer to one by `id` (lands.ron → `terrain: "hills"`).
+// Add a terrain here and use it in lands.ron; no code changes needed.
+//
+// color: the land's fill on the map, as "#rrggbb". Keep it soft and desaturated.
+[
+    (id: "farmlands", name: "Farmlands", color: "#efe9cf"),
+    (id: "plains",    name: "Plains",    color: "#e3ead0"),
+    (id: "marsh",     name: "Marsh",     color: "#d5e0d6"),
+    (id: "hills",     name: "Hills",     color: "#e3dccb"),
+    (id: "forest",    name: "Forest",    color: "#cddcc6"),
+    (id: "mountains", name: "Mountains", color: "#d6d3cf"),
+]
