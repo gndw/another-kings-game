@@ -37,26 +37,21 @@
 .map-view-land-hover { fill: rgba(0, 0, 0, 0.06); stroke: var(--map-hover); stroke-width: 2.5; }
 .map-view-land-selected { fill: rgba(0, 0, 0, 0.1); stroke: var(--map-selected); stroke-width: 4; }
 
-.map-view-land-label,
+/* Overlaid land names: size and spacing come from `fitLandLabel` (font-size, textLength). */
+.map-view-land-label {
+  font-family: var(--mono);
+  font-weight: 600;
+  text-anchor: middle;
+  text-transform: uppercase;
+  fill: var(--map-land-label);
+  pointer-events: none;
+}
+
 .map-view-settlement-label {
   text-anchor: middle;
   pointer-events: none;
   paint-order: stroke;
   stroke-linejoin: round;
-}
-
-.map-view-land-label {
-  font-family: var(--mono);
-  font-weight: 600;
-  font-size: 15px;
-  letter-spacing: 0.08em;
-  fill: var(--map-label);
-  stroke: var(--map-label-halo);
-  stroke-width: 3px;
-  text-transform: uppercase;
-}
-
-.map-view-settlement-label {
   font-family: var(--mono);
   font-weight: 600;
   font-size: 12px;

@@ -34,10 +34,9 @@
   --map-coast-outer: #a9bfcf;
   --map-coast-inner: #edf3f6;
   --map-land-border: #8a8a8a;
+  --map-land-label: rgba(38, 38, 38, 0.42);
   --map-hover: #262626;
   --map-selected: #000000;
-  --map-label: #262626;
-  --map-label-halo: rgba(255, 255, 255, 0.7);
   --map-settlement-label: #171717;
   --map-settlement-halo: #fafafa;
   --map-badge: #fafafa;

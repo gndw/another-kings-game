@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import type { MapView as MapData } from "@/types";
-import { bounds, labelPoint, territoryPath, type Box } from "@/utils/geometry";
+import { bounds, territoryPath, type Box } from "@/utils/geometry";
+import { fitLandLabel, settlementBox } from "@/utils/landLabel";
 import SettlementIcon from "../../level-1/SettlementIcon/SettlementIcon";
 import "./MapView.css";
 
@@ -21,7 +22,12 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
   const drag = useRef<{ start: DOMPoint; view: Box; ctm: DOMMatrix; moved: boolean } | null>(null);
 
   const lands = useMemo(
-    () => map.lands.map((l) => ({ ...l, d: territoryPath(l.territory), label: labelPoint(l.territory) })),
+    () =>
+      map.lands.map((l) => {
+        // The name must stay clear of the settlement marker and its name.
+        const obstacles = map.settlements.filter((s) => s.landId === l.id).map((s) => settlementBox(s.position, s.name));
+        return { ...l, d: territoryPath(l.territory), label: fitLandLabel(l.name, l.territory, obstacles) };
+      }),
     [map],
   );
 
@@ -122,15 +128,21 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
       {hovered && hovered !== selected && <path d={hovered.d} className="map-view-land-hover" />}
       {selected && <path d={selected.d} className="map-view-land-selected" />}
 
+      {/* land names: overlaid on the land, sized and tilted to stay inside it */}
       <g className="map-view-land-labels">
-        {lands.map((l) => {
-          // keep the label clear of a settlement sitting near the centre
-          const s = l.settlementId ? map.settlements.find((s) => s.id === l.settlementId) : null;
-          const [x, y] = s && Math.hypot(s.position[0] - l.label[0], s.position[1] - l.label[1]) < 50
-            ? [l.label[0], s.position[1] - 34]
-            : l.label;
-          return <text key={l.id} x={x} y={y} className="map-view-land-label">{l.name}</text>;
-        })}
+        {lands.map(({ id, name, label }) => label && (
+          <text
+            key={id}
+            className="map-view-land-label"
+            transform={`translate(${label.x} ${label.y}) rotate(${label.angle})`}
+            y={label.fontSize * 0.36}
+            fontSize={label.fontSize}
+            textLength={label.length}
+            lengthAdjust="spacing"
+          >
+            {name}
+          </text>
+        ))}
       </g>
 
       <g>
