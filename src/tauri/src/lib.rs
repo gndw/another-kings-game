@@ -1,12 +1,13 @@
 use std::sync::Mutex;
 
-use sim::{DataDef, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation};
+use sim::{DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation};
 
 /// The map is embedded at compile time; edit `assets/map/*.ron` and rebuild.
 const TERRAINS_RON: &str = include_str!("../../../assets/map/terrains.ron");
 const LANDS_RON: &str = include_str!("../../../assets/map/lands.ron");
 const SETTLEMENTS_RON: &str = include_str!("../../../assets/map/settlements.ron");
 const KINGDOMS_RON: &str = include_str!("../../../assets/map/kingdoms.ron");
+const ROADS_RON: &str = include_str!("../../../assets/map/roads.ron");
 
 struct GameState(Mutex<Simulation>);
 
@@ -32,7 +33,14 @@ fn get_kingdoms(state: tauri::State<'_, GameState>) -> Vec<KingdomRowView> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let map = DataDef::from_ron(TERRAINS_RON, LANDS_RON, SETTLEMENTS_RON, KINGDOMS_RON).unwrap_or_else(|e| panic!("{e}"));
+    let map = DataDef::from_ron(DataSources {
+        terrains: TERRAINS_RON,
+        lands: LANDS_RON,
+        settlements: SETTLEMENTS_RON,
+        kingdoms: KINGDOMS_RON,
+        roads: ROADS_RON,
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
     let simulation = Simulation::new(&map);
 
     tauri::Builder::default()

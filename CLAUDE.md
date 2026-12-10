@@ -5,12 +5,12 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
 ## Layout
 
 - `src/sim`: the simulation as plain `bevy_ecs` (not the full Bevy engine). It must not depend on Tauri.
-  - `components/`: one file per entity (`kingdom.rs`, `land.rs`, `settlement.rs`, `terrain.rs`). Shared types (`Point`, `Polygon`) live in `mod.rs`, which re-exports everything.
+  - `components/`: one file per entity (`kingdom.rs`, `land.rs`, `road.rs`, `settlement.rs`, `terrain.rs`). Shared types (`Point`, `Polygon`) live in `mod.rs`, which re-exports everything.
   - `data/def.rs`: everything about the map files. It holds the `*Def` structs the RON files deserialize into and `DataDef` (all of them together), plus its `impl` that loads, validates and spawns them. It also has `DataError`, the file-name constants and the point-in-polygon helper.
   - `view/`: serializable snapshots for the UI, one file per view (`mapview.rs` → `MapView`).
 - `src/tauri`: a thin bridge. It owns the `Simulation` and exposes Tauri commands.
 - `src/ui`: React app (npm workspace). It renders the map as SVG.
-- `assets/map`: the hand-made map as RON files (`terrains.ron`, `lands.ron`, `settlements.ron`, `kingdoms.ron`). These are embedded into the Tauri binary with `include_str!`, so rebuild after editing them.
+- `assets/map`: the hand-made map as RON files (`terrains.ron`, `lands.ron`, `settlements.ron`, `kingdoms.ron`, `roads.ron`). These are embedded into the Tauri binary with `include_str!`, so rebuild after editing them.
 
 ## Conventions
 
@@ -21,6 +21,8 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
   `LandSettlement` on the land. A land with a settlement has the same name as it (checked when loading), so on a capital's land the map shows only the capital's name; every other land keeps its land name, drawn over its settlement's dot.
 - Terrain is data, not code: each entry in `terrains.ron` (id, name, map colour) is spawned as a terrain entity. A land links to its terrain with the relationship `LandTerrain(terrain)`, mirrored to `TerrainLands` on the terrain. Add terrains in `terrains.ron`, and put gameplay differences there as fields, not as `match`es on a terrain id in code. Views embed a `TerrainView` (id, name, colour) wherever a land's terrain is shown.
 - Kingdoms (`kingdoms.ron`): a kingdom holds lands, `LandKingdom(kingdom)` on the land mirrored to `KingdomLands`, and settlements, `SettlementKingdom(kingdom)` mirrored to `KingdomSettlements`. At spawn a kingdom holds every settlement on its lands. A land is held by at most one kingdom, or none (unclaimed). Its capital is `KingdomCapital(settlement)`, mirrored to `SettlementCapitalOf`, and must sit on one of its lands. Views refer to a kingdom with `KingdomRefView` (id, name).
+- Roads (`roads.ron`) are hand-drawn: two-way links between settlements (`from`, `to`) with a `path` of map points between them, each of which must be on land. Never generate or route them in code; edit the coordinates. Each is an entity with `RoadId` (`"<from>~<to>"`), `RoadEnds([a, b])` (plain settlement entities, not a relationship) and `RoadPath` (both ends plus the path). A pair may be listed only once, either way round. `get_map` sends them as `RoadView.points`; the map draws a smooth curve through them (`roadPath` in `utils/geometry.ts`), faint and dashed, under the names and settlements.
+- `DataDef::from_ron` takes a `DataSources` struct with the text of every map file; add a field there when adding a file.
 - Stable string ids (`KingdomId`, `LandId`, `SettlementId`, `TerrainId`) are what the UI and the map files use. Never expose `Entity` to the UI.
 - Each UI screen has its own Tauri command and view (`get_map` → `MapView`, `get_lands` → `LandRowView`, `get_settlements` → `SettlementRowView`, `get_kingdoms` → `KingdomRowView`). Only `get_map` carries geometry. Dynamic state should go out as small per-tick updates later.
 - Neighbouring lands in `lands.ron` must repeat the exact same border points.

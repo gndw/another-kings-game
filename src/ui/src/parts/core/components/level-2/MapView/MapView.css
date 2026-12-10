@@ -97,3 +97,13 @@
 .map-view-settlement-minor-shown .map-view-settlement-label {
   opacity: 1;
 }
+
+/* Roads: faint and dashed, so they read as tracks on the land rather than lines on top of it. */
+.map-view-roads path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.map-view-road { stroke: var(--map-road); stroke-width: 1.8; stroke-dasharray: 7 5; }

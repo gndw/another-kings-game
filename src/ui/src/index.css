@@ -35,6 +35,7 @@
   --map-coast-inner: #edf3f6;
   --map-land-border: #8a8a8a;
   --map-land-label: rgba(38, 38, 38, 0.42);
+  --map-road: rgba(110, 96, 74, 0.32);
   --map-hover: #262626;
   --map-selected: #000000;
   --map-settlement-label: #171717;

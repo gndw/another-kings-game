@@ -4,7 +4,7 @@ pub mod view;
 
 use bevy_ecs::prelude::*;
 
-pub use data::{DataDef, DataError};
+pub use data::{DataDef, DataError, DataSources};
 pub use view::{KingdomRowView, LandRowView, MapView, SettlementRowView};
 
 /// Owns the ECS world. The UI bridge talks only to this type.

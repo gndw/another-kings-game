@@ -1,4 +1,4 @@
-//! The whole map (lands and settlements), sent to the UI once by `get_map`.
+//! The whole map (lands, settlements and roads), sent to the UI once by `get_map`.
 
 use bevy_ecs::prelude::*;
 use serde::Serialize;
@@ -11,6 +11,7 @@ use super::TerrainView;
 pub struct MapView {
     pub lands: Vec<LandView>,
     pub settlements: Vec<SettlementView>,
+    pub roads: Vec<RoadView>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -43,6 +44,7 @@ impl MapView {
             &SettlementLocatedIn,
             Has<SettlementCapitalOf>,
         )>();
+        let mut roads = world.query::<(&RoadId, &RoadEnds, &RoadPath)>();
         let mut lands = world.query::<(
             &LandId,
             &LandName,
@@ -76,10 +78,32 @@ impl MapView {
                     is_capital,
                 })
                 .collect(),
+            roads: Vec::new(),
         };
+
+        view.roads = roads
+            .iter(world)
+            .map(|(id, ends, path)| RoadView {
+                id: id.0.clone(),
+                settlement_ids: [settlement_id(ends.0[0]), settlement_id(ends.0[1])],
+                points: path.0.clone(),
+            })
+            .collect();
+
         // Entity iteration order is not meaningful; keep output stable.
         view.lands.sort_by(|a, b| a.id.cmp(&b.id));
         view.settlements.sort_by(|a, b| a.id.cmp(&b.id));
+        view.roads.sort_by(|a, b| a.id.cmp(&b.id));
         view
     }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoadView {
+    pub id: String,
+    /// The two settlements it joins.
+    pub settlement_ids: [String; 2],
+    /// The line to draw: the first settlement, the hand-drawn path, then the second settlement.
+    pub points: Vec<Point>,
 }

@@ -31,9 +31,17 @@ export interface SettlementView {
   isCapital: boolean;
 }
 
+/** A road between two settlements (`roads.ron`). `points` runs from one settlement, through any bends, to the other. */
+export interface RoadView {
+  id: string;
+  settlementIds: [string, string];
+  points: Point[];
+}
+
 export interface MapView {
   lands: LandView[];
   settlements: SettlementView[];
+  roads: RoadView[];
 }
 
 /** A short reference to a kingdom, embedded wherever a holder is shown. */

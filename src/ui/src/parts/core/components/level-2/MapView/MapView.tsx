@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 import type { MapView as MapData } from "@/types";
-import { bounds, territoryPath, type Box } from "@/utils/geometry";
+import { bounds, roadPath, territoryPath, type Box } from "@/utils/geometry";
 import { dotClearance, fitLandLabel } from "@/utils/landLabel";
 import SettlementIcon from "../../level-1/SettlementIcon/SettlementIcon";
 import "./MapView.css";
@@ -34,6 +34,8 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
       }),
     [map],
   );
+
+  const roads = useMemo(() => map.roads.map((r) => ({ id: r.id, d: roadPath(r.points) })), [map]);
 
   /** Screen (client) coordinates → map coordinates, using a given CTM. */
   const toMap = (x: number, y: number, ctm: DOMMatrix) =>
@@ -127,6 +129,11 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
             onPointerLeave={() => setHoveredLandId((h) => (h === l.id ? null : h))}
           />
         ))}
+      </g>
+
+      {/* roads: faint dashed lines along their routed path, under outlines, names and settlements */}
+      <g className="map-view-roads">
+        {roads.map((r) => <path key={r.id} d={r.d} className="map-view-road" />)}
       </g>
 
       {hovered && hovered !== selected && <path d={hovered.d} className="map-view-land-hover" />}

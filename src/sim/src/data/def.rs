@@ -13,6 +13,7 @@ pub const LANDS_FILE: &str = "lands.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
 pub const TERRAINS_FILE: &str = "terrains.ron";
 pub const KINGDOMS_FILE: &str = "kingdoms.ron";
+pub const ROADS_FILE: &str = "roads.ron";
 
 #[derive(Debug)]
 pub enum DataError {
@@ -46,6 +47,7 @@ pub struct DataDef {
     pub lands: Vec<LandDef>,
     pub settlements: Vec<SettlementDef>,
     pub kingdoms: Vec<KingdomDef>,
+    pub roads: Vec<RoadDef>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -84,37 +86,62 @@ pub struct KingdomDef {
     pub lands: Vec<String>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct RoadDef {
+    /// The `id`s of the two settlements it joins.
+    pub from: String,
+    pub to: String,
+    /// The hand-drawn points between the two settlements, in order, in map units.
+    #[serde(default)]
+    pub path: Vec<Point>,
+}
+
+impl RoadDef {
+    pub fn id(&self) -> String {
+        format!("{}~{}", self.from, self.to)
+    }
+}
+
+/// The text of every map file, for [`DataDef::from_ron`].
+#[derive(Debug, Clone, Copy)]
+pub struct DataSources<'a> {
+    pub terrains: &'a str,
+    pub lands: &'a str,
+    pub settlements: &'a str,
+    pub kingdoms: &'a str,
+    pub roads: &'a str,
+}
+
+fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
+    ron::from_str(text).map_err(|e| DataError::Parse(file.into(), e))
+}
+
 impl DataDef {
     /// Parse map files from their text content.
-    pub fn from_ron(
-        terrains_ron: &str,
-        lands_ron: &str,
-        settlements_ron: &str,
-        kingdoms_ron: &str,
-    ) -> Result<Self, DataError> {
-        let terrains =
-            ron::from_str(terrains_ron).map_err(|e| DataError::Parse(TERRAINS_FILE.into(), e))?;
-        let lands = ron::from_str(lands_ron).map_err(|e| DataError::Parse(LANDS_FILE.into(), e))?;
-        let settlements = ron::from_str(settlements_ron)
-            .map_err(|e| DataError::Parse(SETTLEMENTS_FILE.into(), e))?;
-        let kingdoms =
-            ron::from_str(kingdoms_ron).map_err(|e| DataError::Parse(KINGDOMS_FILE.into(), e))?;
-        let map = DataDef { terrains, lands, settlements, kingdoms };
+    pub fn from_ron(src: DataSources<'_>) -> Result<Self, DataError> {
+        let map = DataDef {
+            terrains: parse(TERRAINS_FILE, src.terrains)?,
+            lands: parse(LANDS_FILE, src.lands)?,
+            settlements: parse(SETTLEMENTS_FILE, src.settlements)?,
+            kingdoms: parse(KINGDOMS_FILE, src.kingdoms)?,
+            roads: parse(ROADS_FILE, src.roads)?,
+        };
         map.validate()?;
         Ok(map)
     }
 
-    /// Load `terrains.ron`, `lands.ron`, `settlements.ron` and `kingdoms.ron` from a directory.
+    /// Load every map file (`terrains.ron`, `lands.ron`, …) from a directory.
     pub fn load_dir(dir: impl AsRef<Path>) -> Result<Self, DataError> {
         let read = |name: &str| {
             std::fs::read_to_string(dir.as_ref().join(name)).map_err(|e| DataError::Io(name.into(), e))
         };
-        Self::from_ron(
-            &read(TERRAINS_FILE)?,
-            &read(LANDS_FILE)?,
-            &read(SETTLEMENTS_FILE)?,
-            &read(KINGDOMS_FILE)?,
-        )
+        Self::from_ron(DataSources {
+            terrains: &read(TERRAINS_FILE)?,
+            lands: &read(LANDS_FILE)?,
+            settlements: &read(SETTLEMENTS_FILE)?,
+            kingdoms: &read(KINGDOMS_FILE)?,
+            roads: &read(ROADS_FILE)?,
+        })
     }
 
     /// Catch hand-editing mistakes early, reporting every problem at once.
@@ -212,10 +239,32 @@ impl DataDef {
             }
         }
 
+        let mut road_pairs = HashSet::new();
+        for r in &self.roads {
+            for end in [&r.from, &r.to] {
+                if !settlements_by_id.contains_key(end.as_str()) {
+                    problems.push(format!("road `{}` refers to unknown settlement `{end}`", r.id()));
+                }
+            }
+            if r.from == r.to {
+                problems.push(format!("road `{}` joins a settlement to itself", r.id()));
+            }
+            // Roads are two-way, so `a~b` and `b~a` are the same road.
+            let pair = if r.from < r.to { (r.from.as_str(), r.to.as_str()) } else { (r.to.as_str(), r.from.as_str()) };
+            if !road_pairs.insert(pair) {
+                problems.push(format!("road between `{}` and `{}` is listed twice", r.from, r.to));
+            }
+            for (i, &p) in r.path.iter().enumerate() {
+                if !self.lands.iter().any(|l| l.territory.iter().any(|poly| polygon_contains(poly, p))) {
+                    problems.push(format!("road `{}` path point {i} {p:?} is not on land", r.id()));
+                }
+            }
+        }
+
         if problems.is_empty() { Ok(()) } else { Err(DataError::Invalid(problems)) }
     }
 
-    /// Spawn one entity per terrain, land, settlement and kingdom.
+    /// Spawn one entity per terrain, land, settlement, kingdom and road.
     pub fn spawn(&self, world: &mut World) {
         let mut terrain_entities = HashMap::new();
         for t in &self.terrains {
@@ -263,6 +312,19 @@ impl DataDef {
             for s in self.settlements.iter().filter(|s| k.lands.contains(&s.land)) {
                 world.entity_mut(settlement_entities[s.id.as_str()]).insert(SettlementKingdom(kingdom));
             }
+        }
+        let position = |id: &str| self.settlements.iter().find(|s| s.id == id).map(|s| s.position);
+        for r in &self.roads {
+            // The full line: the first settlement, the hand-drawn path, then the second settlement.
+            let mut line = Vec::with_capacity(r.path.len() + 2);
+            line.extend(position(&r.from));
+            line.extend(r.path.iter().copied());
+            line.extend(position(&r.to));
+            world.spawn((
+                RoadId(r.id()),
+                RoadEnds([settlement_entities[r.from.as_str()], settlement_entities[r.to.as_str()]]),
+                RoadPath(line),
+            ));
         }
     }
 }

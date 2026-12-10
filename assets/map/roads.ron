@@ -1,0 +1,35 @@
+// Roads between settlements, hand-drawn. Roads are two-way; list each pair once.
+//
+// from, to: `id`s of settlements in settlements.ron; the road starts and ends on them.
+// path: the points the road runs through between them, in map units, in order from
+//       `from` to `to`. Every point must be on land. The map draws a smooth curve
+//       through them; a road with no points is a straight line.
+//
+// For now every pair of settlements whose lands share a border is joined.
+// Emberfell sits on its own island, so it has no road.
+[
+    (
+        from: "westhold",
+        to: "brightvale",
+        // Along the foot of the western hills.
+        path: [(245, 551), (295, 552), (345, 546)],
+    ),
+    (
+        from: "brightvale",
+        to: "kingsport",
+        // Up the vale, then along the south coast into Kingsport.
+        path: [(440, 524), (478, 503), (515, 474), (548, 461)],
+    ),
+    (
+        from: "kingsport",
+        to: "ashwood",
+        // North, keeping east of the Greyspire mountains.
+        path: [(577, 420), (583, 385), (598, 352), (607, 318)],
+    ),
+    (
+        from: "ashwood",
+        to: "thornwall",
+        // Through the wood and up into the north-eastern hills.
+        path: [(665, 252), (700, 218), (728, 188)],
+    ),
+]
