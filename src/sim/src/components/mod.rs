@@ -1,10 +1,12 @@
 //! ECS components. Naming rule: every component is prefixed with the entity it belongs to
-//! (`Land*`, `Settlement*`, `Terrain*`), and lives in that entity's file.
+//! (`Kingdom*`, `Land*`, `Settlement*`, `Terrain*`), and lives in that entity's file.
 
+mod kingdom;
 mod land;
 mod settlement;
 mod terrain;
 
+pub use kingdom::*;
 pub use land::*;
 pub use settlement::*;
 pub use terrain::*;

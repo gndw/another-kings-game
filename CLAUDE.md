@@ -5,12 +5,12 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
 ## Layout
 
 - `src/sim`: the simulation as plain `bevy_ecs` (not the full Bevy engine). It must not depend on Tauri.
-  - `components/`: one file per entity (`land.rs`, `settlement.rs`, `terrain.rs`). Shared types (`Point`, `Polygon`) live in `mod.rs`, which re-exports everything.
+  - `components/`: one file per entity (`kingdom.rs`, `land.rs`, `settlement.rs`, `terrain.rs`). Shared types (`Point`, `Polygon`) live in `mod.rs`, which re-exports everything.
   - `data/def.rs`: everything about the map files. It holds the `*Def` structs the RON files deserialize into and `DataDef` (all of them together), plus its `impl` that loads, validates and spawns them. It also has `DataError`, the file-name constants and the point-in-polygon helper.
   - `view/`: serializable snapshots for the UI, one file per view (`mapview.rs` → `MapView`).
 - `src/tauri`: a thin bridge. It owns the `Simulation` and exposes Tauri commands.
 - `src/ui`: React app (npm workspace). It renders the map as SVG.
-- `assets/map`: the hand-made map as RON files (`terrains.ron`, `lands.ron`, `settlements.ron`). These are embedded into the Tauri binary with `include_str!`, so rebuild after editing them.
+- `assets/map`: the hand-made map as RON files (`terrains.ron`, `lands.ron`, `settlements.ron`, `kingdoms.ron`). These are embedded into the Tauri binary with `include_str!`, so rebuild after editing them.
 
 ## Conventions
 
@@ -20,8 +20,9 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
   `SettlementLocatedIn(land)` on the settlement, which bevy mirrors automatically to
   `LandSettlement` on the land.
 - Terrain is data, not code: each entry in `terrains.ron` (id, name, map colour) is spawned as a terrain entity. A land links to its terrain with the relationship `LandTerrain(terrain)`, mirrored to `TerrainLands` on the terrain. Add terrains in `terrains.ron`, and put gameplay differences there as fields, not as `match`es on a terrain id in code. Views embed a `TerrainView` (id, name, colour) wherever a land's terrain is shown.
-- Stable string ids (`LandId`, `SettlementId`, `TerrainId`) are what the UI and the map files use. Never expose `Entity` to the UI.
-- Each UI screen has its own Tauri command and view (`get_map` → `MapView`, `get_lands` → `LandRowView`, `get_settlements` → `SettlementRowView`). Only `get_map` carries geometry. Dynamic state should go out as small per-tick updates later.
+- Kingdoms (`kingdoms.ron`): a kingdom holds lands, `LandKingdom(kingdom)` on the land mirrored to `KingdomLands`, and settlements, `SettlementKingdom(kingdom)` mirrored to `KingdomSettlements`. At spawn a kingdom holds every settlement on its lands. A land is held by at most one kingdom, or none (unclaimed). Its capital is `KingdomCapital(settlement)`, mirrored to `SettlementCapitalOf`, and must sit on one of its lands. Views refer to a kingdom with `KingdomRefView` (id, name).
+- Stable string ids (`KingdomId`, `LandId`, `SettlementId`, `TerrainId`) are what the UI and the map files use. Never expose `Entity` to the UI.
+- Each UI screen has its own Tauri command and view (`get_map` → `MapView`, `get_lands` → `LandRowView`, `get_settlements` → `SettlementRowView`, `get_kingdoms` → `KingdomRowView`). Only `get_map` carries geometry. Dynamic state should go out as small per-tick updates later.
 - Neighbouring lands in `lands.ron` must repeat the exact same border points.
 
 ## UI structure (`src/ui/src`)
@@ -29,7 +30,7 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
 - `parts/core/templates/X/X.tsx + X.css`: layout only. Content comes in through slot props (`map`, `top`, `right`, `children`…).
 - `parts/core/components/level-1/X/`: atoms. `level-2/X/` holds composites built from level-1 pieces. Components are presentational: data comes in as props and events go out as `onX` callbacks. They never call `services/`.
 - `parts/core/containers/`: they load data, own state and put templates and components together, with no CSS of their own. A screen's containers go under `containers/main/<screen>/`.
-- Screens: `MainContainer` renders `GameTemplate`, with `LeftSideBarContainer` in the left sidebar and the active screen in the center. The screen list is `constants/screens.ts`. To add a screen (kingdoms, resources, guilds…), add its id and a row there, then a `case` in `MainContainer`'s `renderScreen` that renders its `containers/main/<screen>/` container. Each screen has its own sim call and its screen container loads it with `useLoad` (`hooks/useLoad.ts`), showing `LoadStatusContainer` until it arrives. `useLoad` is stale-while-revalidate: it keeps each call's last result in memory, shows it at once when the screen reopens, and always refetches, swapping in the new data when it lands. Pass it a module-level service function (it is the cache key): the map screen calls `get_map`, Lands `get_lands`, Settlements `get_settlements`. `MainContainer` loads nothing. List screens use `PageTemplate` and a shadcn `Table`.
+- Screens: `MainContainer` renders `GameTemplate`, with `LeftSideBarContainer` in the left sidebar and the active screen in the center. The screen list is `constants/screens.ts`. To add a screen (kingdoms, resources, guilds…), add its id and a row there, then a `case` in `MainContainer`'s `renderScreen` that renders its `containers/main/<screen>/` container. Each screen has its own sim call and its screen container loads it with `useLoad` (`hooks/useLoad.ts`), showing `LoadStatusContainer` until it arrives. `useLoad` is stale-while-revalidate: it keeps each call's last result in memory, shows it at once when the screen reopens, and always refetches, swapping in the new data when it lands. Pass it a module-level service function (it is the cache key): the map screen calls `get_map`, Kingdoms `get_kingdoms`, Lands `get_lands`, Settlements `get_settlements`. `MainContainer` loads nothing. List screens use `PageTemplate` and a shadcn `Table`.
 - Write each one as `const X = ({ ... }: XProps) => { ... }` and `export default X`.
 - **UI kit is shadcn/ui** (Radix base, Tailwind v4). Build widgets from the primitives in `parts/core/components/ui/` (add more with `npx shadcn@latest add <name>` from `src/ui`; `components.json` already points there). Don't hand-edit those files beyond theming. They're vendored, and our own components wrap them.
 - Style with Tailwind classes. Add an `X.css` beside a component only for what Tailwind handles badly (SVG map styling such as `MapView.css`), with kebab-case classes prefixed by the component name (`map-view-land`).

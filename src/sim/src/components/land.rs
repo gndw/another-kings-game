@@ -1,6 +1,6 @@
 use bevy_ecs::prelude::*;
 
-use super::{Polygon, SettlementLocatedIn, TerrainLands};
+use super::{KingdomLands, Polygon, SettlementLocatedIn, TerrainLands};
 
 /// Stable, human-readable id from the map files (e.g. `"kingsheart"`).
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
@@ -29,3 +29,8 @@ impl LandSettlement {
         self.0
     }
 }
+
+/// The kingdom holding this land, if any. Bevy mirrors it to [`KingdomLands`] on the kingdom.
+#[derive(Component, Debug)]
+#[relationship(relationship_target = KingdomLands)]
+pub struct LandKingdom(pub Entity);

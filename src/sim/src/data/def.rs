@@ -12,6 +12,7 @@ use crate::components::*;
 pub const LANDS_FILE: &str = "lands.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
 pub const TERRAINS_FILE: &str = "terrains.ron";
+pub const KINGDOMS_FILE: &str = "kingdoms.ron";
 
 #[derive(Debug)]
 pub enum DataError {
@@ -44,6 +45,7 @@ pub struct DataDef {
     pub terrains: Vec<TerrainDef>,
     pub lands: Vec<LandDef>,
     pub settlements: Vec<SettlementDef>,
+    pub kingdoms: Vec<KingdomDef>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -72,25 +74,47 @@ pub struct SettlementDef {
     pub position: Point,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct KingdomDef {
+    pub id: String,
+    pub name: String,
+    /// The `id` of its capital settlement, which must sit on one of its lands.
+    pub capital: String,
+    /// The `id`s of the lands it holds. A land belongs to at most one kingdom.
+    pub lands: Vec<String>,
+}
+
 impl DataDef {
     /// Parse map files from their text content.
-    pub fn from_ron(terrains_ron: &str, lands_ron: &str, settlements_ron: &str) -> Result<Self, DataError> {
+    pub fn from_ron(
+        terrains_ron: &str,
+        lands_ron: &str,
+        settlements_ron: &str,
+        kingdoms_ron: &str,
+    ) -> Result<Self, DataError> {
         let terrains =
             ron::from_str(terrains_ron).map_err(|e| DataError::Parse(TERRAINS_FILE.into(), e))?;
         let lands = ron::from_str(lands_ron).map_err(|e| DataError::Parse(LANDS_FILE.into(), e))?;
         let settlements = ron::from_str(settlements_ron)
             .map_err(|e| DataError::Parse(SETTLEMENTS_FILE.into(), e))?;
-        let map = DataDef { terrains, lands, settlements };
+        let kingdoms =
+            ron::from_str(kingdoms_ron).map_err(|e| DataError::Parse(KINGDOMS_FILE.into(), e))?;
+        let map = DataDef { terrains, lands, settlements, kingdoms };
         map.validate()?;
         Ok(map)
     }
 
-    /// Load `terrains.ron`, `lands.ron` and `settlements.ron` from a directory.
+    /// Load `terrains.ron`, `lands.ron`, `settlements.ron` and `kingdoms.ron` from a directory.
     pub fn load_dir(dir: impl AsRef<Path>) -> Result<Self, DataError> {
         let read = |name: &str| {
             std::fs::read_to_string(dir.as_ref().join(name)).map_err(|e| DataError::Io(name.into(), e))
         };
-        Self::from_ron(&read(TERRAINS_FILE)?, &read(LANDS_FILE)?, &read(SETTLEMENTS_FILE)?)
+        Self::from_ron(
+            &read(TERRAINS_FILE)?,
+            &read(LANDS_FILE)?,
+            &read(SETTLEMENTS_FILE)?,
+            &read(KINGDOMS_FILE)?,
+        )
     }
 
     /// Catch hand-editing mistakes early, reporting every problem at once.
@@ -150,10 +174,41 @@ impl DataDef {
             }
         }
 
+        let settlements_by_id: HashMap<_, _> = self.settlements.iter().map(|s| (s.id.as_str(), s)).collect();
+        let mut kingdom_ids = HashSet::new();
+        let mut claimed_lands = HashMap::new();
+        for k in &self.kingdoms {
+            if !kingdom_ids.insert(k.id.as_str()) {
+                problems.push(format!("duplicate kingdom id `{}`", k.id));
+            }
+            if k.lands.is_empty() {
+                problems.push(format!("kingdom `{}` has no lands", k.id));
+            }
+            for land in &k.lands {
+                if !lands_by_id.contains_key(land.as_str()) {
+                    problems.push(format!("kingdom `{}` refers to unknown land `{land}`", k.id));
+                } else if let Some(other) = claimed_lands.insert(land.as_str(), k.id.as_str()) {
+                    if other == k.id {
+                        problems.push(format!("kingdom `{}` lists land `{land}` twice", k.id));
+                    } else {
+                        problems.push(format!("land `{land}` is held by two kingdoms (`{other}`, `{}`)", k.id));
+                    }
+                }
+            }
+            match settlements_by_id.get(k.capital.as_str()) {
+                None => problems.push(format!("kingdom `{}` capital is unknown settlement `{}`", k.id, k.capital)),
+                Some(s) if !k.lands.contains(&s.land) => problems.push(format!(
+                    "kingdom `{}` capital `{}` is on land `{}`, which the kingdom does not hold",
+                    k.id, k.capital, s.land
+                )),
+                Some(_) => {}
+            }
+        }
+
         if problems.is_empty() { Ok(()) } else { Err(DataError::Invalid(problems)) }
     }
 
-    /// Spawn one entity per terrain, land and settlement.
+    /// Spawn one entity per terrain, land, settlement and kingdom.
     pub fn spawn(&self, world: &mut World) {
         let mut terrain_entities = HashMap::new();
         for t in &self.terrains {
@@ -174,13 +229,33 @@ impl DataDef {
                 .id();
             land_entities.insert(land.id.as_str(), entity);
         }
+        let mut settlement_entities = HashMap::new();
         for s in &self.settlements {
-            world.spawn((
-                SettlementId(s.id.clone()),
-                SettlementName(s.name.clone()),
-                SettlementPosition(s.position),
-                SettlementLocatedIn(land_entities[s.land.as_str()]),
-            ));
+            let entity = world
+                .spawn((
+                    SettlementId(s.id.clone()),
+                    SettlementName(s.name.clone()),
+                    SettlementPosition(s.position),
+                    SettlementLocatedIn(land_entities[s.land.as_str()]),
+                ))
+                .id();
+            settlement_entities.insert(s.id.as_str(), entity);
+        }
+        for k in &self.kingdoms {
+            let kingdom = world
+                .spawn((
+                    KingdomId(k.id.clone()),
+                    KingdomName(k.name.clone()),
+                    KingdomCapital(settlement_entities[k.capital.as_str()]),
+                ))
+                .id();
+            for land in &k.lands {
+                world.entity_mut(land_entities[land.as_str()]).insert(LandKingdom(kingdom));
+            }
+            // A kingdom starts out holding every settlement on its lands.
+            for s in self.settlements.iter().filter(|s| k.lands.contains(&s.land)) {
+                world.entity_mut(settlement_entities[s.id.as_str()]).insert(SettlementKingdom(kingdom));
+            }
         }
     }
 }

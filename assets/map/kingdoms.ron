@@ -1,0 +1,25 @@
+// Kingdoms. A kingdom holds lands, and through them the settlements on those lands.
+//
+// lands: `id`s of lands in lands.ron; a land belongs to at most one kingdom
+//        (lands no kingdom lists are unclaimed).
+// capital: the `id` of a settlement in settlements.ron, on one of the kingdom's lands.
+[
+    (
+        id: "varrow",
+        name: "Kingdom of Varrow",
+        capital: "kingsport",
+        lands: ["brightvale", "greyspire", "kingsmouth", "ashwood", "fennmoor"],
+    ),
+    (
+        id: "westreach_kingdom",
+        name: "Kingdom of Westreach",
+        capital: "westhold",
+        lands: ["westreach", "emberfell"],
+    ),
+    (
+        id: "thornmark_kingdom",
+        name: "Kingdom of Thornmark",
+        capital: "thornwall",
+        lands: ["thornmark", "frostholm"],
+    ),
+]

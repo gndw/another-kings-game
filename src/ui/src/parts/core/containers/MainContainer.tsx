@@ -4,6 +4,7 @@ import FullPageTemplate from "../templates/FullPageTemplate/FullPageTemplate";
 import GameTemplate from "../templates/GameTemplate/GameTemplate";
 import LeftSideBarContainer from "./LeftSideBarContainer";
 import MapContainer from "./main/map/MapContainer";
+import KingdomsContainer from "./main/kingdoms/KingdomsContainer";
 import LandsContainer from "./main/lands/LandsContainer";
 import SettlementsContainer from "./main/settlements/SettlementsContainer";
 
@@ -16,6 +17,8 @@ const MainContainer = () => {
     switch (screen) {
       case "map":
         return <MapContainer />;
+      case "kingdoms":
+        return <KingdomsContainer />;
       case "lands":
         return <LandsContainer />;
       case "settlements":

@@ -26,6 +26,7 @@ const LandTable = ({ lands }: LandTableProps) => {
             <TableHead className={HEAD}>Name</TableHead>
             <TableHead className={HEAD}>Terrain</TableHead>
             <TableHead className={HEAD}>Settlement</TableHead>
+            <TableHead className={HEAD}>Kingdom</TableHead>
             <TableHead className={HEAD}>Id</TableHead>
           </TableRow>
         </TableHeader>
@@ -36,6 +37,7 @@ const LandTable = ({ lands }: LandTableProps) => {
               <TableCell className="font-semibold">{land.name}</TableCell>
               <TableCell><TerrainTag terrain={land.terrain} /></TableCell>
               <TableCell className={land.settlementName ? "" : "text-muted-foreground"}>{land.settlementName ?? "—"}</TableCell>
+              <TableCell className={land.kingdom ? "" : "text-muted-foreground"}>{land.kingdom?.name ?? "Unclaimed"}</TableCell>
               <TableCell className="text-xs text-muted-foreground">{land.id}</TableCell>
             </TableRow>
           ))}

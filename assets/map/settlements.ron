@@ -10,4 +10,18 @@
         // On Kingsmouth's south coast, facing Fennmoor across the strait.
         position: (580, 460),
     ),
+    (
+        id: "westhold",
+        name: "Westhold",
+        land: "westreach",
+        // In the western hills, towards the south-west tip.
+        position: (200, 545),
+    ),
+    (
+        id: "thornwall",
+        name: "Thornwall",
+        land: "thornmark",
+        // In the north-eastern hills, facing Frostholm.
+        position: (750, 165),
+    ),
 ]

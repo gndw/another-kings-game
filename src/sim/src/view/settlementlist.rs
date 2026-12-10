@@ -4,7 +4,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::TerrainView;
+use super::{KingdomRefView, TerrainView};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,14 +14,24 @@ pub struct SettlementRowView {
     pub land_id: String,
     pub land_name: String,
     pub land_terrain: TerrainView,
+    /// The kingdom holding this settlement; `None` when unclaimed.
+    pub kingdom: Option<KingdomRefView>,
+    /// Whether it is the capital of a kingdom.
+    pub is_capital: bool,
 }
 
 impl SettlementRowView {
     pub fn all(world: &mut World) -> Vec<Self> {
-        let mut settlements = world.query::<(&SettlementId, &SettlementName, &SettlementLocatedIn)>();
+        let mut settlements = world.query::<(
+            &SettlementId,
+            &SettlementName,
+            &SettlementLocatedIn,
+            Option<&SettlementKingdom>,
+            Has<SettlementCapitalOf>,
+        )>();
         let mut rows: Vec<Self> = settlements
             .iter(world)
-            .filter_map(|(id, name, located_in)| {
+            .filter_map(|(id, name, located_in, kingdom, is_capital)| {
                 let land = world.entity(located_in.0);
                 Some(SettlementRowView {
                     id: id.0.clone(),
@@ -29,6 +39,8 @@ impl SettlementRowView {
                     land_id: land.get::<LandId>()?.0.clone(),
                     land_name: land.get::<LandName>()?.0.clone(),
                     land_terrain: TerrainView::of(world, land.get::<LandTerrain>()?.0)?,
+                    kingdom: kingdom.and_then(|k| KingdomRefView::of(world, k.0)),
+                    is_capital,
                 })
             })
             .collect();
