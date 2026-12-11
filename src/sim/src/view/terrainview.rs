@@ -10,7 +10,6 @@ use crate::components::*;
 pub struct TerrainView {
     pub id: String,
     pub name: String,
-    pub color: String,
 }
 
 impl TerrainView {
@@ -20,7 +19,6 @@ impl TerrainView {
         Some(TerrainView {
             id: e.get::<TerrainId>()?.0.clone(),
             name: e.get::<TerrainName>()?.0.clone(),
-            color: e.get::<TerrainColor>()?.0.clone(),
         })
     }
 }

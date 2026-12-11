@@ -33,8 +33,13 @@
   --map-sea-outer: #c3d4e0;
   --map-coast-outer: #a9bfcf;
   --map-coast-inner: #edf3f6;
+  --map-land: #e3ead0;
   --map-land-border: #8a8a8a;
   --map-land-label: rgba(38, 38, 38, 0.42);
+  --map-mountain: #e6e2da;
+  --map-mountain-shade: #c4beb3;
+  --map-mountain-line: #7d776d;
+  --map-river: #a9bfcf;
   --map-road: rgba(110, 96, 74, 0.32);
   --map-hover: #262626;
   --map-selected: #000000;

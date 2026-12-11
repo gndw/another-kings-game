@@ -14,6 +14,8 @@ pub const SETTLEMENTS_FILE: &str = "settlements.ron";
 pub const TERRAINS_FILE: &str = "terrains.ron";
 pub const KINGDOMS_FILE: &str = "kingdoms.ron";
 pub const ROADS_FILE: &str = "roads.ron";
+pub const RIVERS_FILE: &str = "rivers.ron";
+pub const MOUNTAINS_FILE: &str = "mountains.ron";
 
 #[derive(Debug)]
 pub enum DataError {
@@ -48,14 +50,14 @@ pub struct DataDef {
     pub settlements: Vec<SettlementDef>,
     pub kingdoms: Vec<KingdomDef>,
     pub roads: Vec<RoadDef>,
+    pub rivers: Vec<RiverDef>,
+    pub mountains: Vec<MountainDef>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct TerrainDef {
     pub id: String,
     pub name: String,
-    /// Map fill, `#rrggbb`.
-    pub color: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -102,6 +104,23 @@ impl RoadDef {
     }
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct RiverDef {
+    pub id: String,
+    pub name: String,
+    /// Source to mouth, as `(x, y, width)` in map units. All but the last point (the mouth) are on land.
+    pub path: Vec<RiverPoint>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct MountainDef {
+    /// The middle of its foot (base line), in map units; on land. The peak rises above it.
+    pub position: Point,
+    pub width: f32,
+    /// Foot to peak.
+    pub height: f32,
+}
+
 /// The text of every map file, for [`DataDef::from_ron`].
 #[derive(Debug, Clone, Copy)]
 pub struct DataSources<'a> {
@@ -110,6 +129,8 @@ pub struct DataSources<'a> {
     pub settlements: &'a str,
     pub kingdoms: &'a str,
     pub roads: &'a str,
+    pub rivers: &'a str,
+    pub mountains: &'a str,
 }
 
 fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
@@ -125,6 +146,8 @@ impl DataDef {
             settlements: parse(SETTLEMENTS_FILE, src.settlements)?,
             kingdoms: parse(KINGDOMS_FILE, src.kingdoms)?,
             roads: parse(ROADS_FILE, src.roads)?,
+            rivers: parse(RIVERS_FILE, src.rivers)?,
+            mountains: parse(MOUNTAINS_FILE, src.mountains)?,
         };
         map.validate()?;
         Ok(map)
@@ -141,6 +164,8 @@ impl DataDef {
             settlements: &read(SETTLEMENTS_FILE)?,
             kingdoms: &read(KINGDOMS_FILE)?,
             roads: &read(ROADS_FILE)?,
+            rivers: &read(RIVERS_FILE)?,
+            mountains: &read(MOUNTAINS_FILE)?,
         })
     }
 
@@ -152,10 +177,6 @@ impl DataDef {
         for t in &self.terrains {
             if !terrain_ids.insert(t.id.as_str()) {
                 problems.push(format!("duplicate terrain id `{}`", t.id));
-            }
-            let hex = t.color.strip_prefix('#').unwrap_or("");
-            if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
-                problems.push(format!("terrain `{}` color `{}` is not `#rrggbb`", t.id, t.color));
             }
         }
 
@@ -261,15 +282,45 @@ impl DataDef {
             }
         }
 
+        let on_land = |p: Point| self.lands.iter().any(|l| l.territory.iter().any(|poly| polygon_contains(poly, p)));
+        let mut river_ids = HashSet::new();
+        for r in &self.rivers {
+            if !river_ids.insert(r.id.as_str()) {
+                problems.push(format!("duplicate river id `{}`", r.id));
+            }
+            if r.path.len() < 2 {
+                problems.push(format!("river `{}` has fewer than 2 points", r.id));
+            }
+            let mouth = r.path.len().saturating_sub(1);
+            for (i, &[x, y, width]) in r.path.iter().enumerate() {
+                if !(width > 0.0) {
+                    problems.push(format!("river `{}` point {i} has width {width}; it must be above 0", r.id));
+                }
+                // The mouth may reach into the sea, so the river meets the coast.
+                if i < mouth && !on_land([x, y]) {
+                    problems.push(format!("river `{}` point {i} ({x}, {y}) is not on land", r.id));
+                }
+            }
+        }
+
+        for (i, m) in self.mountains.iter().enumerate() {
+            if !(m.width > 0.0 && m.height > 0.0) {
+                problems.push(format!("mountain {i} at {:?} has width {} and height {}; both must be above 0", m.position, m.width, m.height));
+            }
+            if !on_land(m.position) {
+                problems.push(format!("mountain {i} at {:?} is not on land", m.position));
+            }
+        }
+
         if problems.is_empty() { Ok(()) } else { Err(DataError::Invalid(problems)) }
     }
 
-    /// Spawn one entity per terrain, land, settlement, kingdom and road.
+    /// Spawn one entity per terrain, land, settlement, kingdom, road, river and mountain.
     pub fn spawn(&self, world: &mut World) {
         let mut terrain_entities = HashMap::new();
         for t in &self.terrains {
             let entity = world
-                .spawn((TerrainId(t.id.clone()), TerrainName(t.name.clone()), TerrainColor(t.color.clone())))
+                .spawn((TerrainId(t.id.clone()), TerrainName(t.name.clone())))
                 .id();
             terrain_entities.insert(t.id.as_str(), entity);
         }
@@ -325,6 +376,12 @@ impl DataDef {
                 RoadEnds([settlement_entities[r.from.as_str()], settlement_entities[r.to.as_str()]]),
                 RoadPath(line),
             ));
+        }
+        for r in &self.rivers {
+            world.spawn((RiverId(r.id.clone()), RiverName(r.name.clone()), RiverPath(r.path.clone())));
+        }
+        for m in &self.mountains {
+            world.spawn((MountainPosition(m.position), MountainSize { width: m.width, height: m.height }));
         }
     }
 }

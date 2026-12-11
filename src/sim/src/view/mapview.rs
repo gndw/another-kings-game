@@ -1,10 +1,10 @@
-//! The whole map (lands, settlements and roads), sent to the UI once by `get_map`.
+//! The whole map (lands, settlements, roads, rivers and mountains), sent to the UI once by `get_map`.
 
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::TerrainView;
+use super::{KingdomRefView, TerrainView};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,6 +12,9 @@ pub struct MapView {
     pub lands: Vec<LandView>,
     pub settlements: Vec<SettlementView>,
     pub roads: Vec<RoadView>,
+    pub rivers: Vec<RiverView>,
+    /// Sorted back to front (by the y of their foot), so they can be drawn in order.
+    pub mountains: Vec<MountainView>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -22,6 +25,8 @@ pub struct LandView {
     pub terrain: TerrainView,
     pub territory: Vec<Polygon>,
     pub settlement_id: Option<String>,
+    /// The kingdom holding this land; `None` when unclaimed.
+    pub kingdom: Option<KingdomRefView>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -45,12 +50,15 @@ impl MapView {
             Has<SettlementCapitalOf>,
         )>();
         let mut roads = world.query::<(&RoadId, &RoadEnds, &RoadPath)>();
+        let mut rivers = world.query::<(&RiverId, &RiverName, &RiverPath)>();
+        let mut mountains = world.query::<(&MountainPosition, &MountainSize)>();
         let mut lands = world.query::<(
             &LandId,
             &LandName,
             &LandTerrain,
             &LandTerritory,
             Option<&LandSettlement>,
+            Option<&LandKingdom>,
         )>();
 
         let land_id = |e: Entity| world.get::<LandId>(e).map(|id| id.0.clone()).unwrap_or_default();
@@ -60,12 +68,13 @@ impl MapView {
         let mut view = MapView {
             lands: lands
                 .iter(world)
-                .filter_map(|(id, name, terrain, territory, settlement)| Some(LandView {
+                .filter_map(|(id, name, terrain, territory, settlement, kingdom)| Some(LandView {
                     id: id.0.clone(),
                     name: name.0.clone(),
                     terrain: TerrainView::of(world, terrain.0)?,
                     territory: territory.0.clone(),
                     settlement_id: settlement.map(|s| settlement_id(s.get())),
+                    kingdom: kingdom.and_then(|k| KingdomRefView::of(world, k.0)),
                 }))
                 .collect(),
             settlements: settlements
@@ -79,6 +88,8 @@ impl MapView {
                 })
                 .collect(),
             roads: Vec::new(),
+            rivers: Vec::new(),
+            mountains: Vec::new(),
         };
 
         view.roads = roads
@@ -90,10 +101,22 @@ impl MapView {
             })
             .collect();
 
+        view.rivers = rivers
+            .iter(world)
+            .map(|(id, name, path)| RiverView { id: id.0.clone(), name: name.0.clone(), points: path.0.clone() })
+            .collect();
+
+        view.mountains = mountains
+            .iter(world)
+            .map(|(pos, size)| MountainView { position: pos.0, width: size.width, height: size.height })
+            .collect();
+
         // Entity iteration order is not meaningful; keep output stable.
         view.lands.sort_by(|a, b| a.id.cmp(&b.id));
         view.settlements.sort_by(|a, b| a.id.cmp(&b.id));
         view.roads.sort_by(|a, b| a.id.cmp(&b.id));
+        view.rivers.sort_by(|a, b| a.id.cmp(&b.id));
+        view.mountains.sort_by(|a, b| a.position[1].total_cmp(&b.position[1]).then(a.position[0].total_cmp(&b.position[0])));
         view
     }
 }
@@ -106,4 +129,22 @@ pub struct RoadView {
     pub settlement_ids: [String; 2],
     /// The line to draw: the first settlement, the hand-drawn path, then the second settlement.
     pub points: Vec<Point>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RiverView {
+    pub id: String,
+    pub name: String,
+    /// Source to mouth, as `[x, y, width]` in map units.
+    pub points: Vec<RiverPoint>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MountainView {
+    /// The middle of its foot, in map units; the peak is `height` above it.
+    pub position: Point,
+    pub width: f32,
+    pub height: f32,
 }

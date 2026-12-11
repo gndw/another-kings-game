@@ -1,4 +1,4 @@
-import type { Point, Polygon } from "../types";
+import type { Point, Polygon, RiverPoint } from "../types";
 
 const ring = (pts: Point[]) => "M" + pts.map(([x, y]) => `${x},${y}`).join("L") + "Z";
 
@@ -25,10 +25,110 @@ export function roadPath(pts: Point[]): string {
   if (pts.length < 2) return "";
   let d = `M${pts[0][0]},${pts[0][1]}`;
   for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-    const c1: Point = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2: Point = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    const [c1, c2, p2] = curveControls(pts, i);
     d += `C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
   }
+  return d;
+}
+
+/** Bézier controls (c1, c2) and end point of the Catmull-Rom segment from `pts[i]` to `pts[i + 1]`. */
+function curveControls(pts: Point[], i: number): [Point, Point, Point] {
+  const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+  const c1: Point = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+  const c2: Point = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+  return [c1, c2, p2];
+}
+
+/**
+ * SVG path data for a mountain drawn as a triangle: `outline` is its two slopes (open at the
+ * foot), `shade` the darker right-hand face and `base` the whole triangle, for its fill. The
+ * point is the middle of its foot.
+ */
+export function mountainPaths([x, y]: Point, width: number, height: number) {
+  const left = x - width / 2, right = x + width / 2, top = y - height;
+  return {
+    outline: `M${left},${y}L${x},${top}L${right},${y}`,
+    shade: `M${x},${top}L${right},${y}L${x + width * 0.08},${y}Z`,
+    base: `M${left},${y}L${x},${top}L${right},${y}Z`,
+  };
+}
+
+const RIVER_STEPS = 10;
+
+/**
+ * SVG path data for a river, as a filled outline: the same smooth curve as a road, through
+ * every point, but with the width given at each point (changing linearly in between).
+ */
+export function riverPath(river: RiverPoint[]): string {
+  if (river.length < 2) return "";
+  const pts = river.map(([x, y]): Point => [x, y]);
+
+  // Sample the centre line, with the width at each sample.
+  const line: { p: Point; w: number }[] = [{ p: pts[0], w: river[0][2] }];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p1 = pts[i], [c1, c2, p2] = curveControls(pts, i);
+    for (let s = 1; s <= RIVER_STEPS; s++) {
+      const t = s / RIVER_STEPS, u = 1 - t;
+      const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, e = t * t * t;
+      line.push({
+        p: [a * p1[0] + b * c1[0] + c * c2[0] + e * p2[0], a * p1[1] + b * c1[1] + c * c2[1] + e * p2[1]],
+        w: river[i][2] + (river[i + 1][2] - river[i][2]) * t,
+      });
+    }
+  }
+
+  // Offset each sample by half its width either side, across the direction of flow.
+  const left: Point[] = [], right: Point[] = [];
+  line.forEach(({ p, w }, i) => {
+    const a = line[Math.max(0, i - 1)].p, b = line[Math.min(line.length - 1, i + 1)].p;
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+    const nx = (-dy / len) * (w / 2), ny = (dx / len) * (w / 2);
+    left.push([p[0] + nx, p[1] + ny]);
+    right.push([p[0] - nx, p[1] - ny]);
+  });
+  const f = (n: number) => +n.toFixed(2);
+  return "M" + [...left, ...right.reverse()].map(([x, y]) => `${f(x)},${f(y)}`).join("L") + "Z";
+}
+
+/**
+ * The borders to draw, as SVG path data: the coast (an edge only one land has) and every edge
+ * between lands of different holders. Neighbouring lands repeat the exact same border points,
+ * so an edge listed by two lands is a shared border; it is left out when both lands belong to
+ * the same kingdom, so the kingdom reads as one. Unclaimed lands each count as their own holder.
+ */
+export function landBorders(lands: { id: string; territory: Polygon[]; kingdom: { id: string } | null }[]) {
+  const key = (a: Point, b: Point) => {
+    const p = `${a[0]},${a[1]}`, q = `${b[0]},${b[1]}`;
+    return p < q ? `${p}|${q}` : `${q}|${p}`;
+  };
+  const rings = lands.map((l) => l.territory.flatMap((p) => [p.outer, ...(p.holes ?? [])]));
+
+  const owners = new Map<string, number[]>();
+  rings.forEach((rs, i) => rs.forEach((r) => r.forEach((a, j) => {
+    const k = key(a, r[(j + 1) % r.length]);
+    const o = owners.get(k);
+    if (o) { if (!o.includes(i)) o.push(i); } else owners.set(k, [i]);
+  })));
+
+  const drawn = (i: number, k: string) => {
+    const other = owners.get(k)!.find((x) => x !== i);
+    if (other === undefined) return true; // coast
+    if (other < i) return false; // drawn already, from the other land
+    const a = lands[i].kingdom?.id, b = lands[other].kingdom?.id;
+    return a === undefined || a !== b;
+  };
+
+  // Join consecutive drawn edges into one run, so dashes flow along it.
+  let d = "";
+  rings.forEach((rs, i) => rs.forEach((r) => {
+    let inRun = false;
+    r.forEach((a, j) => {
+      const b = r[(j + 1) % r.length];
+      const draw = drawn(i, key(a, b));
+      if (draw && !inRun) d += `M${a[0]},${a[1]}`;
+      if (draw) d += `L${b[0]},${b[1]}`;
+      inRun = draw;
+    });
+  }));
   return d;
 }

@@ -2,16 +2,18 @@
 
 export type Point = [number, number];
 
+/** A point on a river: x, y and the river's full width there, in map units. */
+export type RiverPoint = [number, number, number];
+
 export interface Polygon {
   outer: Point[];
   holes?: Point[][];
 }
 
-/** A terrain type from `assets/map/terrains.ron`. `color` is the land's map fill (`#rrggbb`). */
+/** A terrain type from `assets/map/terrains.ron`. */
 export interface TerrainView {
   id: string;
   name: string;
-  color: string;
 }
 
 export interface LandView {
@@ -20,6 +22,8 @@ export interface LandView {
   terrain: TerrainView;
   territory: Polygon[];
   settlementId: string | null;
+  /** The kingdom holding this land; null when unclaimed. */
+  kingdom: KingdomRefView | null;
 }
 
 export interface SettlementView {
@@ -38,10 +42,27 @@ export interface RoadView {
   points: Point[];
 }
 
+/** A river (`rivers.ron`). `points` runs from its source to its mouth. */
+export interface RiverView {
+  id: string;
+  name: string;
+  points: RiverPoint[];
+}
+
+/** A mountain (`mountains.ron`): `position` is the middle of its foot; the peak is `height` above it. */
+export interface MountainView {
+  position: Point;
+  width: number;
+  height: number;
+}
+
 export interface MapView {
   lands: LandView[];
   settlements: SettlementView[];
   roads: RoadView[];
+  rivers: RiverView[];
+  /** Back to front: draw them in this order. */
+  mountains: MountainView[];
 }
 
 /** A short reference to a kingdom, embedded wherever a holder is shown. */

@@ -19,12 +19,25 @@
 .map-view-coast-outer { stroke: var(--map-coast-outer); stroke-width: 28; opacity: 0.35; }
 .map-view-coast-inner { stroke: var(--map-coast-inner); stroke-width: 10; opacity: 0.55; }
 
+/* Every land has the same fill; terrain will be shown another way. The stroke is the fill
+   colour, so neighbouring lands meet without a seam. */
 .map-view-land {
+  fill: var(--map-land);
+  stroke: var(--map-land);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  cursor: pointer;
+}
+
+/* Borders, from `landBorders`: the coast and every border between different holders, one dashed style. */
+.map-view-border {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
   stroke: var(--map-land-border);
   stroke-width: 1.2;
-  stroke-linejoin: round;
   stroke-dasharray: 5 3;
-  cursor: pointer;
 }
 
 .map-view-land-hover,
@@ -107,3 +120,23 @@
 }
 
 .map-view-road { stroke: var(--map-road); stroke-width: 1.8; stroke-dasharray: 7 5; }
+
+/* Rivers: a filled outline from `riverPath`, so each one can widen towards the sea. */
+.map-view-river {
+  fill: var(--map-river);
+  stroke: var(--map-river);
+  stroke-width: 0.4;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Mountains: a light triangle with a shaded right face and its two slopes outlined. */
+.map-view-mountains path {
+  pointer-events: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.map-view-mountain { fill: var(--map-mountain); }
+.map-view-mountain-shade { fill: var(--map-mountain-shade); }
+.map-view-mountain-line { fill: none; stroke: var(--map-mountain-line); stroke-width: 0.9; }

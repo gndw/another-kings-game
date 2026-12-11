@@ -14,7 +14,7 @@
     (
         id: "westreach",
         name: "Westhold",
-        terrain: "hills",
+        terrain: "marsh",
         territory: [
             (outer: [
                 (130, 545), (149, 519), (165, 515), (181, 512), (196, 510), (210, 511), (225, 515), (239, 517),

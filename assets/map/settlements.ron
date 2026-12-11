@@ -3,47 +3,81 @@
 // land: the `id` of a land in lands.ron
 // position: where the settlement is drawn; must lie inside its land.
 // name: must equal the name of its land in lands.ron.
+//
+// Every settlement is where it is for a reason the map shows: a harbour, a river crossing,
+// farmland, timber, ore. Keep it that way when moving or adding one.
 [
     (
         id: "kingsport",
         name: "Kingsport",
         land: "kingsmouth",
-        // On the south coast, facing Fennmoor across the strait.
-        position: (580, 460),
+        // Port and trade. A sheltered landing on the strait facing Fennmoor, on the mouth of
+        // the Kingsflow, which brings Greyspire's ore and Ashwood's timber down to the sea.
+        position: (588, 462),
     ),
     (
         id: "westhold",
         name: "Westhold",
         land: "westreach",
-        // In the western hills, towards the south-west tip.
-        position: (200, 545),
+        // Fortress, salt and fish. A stronghold on the one dry rise at the western tip, where
+        // the Brightwater meets the sea, guarding the crossing to Emberfell. The marsh
+        // around it gives salt pans, eels and peat.
+        position: (152, 552),
     ),
     (
         id: "thornwall",
         name: "Thornwall",
         land: "thornmark",
-        // In the north-eastern hills, facing Frostholm.
+        // Border fort and herding. Guards the north-eastern neck at the Thornbeck crossing,
+        // below hills of sheep pasture and stone quarries; ships to Frostholm.
         position: (750, 165),
     ),
     (
         id: "brightvale",
         name: "Brightvale",
         land: "brightvale",
-        // In the middle of the farmland vale.
+        // Food. A ford where the Brightwater splits, on flood-rich farmland that grows the
+        // grain and cattle feeding Kingsport.
         position: (395, 532),
     ),
     (
         id: "ashwood",
         name: "Ashwood",
         land: "ashwood",
-        // In a clearing in the heart of the wood.
+        // Timber. Woodcutters and charcoal burners on the Fernrill, which floats logs down
+        // the Ashbrook to the coast; ship timber for Kingsport, charcoal for Greyspire's ore.
         position: (633, 285),
     ),
     (
         id: "emberfell",
         name: "Emberfell",
         land: "emberfell",
-        // On the main island of Emberfell.
-        position: (96, 619),
+        // Fishing and sulphur. A harbour on the north-east shore of the volcanic main island,
+        // facing Westhold across the water.
+        position: (112, 590),
+    ),
+    (
+        id: "greyspire",
+        name: "Greyspire",
+        land: "greyspire",
+        // Mining. Iron and silver among the peaks, on the upper Kingsflow, so ore goes
+        // downriver to Kingsport.
+        position: (527, 410),
+    ),
+    (
+        id: "fennmoor",
+        name: "Fennmoor",
+        land: "fennmoor",
+        // Peat, reeds, eels and salt. A marsh hamlet on the north shore, trading with
+        // Kingsport across the strait.
+        position: (575, 607),
+    ),
+    (
+        id: "frostholm",
+        name: "Frostholm",
+        land: "frostholm",
+        // Mining and furs. An outpost on the west shore of the cold island, shipping to
+        // Thornwall; why the Kingdom of Thornmark holds Frostholm at all.
+        position: (836, 87),
     ),
 ]

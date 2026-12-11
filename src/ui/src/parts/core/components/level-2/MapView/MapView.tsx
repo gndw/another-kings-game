@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 import type { MapView as MapData } from "@/types";
-import { bounds, roadPath, territoryPath, type Box } from "@/utils/geometry";
+import { bounds, landBorders, mountainPaths, riverPath, roadPath, territoryPath, type Box } from "@/utils/geometry";
 import { dotClearance, fitLandLabel } from "@/utils/landLabel";
 import SettlementIcon from "../../level-1/SettlementIcon/SettlementIcon";
 import "./MapView.css";
@@ -34,6 +34,12 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
       }),
     [map],
   );
+
+  const borders = useMemo(() => landBorders(map.lands), [map]);
+
+  const rivers = useMemo(() => map.rivers.map((r) => ({ id: r.id, d: riverPath(r.points) })), [map]);
+
+  const mountains = useMemo(() => map.mountains.map((m) => mountainPaths(m.position, m.width, m.height)), [map]);
 
   const roads = useMemo(() => map.roads.map((r) => ({ id: r.id, d: roadPath(r.points) })), [map]);
 
@@ -106,6 +112,10 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
           <feComposite in2="SourceGraphic" operator="in" />
           <feBlend in="SourceGraphic" mode="multiply" />
         </filter>
+        {/* the land, to cut rivers off at the coast */}
+        <clipPath id="land">
+          {lands.map((l) => <path key={l.id} d={l.d} clipRule="evenodd" />)}
+        </clipPath>
       </defs>
 
       <rect x={home.x - home.w * 2} y={home.y - home.h * 2} width={home.w * 5} height={home.h * 5} fill="url(#sea)" />
@@ -123,7 +133,6 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
             d={l.d}
             data-land-id={l.id}
             className="map-view-land"
-            fill={l.terrain.color}
             fillRule="evenodd"
             onPointerEnter={() => setHoveredLandId(l.id)}
             onPointerLeave={() => setHoveredLandId((h) => (h === l.id ? null : h))}
@@ -131,9 +140,29 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
         ))}
       </g>
 
+      {/* rivers: filled outlines, thin at the source and wide at the mouth, under borders and roads;
+          clipped to the land so each one ends at the coast */}
+      <g className="map-view-rivers" clipPath="url(#land)">
+        {rivers.map((r) => <path key={r.id} d={r.d} className="map-view-river" />)}
+      </g>
+
+      {/* borders: the coast and between kingdoms, none inside a kingdom so its lands read as one */}
+      <path d={borders} className="map-view-border" />
+
       {/* roads: faint dashed lines along their routed path, under outlines, names and settlements */}
       <g className="map-view-roads">
         {roads.map((r) => <path key={r.id} d={r.d} className="map-view-road" />)}
+      </g>
+
+      {/* mountains: shaded triangles, back to front, over roads and under names and settlements */}
+      <g className="map-view-mountains">
+        {mountains.map((m, i) => (
+          <g key={i}>
+            <path d={m.base} className="map-view-mountain" />
+            <path d={m.shade} className="map-view-mountain-shade" />
+            <path d={m.outline} className="map-view-mountain-line" />
+          </g>
+        ))}
       </g>
 
       {hovered && hovered !== selected && <path d={hovered.d} className="map-view-land-hover" />}

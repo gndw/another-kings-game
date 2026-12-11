@@ -5,13 +5,14 @@
 //       `from` to `to`. Every point must be on land. The map draws a smooth curve
 //       through them; a road with no points is a straight line.
 //
-// For now every pair of settlements whose lands share a border is joined.
-// Emberfell sits on its own island, so it has no road.
+// Roads follow trade: the grain road from Westhold through Brightvale to Kingsport, the ore
+// road down the Kingsflow from Greyspire, and the timber road north to Ashwood and Thornwall.
+// Emberfell, Fennmoor and Frostholm are islands, so they have no roads.
 [
     (
         from: "westhold",
         to: "brightvale",
-        // Along the foot of the western hills.
+        // East from the western tip, along the edge of the marsh.
         path: [(245, 551), (295, 552), (345, 546)],
     ),
     (
@@ -19,6 +20,12 @@
         to: "kingsport",
         // Up the vale, then along the south coast into Kingsport.
         path: [(440, 524), (478, 503), (515, 474), (548, 461)],
+    ),
+    (
+        from: "greyspire",
+        to: "kingsport",
+        // Down the Kingsflow valley, on its south bank.
+        path: [(540, 424), (558, 434), (568, 446), (577, 456)],
     ),
     (
         from: "kingsport",

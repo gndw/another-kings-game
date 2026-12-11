@@ -8,6 +8,8 @@ const LANDS_RON: &str = include_str!("../../../assets/map/lands.ron");
 const SETTLEMENTS_RON: &str = include_str!("../../../assets/map/settlements.ron");
 const KINGDOMS_RON: &str = include_str!("../../../assets/map/kingdoms.ron");
 const ROADS_RON: &str = include_str!("../../../assets/map/roads.ron");
+const RIVERS_RON: &str = include_str!("../../../assets/map/rivers.ron");
+const MOUNTAINS_RON: &str = include_str!("../../../assets/map/mountains.ron");
 
 struct GameState(Mutex<Simulation>);
 
@@ -39,6 +41,8 @@ pub fn run() {
         settlements: SETTLEMENTS_RON,
         kingdoms: KINGDOMS_RON,
         roads: ROADS_RON,
+        rivers: RIVERS_RON,
+        mountains: MOUNTAINS_RON,
     })
     .unwrap_or_else(|e| panic!("{e}"));
     let simulation = Simulation::new(&map);
