@@ -18,7 +18,7 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
     <ul className="flex flex-col gap-2">
       {buildings.map((b) => {
         const inactive = b.status === "inactive";
-        // One line of what it does each month and how big it is.
+        // One line of what it does each day and how big it is.
         const facts = [
           b.produces.length > 0 && `+${amounts(b.produces)}`,
           b.consumes.length > 0 && `−${amounts(b.consumes)}`,
@@ -36,7 +36,7 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
               </span>
             </div>
             {b.administers && <div className="text-muted-foreground">Runs the town's logistics</div>}
-            {facts.length > 0 && <div className="text-muted-foreground tabular-nums">{facts.join(" · ")} / mo</div>}
+            {facts.length > 0 && <div className="text-muted-foreground tabular-nums">{facts.join(" · ")} / day</div>}
             {holds && <div className="text-[10px] text-muted-foreground tabular-nums">Holds: {holds}</div>}
             {workers && <div className="text-[10px] text-muted-foreground tabular-nums">Workers: {workers}</div>}
             {b.nextUpgrade && (

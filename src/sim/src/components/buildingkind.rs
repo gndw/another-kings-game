@@ -29,17 +29,17 @@ pub struct BuildingKindGround(pub Entity);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindAcres(pub u32);
 
-/// What it produces each month at level 1. Only on kinds that produce; never empty.
+/// What it produces each day at level 1. Only on kinds that produce; never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindProduces(pub Vec<ResourceAmount>);
 
-/// What it consumes each month at level 1 (food for its workers). Only on kinds that consume;
+/// What it consumes each day at level 1 (food for its workers). Only on kinds that consume;
 /// never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindConsumes(pub Vec<ResourceAmount>);
 
 /// Who works it at level 1: groups of a population class and how many. Each worker needs what
-/// their class needs each month (`PopulationNeeds`), on top of `BuildingKindConsumes`. Only on
+/// their class needs each day (`PopulationNeeds`), on top of `BuildingKindConsumes`. Only on
 /// kinds that have workers; never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindWorkers(pub Vec<WorkerGroup>);
@@ -53,7 +53,7 @@ pub struct WorkerGroup {
 }
 
 /// What it can hold of its own at level 1, as (resource, capacity): room for what it needs and
-/// what it produces in a month. Food is delivered into it and output is made into it; only the
+/// what it produces in a day. Food is delivered into it and output is made into it; only the
 /// resources listed fit. Only on kinds that have internal storage; never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindInternalStorage(pub Vec<ResourceAmount>);
@@ -66,7 +66,7 @@ impl BuildingKindInternalStorage {
 }
 
 /// Marks the kind that runs a settlement (the town administration): it collects what the
-/// settlement's buildings produce and decides where it goes, and each month feeds the buildings
+/// settlement's buildings produce and decides where it goes, and each day feeds the buildings
 /// from the storehouses. Every settlement has exactly one.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindAdministration;
@@ -108,10 +108,10 @@ impl LevelMultipliers {
     pub const BASE: LevelMultipliers = LevelMultipliers { acres: 1.0, output: 1.0, consumes: 1.0, workers: 1.0, internal_storage: 1.0, capacity: 1.0 };
 }
 
-/// What a building needs each month at level multipliers `m`: its own `consumes`, plus each
+/// What a building needs each day at level multipliers `m`: its own `consumes`, plus each
 /// worker group's count (scaled by `m.workers`) times what one of its class needs (from
 /// `needs_of`). Resource by resource, summed, in first-seen order.
-pub fn monthly_needs<'a>(
+pub fn daily_needs<'a>(
     consumes: Option<&BuildingKindConsumes>,
     workers: Option<&BuildingKindWorkers>,
     m: LevelMultipliers,

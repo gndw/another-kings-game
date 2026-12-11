@@ -6,7 +6,7 @@
 // buildings: what it has built, each a `kind` from buildings.ron and a `level` (from 1). At most
 //            one of each kind; those that need ground may not together take more acres of a
 //            ground than the land holds. Every settlement has exactly one town administration
-//            (list it first); it feeds itself and then the rest in this order each month, so
+//            (list it first); it feeds itself and then the rest in this order each day, so
 //            list farms next. Leave ground free to build on later.
 //            A storage building (one with `capacity`, like the storehouse) may have a `stockpile`:
 //            the goods it starts with, by resource `id`, which must fit in it at its level.
@@ -26,7 +26,7 @@
             (kind: "town_administration", level: 1),
             (kind: "farm", level: 2),
             (kind: "pasture", level: 1),
-            (kind: "storehouse", level: 2, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+            (kind: "storehouse", level: 2, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
         ],
     ),
     (
@@ -41,7 +41,7 @@
             (kind: "town_administration", level: 1),
             (kind: "farm", level: 1),
             (kind: "pasture", level: 1),
-            (kind: "storehouse", level: 1, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+            (kind: "storehouse", level: 1, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
         ],
     ),
     (
@@ -57,7 +57,7 @@
             (kind: "farm", level: 1),
             (kind: "pasture", level: 3),
             (kind: "quarry", level: 2),
-            (kind: "storehouse", level: 1, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+            (kind: "storehouse", level: 1, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
         ],
     ),
     (
@@ -71,7 +71,7 @@
             (kind: "town_administration", level: 1),
             (kind: "farm", level: 3),
             (kind: "pasture", level: 2),
-            (kind: "storehouse", level: 2, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+            (kind: "storehouse", level: 2, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
         ],
     ),
     (
@@ -85,7 +85,7 @@
             (kind: "town_administration", level: 1),
             (kind: "farm", level: 1),
             (kind: "logging_camp", level: 3),
-            (kind: "storehouse", level: 1, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+            (kind: "storehouse", level: 1, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
         ],
     ),
     (
@@ -99,7 +99,7 @@
             (kind: "town_administration", level: 1),
             (kind: "farm", level: 1),
             (kind: "logging_camp", level: 1),
-            (kind: "storehouse", level: 1, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+            (kind: "storehouse", level: 1, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
         ],
     ),
     (
@@ -114,7 +114,7 @@
             (kind: "farm", level: 1),
             (kind: "iron_mine", level: 3),
             (kind: "quarry", level: 2),
-            (kind: "storehouse", level: 2, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+            (kind: "storehouse", level: 2, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
         ],
     ),
 ]

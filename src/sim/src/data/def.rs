@@ -109,7 +109,7 @@ pub struct ResourceDef {
     pub name: String,
 }
 
-/// A population class: what one person of it needs each month.
+/// A population class: what one person of it needs each day.
 #[derive(Debug, Clone, Deserialize)]
 pub struct PopulationDef {
     pub id: String,
@@ -158,13 +158,13 @@ pub struct BuildingDef {
     /// Whether it is the town administration, which runs a settlement's logistics.
     #[serde(default)]
     pub administers: bool,
-    /// What it can hold of its own at level 1: room for a month of its needs and its output.
+    /// What it can hold of its own at level 1: room for a day of its needs and its output.
     #[serde(default)]
     pub internal_storage: Vec<InternalStorageDef>,
-    /// What it produces each month at level 1.
+    /// What it produces each day at level 1.
     #[serde(default)]
     pub produces: Vec<ResourceAmountDef>,
-    /// What it consumes each month at level 1, besides what its workers need.
+    /// What it consumes each day at level 1, besides what its workers need.
     #[serde(default)]
     pub consumes: Vec<ResourceAmountDef>,
     /// Who works it at level 1; each worker needs what their population class needs.
@@ -503,7 +503,7 @@ impl DataDef {
                 problems.push(format!("building `{}` neither produces, stores nor administers anything", b.id));
             }
             // Internal storage: known resources, each once, with room for what it produces and,
-            // at every level, for a month of what it needs.
+            // at every level, for a day of what it needs.
             let mut stored = HashSet::new();
             for s in &b.internal_storage {
                 if !resource_ids.contains(s.resource.as_str()) {
@@ -537,7 +537,7 @@ impl DataDef {
                     let room = b.internal_storage.iter().find(|s| s.resource == resource).map_or(0, |s| scale(s.capacity, m.internal_storage));
                     if room < need {
                         problems.push(format!(
-                            "building `{}` needs {need} `{resource}` a month at level {level}, but its internal storage holds only {room}",
+                            "building `{}` needs {need} `{resource}` a day at level {level}, but its internal storage holds only {room}",
                             b.id
                         ));
                     }

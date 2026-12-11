@@ -63,7 +63,7 @@ export interface BuildingView {
   /** From 1 up to `kind.maxLevel`. */
   level: number;
   levelName: string;
-  /** Inactive when it couldn't get what it consumes this month; it then produces nothing. */
+  /** Inactive when it couldn't get what it needs today; it then produces nothing. */
   status: "active" | "inactive";
   /** Acres of its ground it takes at this level; null if it needs no ground. */
   acres: number | null;
@@ -71,7 +71,7 @@ export interface BuildingView {
   capacity: number | null;
   /** What it holds now, out of `capacity`; null if it stores nothing. */
   stockpile: StockpileView | null;
-  /** What it produces each month at this level, while active. */
+  /** What it produces each day at this level, while active. */
   produces: ResourceAmountView[];
   /** Whether it is the town administration, which runs the settlement's logistics. */
   administers: boolean;
@@ -79,7 +79,7 @@ export interface BuildingView {
   internalStorage: InternalStorageView[];
   /** Who works it at this level. */
   workers: WorkersView[];
-  /** What it needs each month at this level to stay active: its own consumption plus its workers' needs. */
+  /** What it needs each day at this level to stay active: its own consumption plus its workers' needs. */
   consumes: ResourceAmountView[];
   /** Null at the highest level. */
   nextUpgrade: UpgradeView | null;

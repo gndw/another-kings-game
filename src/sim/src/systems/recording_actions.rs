@@ -5,7 +5,7 @@ use crate::messages::ActionMessage;
 use crate::resources::{ActionLog, ActionLogEntry, GameDate};
 
 /// The last system of each tick: reads every [`ActionMessage`] written during it (including
-/// those from `OnMonth` and its observers) and records each in the [`ActionLog`], with today's
+/// those from `OnDay` and its observers) and records each in the [`ActionLog`], with today's
 /// date and the building's settlement, land and kingdom.
 pub fn recording_actions(
     mut messages: ResMut<Messages<ActionMessage>>,

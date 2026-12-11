@@ -39,11 +39,11 @@ pub struct BuildingView {
     /// What it holds of its own, resource by resource, in the order `buildings.ron` lists them;
     /// empty if it has no internal storage.
     pub internal_storage: Vec<InternalStorageView>,
-    /// What it produces each month at this level, while active.
+    /// What it produces each day at this level, while active.
     pub produces: Vec<ResourceAmountView>,
     /// Who works it at this level.
     pub workers: Vec<WorkersView>,
-    /// What it needs each month at this level to stay active: its own consumption plus what its
+    /// What it needs each day at this level to stay active: its own consumption plus what its
     /// workers need.
     pub consumes: Vec<ResourceAmountView>,
     /// The next level up and its cost; `None` at the highest level.
@@ -166,7 +166,7 @@ impl BuildingView {
                         .collect()
                 })
                 .unwrap_or_default(),
-            consumes: monthly_needs(kind.get::<BuildingKindConsumes>(), kind.get::<BuildingKindWorkers>(), m, |p| {
+            consumes: daily_needs(kind.get::<BuildingKindConsumes>(), kind.get::<BuildingKindWorkers>(), m, |p| {
                 world.get::<PopulationNeeds>(p).map(|n| n.0.as_slice())
             })
             .into_iter()

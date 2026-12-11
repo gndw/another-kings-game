@@ -21,7 +21,7 @@ pub struct BuildingOfKind(pub Entity);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BuildingLevel(pub u32);
 
-/// Whether it worked this month. Set on the first day of each month: a building whose internal
+/// Whether it worked today. Set on the first day of each day: a building whose internal
 /// storage held all it needs is `Active` and produces; one that didn't is `Inactive` and
 /// produces nothing. A storehouse holds its goods either way.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]

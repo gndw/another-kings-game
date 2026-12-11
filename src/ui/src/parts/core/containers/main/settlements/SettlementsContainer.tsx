@@ -1,5 +1,5 @@
 import { useLoad } from "@/hooks/useLoad";
-import { useMonth } from "@/hooks/useMonth";
+import { useDay } from "@/hooks/useDay";
 import { getSettlements } from "@/services/sim-service";
 import PageTemplate from "../../../templates/PageTemplate/PageTemplate";
 import PageTitle from "../../../components/level-1/PageTitle/PageTitle";
@@ -8,8 +8,8 @@ import LoadStatusContainer from "../../LoadStatusContainer";
 
 const SettlementsContainer = () => {
 
-  // Stockpiles and building statuses change on the first of each month.
-  const { data, error } = useLoad(getSettlements, useMonth());
+  // Stockpiles and building statuses change every day.
+  const { data, error } = useLoad(getSettlements, useDay());
 
   if (!data) {
     return <LoadStatusContainer what="settlements" error={error} />;

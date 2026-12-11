@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
-import { useMonth } from "@/hooks/useMonth";
+import { useDay } from "@/hooks/useDay";
 import { useActionLog } from "@/hooks/useActionLog";
 import { getMap, getSettlements } from "@/services/sim-service";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
@@ -12,11 +12,11 @@ import LoadStatusContainer from "../../LoadStatusContainer";
 const MapContainer = () => {
 
   const { data: map, error } = useLoad(getMap);
-  // The map is loaded once; what changes each month (stockpiles, building statuses) comes from the
-  // small settlements call, reloaded when the month changes.
-  const { data: settlementRows } = useLoad(getSettlements, useMonth());
+  // The map is loaded once; what changes as buildings work (stockpiles, building statuses) comes
+  // from the small settlements call, reloaded as days pass.
+  const { data: settlementRows } = useLoad(getSettlements, useDay());
   const [selectedLandId, setSelectedLandId] = useState<string | null>(null);
-  // What happened on the selected land, reloaded each month.
+  // What happened on the selected land, reloaded as days pass.
   const actionLog = useActionLog(selectedLandId);
 
   if (!map) {

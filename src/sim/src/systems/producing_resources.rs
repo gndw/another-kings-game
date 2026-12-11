@@ -4,8 +4,8 @@ use crate::components::*;
 use crate::events::BuildingProduced;
 use crate::messages::{Action, ActionMessage};
 
-/// Every active building makes its month's output into its own internal storage, after
-/// [`consuming_resources`](super::consuming_resources) in [`OnMonth`](super::OnMonth), as far
+/// Every active building makes its day's output into its own internal storage, after
+/// [`consuming_resources`](super::consuming_resources) in [`OnDay`](super::OnDay), as far
 /// as there is room (what doesn't fit is lost), and triggers [`BuildingProduced`]. The
 /// settlement's administration observes that and decides what to do with the goods
 /// ([`administering_production`](super::administering_production)). Writes `Produced`.

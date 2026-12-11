@@ -25,16 +25,16 @@ impl Simulation {
         map.spawn(&mut world);
         world.init_resource::<ActionLog>();
         world.init_resource::<Messages<messages::ActionMessage>>();
-        // Run by `advancing_date` on the first day of each month.
-        let mut on_month = Schedule::new(systems::OnMonth);
-        on_month.add_systems(
+        // Run by `advancing_date` every day.
+        let mut on_day = Schedule::new(systems::OnDay);
+        on_day.add_systems(
             (systems::feeding_buildings, systems::consuming_resources, systems::producing_resources).chain(),
         );
-        world.add_schedule(on_month);
+        world.add_schedule(on_day);
         // The town administration reacts to each building's production as it happens.
         world.add_observer(systems::administering_production);
         let mut tick = Schedule::default();
-        // Every action of the tick (from `OnMonth` too) is recorded at its end.
+        // Every action of the tick (from `OnDay` too) is recorded at its end.
         tick.add_systems((systems::advancing_date, systems::recording_actions).chain());
         Self { world, tick }
     }

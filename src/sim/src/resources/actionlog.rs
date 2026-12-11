@@ -28,7 +28,7 @@ pub struct ActionLogEntry {
 
 impl ActionLog {
     /// How many entries it keeps; older ones are dropped.
-    pub const LIMIT: usize = 20_000;
+    pub const LIMIT: usize = 60_000;
 
     pub fn push(&mut self, entry: ActionLogEntry) {
         if self.entries.len() == Self::LIMIT {

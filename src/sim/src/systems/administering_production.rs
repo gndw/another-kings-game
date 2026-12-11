@@ -18,8 +18,8 @@ pub fn deciding_logistics(_building: Entity, _resource: Entity, _amount: u32) ->
 }
 
 /// Observer of [`BuildingProduced`]: the town administration of the building's settlement, if it
-/// is active this month, collects what the building holds of each resource it produced (this
-/// month's output and anything left from before) and does what [`deciding_logistics`] says with
+/// is active today, collects what the building holds of each resource it produced (this
+/// day's output and anything left from before) and does what [`deciding_logistics`] says with
 /// it. What it can't place stays in the building's internal storage for next time. An inactive
 /// administration collects nothing. Writes `Delivered` for each storehouse that got something.
 pub fn administering_production(

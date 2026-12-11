@@ -11,6 +11,6 @@ pub struct PopulationId(pub String);
 #[derive(Component, Debug, Clone)]
 pub struct PopulationName(pub String);
 
-/// What one person of this class consumes each month.
+/// What one person of this class consumes each day.
 #[derive(Component, Debug, Clone, Default)]
 pub struct PopulationNeeds(pub Vec<ResourceAmount>);

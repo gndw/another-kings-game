@@ -1,5 +1,6 @@
 // Buildings: what a settlement can build, what they make and what they need.
-// Add a building here; no code changes needed. All numbers are placeholders.
+// Add a building here; no code changes needed. All numbers are placeholders. Buildings work
+// every day: amounts that flow (produces, consumes, workers' needs) are per day.
 //
 // id, name: what the files refer to, and what the UI shows.
 // is_need_ground: whether it stands on a ground of its land. If true it has `ground` (the `id` of a
@@ -8,20 +9,20 @@
 //           buildings have it. A settlement's stockpile is what its storage buildings hold.
 // administers: true for the town administration, which runs a settlement's logistics: it
 //              collects what buildings produce and decides where it goes (into the storehouses,
-//              for now), and each month carries their needs to them. Every settlement has one.
-// internal_storage: what it can hold of its own, as (resource, capacity): room for a month of
+//              for now), and each day carries their needs to them. Every settlement has one.
+// internal_storage: what it can hold of its own, as (resource, capacity): room for a day of
 //                   what it needs and of what it produces. Food is delivered into it, eaten from
 //                   it, and output is made into it until the administration collects it.
-// produces: what it puts into the stockpile each month, as (resource, amount); a building must
+// produces: what it puts into the stockpile each day, as (resource, amount); a building must
 //           produce or store something.
-// consumes: what it takes from the stockpile each month to work, besides what its workers need.
+// consumes: what it takes from the stockpile each day to work, besides what its workers need.
 // workers: who works it, as (population, count): `population` is the `id` of a class in
-//          populations.ron, and each worker needs what that class needs each month. If its
+//          populations.ron, and each worker needs what that class needs each day. If its
 //          internal storage doesn't hold all it needs, it eats nothing, goes inactive and
-//          produces nothing that month.
+//          produces nothing that day.
 // building_requirements: what it costs to build.
 // produces needs room in internal_storage; and at every level, internal storage must hold a
-// month of what it needs.
+// day of what it needs.
 //
 // The values above are level 1. `upgrades` are levels 2 and up, in order; each scales the base
 // values and has its own cost (`upgrade_requirements`, to reach it from the level below). An
@@ -32,7 +33,7 @@
 [
     (
         // Runs the settlement: collects what its buildings produce and decides where it goes (for
-        // now, always into the storehouses), and each month carries their food to them. Every
+        // now, always into the storehouses), and each day carries their food to them. Every
         // settlement has exactly one.
         id: "town_administration",
         name: "Town Administration",
@@ -40,7 +41,7 @@
         administers: true,
         consumes: [],
         workers: [(population: "peasant", count: 2)],
-        internal_storage: [(resource: "crop", capacity: 20)],
+        internal_storage: [(resource: "crop", capacity: 2)],
         building_requirements: [(resource: "wood", amount: 150), (resource: "stone", amount: 150)],
     ),
     (
@@ -49,10 +50,10 @@
         is_need_ground: true,
         ground: "open_land",
         acres: 500,
-        produces: [(resource: "crop", amount: 100)],
+        produces: [(resource: "crop", amount: 10)],
         consumes: [],
         workers: [(population: "peasant", count: 1)],
-        internal_storage: [(resource: "crop", capacity: 110)],
+        internal_storage: [(resource: "crop", capacity: 11)],
         building_requirements: [(resource: "wood", amount: 50), (resource: "stone", amount: 20)],
         upgrades: [
             (
@@ -79,10 +80,10 @@
         is_need_ground: true,
         ground: "open_land",
         acres: 500,
-        produces: [(resource: "livestock", amount: 60)],
+        produces: [(resource: "livestock", amount: 6)],
         consumes: [],
         workers: [(population: "peasant", count: 1)],
-        internal_storage: [(resource: "crop", capacity: 10), (resource: "livestock", capacity: 60)],
+        internal_storage: [(resource: "crop", capacity: 1), (resource: "livestock", capacity: 6)],
         building_requirements: [(resource: "wood", amount: 60), (resource: "stone", amount: 10)],
         upgrades: [
             (
@@ -109,10 +110,10 @@
         is_need_ground: true,
         ground: "forest",
         acres: 400,
-        produces: [(resource: "wood", amount: 80)],
+        produces: [(resource: "wood", amount: 8)],
         consumes: [],
         workers: [(population: "peasant", count: 2)],
-        internal_storage: [(resource: "crop", capacity: 20), (resource: "wood", capacity: 80)],
+        internal_storage: [(resource: "crop", capacity: 2), (resource: "wood", capacity: 8)],
         building_requirements: [(resource: "wood", amount: 30), (resource: "stone", amount: 30)],
         upgrades: [
             (
@@ -139,10 +140,10 @@
         is_need_ground: true,
         ground: "stone_deposit",
         acres: 200,
-        produces: [(resource: "stone", amount: 50)],
+        produces: [(resource: "stone", amount: 5)],
         consumes: [],
         workers: [(population: "peasant", count: 2)],
-        internal_storage: [(resource: "crop", capacity: 20), (resource: "stone", capacity: 50)],
+        internal_storage: [(resource: "crop", capacity: 2), (resource: "stone", capacity: 5)],
         building_requirements: [(resource: "wood", amount: 60), (resource: "stone", amount: 20)],
         upgrades: [
             (
@@ -169,10 +170,10 @@
         is_need_ground: true,
         ground: "iron_deposit",
         acres: 200,
-        produces: [(resource: "iron_ore", amount: 30)],
+        produces: [(resource: "iron_ore", amount: 3)],
         consumes: [],
         workers: [(population: "peasant", count: 2)],
-        internal_storage: [(resource: "crop", capacity: 20), (resource: "iron_ore", capacity: 30)],
+        internal_storage: [(resource: "crop", capacity: 2), (resource: "iron_ore", capacity: 3)],
         building_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 80)],
         upgrades: [
             (
@@ -197,10 +198,10 @@
         id: "storehouse",
         name: "Storehouse",
         is_need_ground: false,
-        capacity: 1000,
+        capacity: 3000,
         consumes: [],
         workers: [(population: "peasant", count: 1)],
-        internal_storage: [(resource: "crop", capacity: 10)],
+        internal_storage: [(resource: "crop", capacity: 1)],
         building_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 100)],
         upgrades: [
             (

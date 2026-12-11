@@ -3,12 +3,12 @@ use bevy_ecs::prelude::*;
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 
-/// The town administration's monthly delivery, first in [`OnMonth`](super::OnMonth): it carries
-/// what each building needs this month from the storehouses into that building's internal
+/// The town administration's daily delivery, first in [`OnDay`](super::OnDay): it carries
+/// what each building needs today from the storehouses into that building's internal
 /// storage.
 ///
 /// The administration feeds itself first. If it then holds all it needs (so it will work this
-/// month), it goes through the settlement's buildings in list order and tops each one up to what
+/// day), it goes through the settlement's buildings in list order and tops each one up to what
 /// it needs: its own `consumes` plus its workers' needs, less what it already holds. A building
 /// gets all of that, taken from the first storehouses first, or, if the storehouses hold too
 /// little, nothing. A settlement whose administration can't be fed feeds no one. Writes
@@ -31,7 +31,7 @@ pub fn feeding_buildings(
 ) {
     let needs_of = |p: Entity| populations.get(p).ok().map(|n| n.0.as_slice());
     for settlement_buildings in &settlements {
-        // The settlement's storehouses, in order, and what each building needs this month.
+        // The settlement's storehouses, in order, and what each building needs today.
         let mut stores = Vec::new();
         let mut needing = Vec::new();
         let mut administration = None;
@@ -42,7 +42,7 @@ pub fn feeding_buildings(
             if capacity.is_some() && stockpiles.contains(building) {
                 stores.push(building);
             }
-            let needs = monthly_needs(consumes, workers, m, needs_of);
+            let needs = daily_needs(consumes, workers, m, needs_of);
             let item = (building, needs, internal.map(|i| (i.clone(), m)));
             if administers && administration.is_none() {
                 administration = Some(item);
@@ -61,7 +61,7 @@ pub fn feeding_buildings(
     }
 }
 
-/// A building, what it needs this month, and its kind's internal storage at its level.
+/// A building, what it needs today, and its kind's internal storage at its level.
 type Needing = (Entity, Vec<(Entity, u32)>, Option<(BuildingKindInternalStorage, LevelMultipliers)>);
 
 /// Top `building` up to its needs from `stores` (in order): all it lacks, or nothing if the

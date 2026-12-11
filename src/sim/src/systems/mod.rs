@@ -1,5 +1,5 @@
 //! The systems and their schedules. `Simulation::tick` runs the tick schedule (one game day), whose
-//! `advancing_date` moves the date on and, on the first day of a month, runs [`OnMonth`]; then
+//! `advancing_date` moves the date on and runs [`OnDay`] for the new day; then
 //! `recording_actions` records the tick's `ActionMessage`s in the `ActionLog`.
 //! Observers live here too: `administering_production` reacts to `BuildingProduced`.
 
@@ -19,8 +19,8 @@ pub use feeding_buildings::*;
 pub use producing_resources::*;
 pub use recording_actions::*;
 
-/// The schedule run on the first day of each month, after the date has moved on. Add monthly
-/// systems to it in `Simulation::new`. It runs `feeding_buildings`, `consuming_resources` and
+/// The schedule run every day, after the date has moved on. Add daily systems to it in
+/// `Simulation::new`. It runs `feeding_buildings`, `consuming_resources` and
 /// `producing_resources`, in that order.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
-pub struct OnMonth;
+pub struct OnDay;

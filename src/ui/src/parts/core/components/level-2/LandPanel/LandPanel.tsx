@@ -11,7 +11,7 @@ import ActionLogList from "../../level-1/ActionLogList/ActionLogList";
 interface LandPanelProps {
   land: LandView;
   settlement: SettlementView | null;
-  /** Its buildings, with what its storage holds, kept current month by month; null while loading. */
+  /** Its buildings, with what its storage holds, kept current day by day; null while loading. */
   settlementState: SettlementRowView | null;
   /** What happened on the land, newest first; null while loading. */
   actionLog: ActionLogEntryView[] | null;

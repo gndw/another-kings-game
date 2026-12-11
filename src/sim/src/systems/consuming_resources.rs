@@ -3,10 +3,10 @@ use bevy_ecs::prelude::*;
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 
-/// Every building eats its month's needs, after [`feeding_buildings`](super::feeding_buildings)
-/// in [`OnMonth`](super::OnMonth): its own `consumes` plus its workers' needs, from its internal
+/// Every building eats its day's needs, after [`feeding_buildings`](super::feeding_buildings)
+/// in [`OnDay`](super::OnDay): its own `consumes` plus its workers' needs, from its internal
 /// storage. If it holds all of them it takes them and is `Active`; if not it takes nothing and is
-/// `Inactive` for the month. A building that needs nothing is always `Active`. Writes `Consumed`.
+/// `Inactive` for the day. A building that needs nothing is always `Active`. Writes `Consumed`.
 pub fn consuming_resources(
     mut log: MessageWriter<ActionMessage>,
     mut buildings: Query<(Entity, &BuildingOfKind, &BuildingLevel, &mut BuildingStatus, Option<&mut BuildingInternalStorage>)>,
@@ -17,7 +17,7 @@ pub fn consuming_resources(
     for (building, of_kind, level, mut status, storage) in &mut buildings {
         let Ok((upgrades, consumes, workers)) = kinds.get(of_kind.0) else { continue };
         let Some(m) = upgrades.multipliers(level.0) else { continue };
-        let needs = monthly_needs(consumes, workers, m, needs_of);
+        let needs = daily_needs(consumes, workers, m, needs_of);
         let fed = match storage {
             _ if needs.is_empty() => true,
             Some(mut storage) if storage.holds(&needs) => {

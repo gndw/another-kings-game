@@ -1,4 +1,4 @@
-//! `BuildingProduced`: a building has put this month's output into its internal storage.
+//! `BuildingProduced`: a building has put today's output into its internal storage.
 
 use bevy_ecs::prelude::*;
 
