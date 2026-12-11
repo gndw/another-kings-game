@@ -52,8 +52,9 @@
   stroke-linejoin: round;
 }
 
-.map-view-land-hover { fill: rgba(0, 0, 0, 0.06); stroke: var(--map-hover); stroke-width: 2.5; }
-.map-view-land-selected { fill: rgba(0, 0, 0, 0.1); stroke: var(--map-selected); stroke-width: 4; }
+/* stroke-width is set inline from the zoom (MapView), so the outline thins as you zoom in. */
+.map-view-land-hover { fill: rgba(0, 0, 0, 0.06); stroke: var(--map-hover); }
+.map-view-land-selected { fill: rgba(0, 0, 0, 0.1); stroke: var(--map-selected); }
 
 /* Overlaid land names: size and spacing come from `fitLandLabel` (font-size, textLength). */
 .map-view-land-label {

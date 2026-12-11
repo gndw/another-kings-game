@@ -8,15 +8,15 @@ interface SettlementCardProps {
 const SettlementCard = ({ settlement }: SettlementCardProps) => {
 
   if (!settlement) {
-    return <div className="text-sm text-muted-foreground">Unsettled land</div>;
+    return <div className="text-muted-foreground">Unsettled land</div>;
   }
 
   return (
-    <div className="flex items-center gap-2.5">
-      <svg viewBox="-16 -16 32 32" width={32} height={32}>
+    <div className="flex items-center gap-2">
+      <svg viewBox="-16 -16 32 32" width={22} height={22}>
         <SettlementIcon />
       </svg>
-      <div className="text-sm font-semibold">{settlement.name}</div>
+      <div className="font-semibold">{settlement.name}</div>
     </div>
   );
 };

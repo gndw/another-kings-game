@@ -10,25 +10,26 @@ const StockpileCard = ({ stockpile }: StockpileCardProps) => {
   const fill = stockpile.capacity > 0 ? Math.min(1, stockpile.used / stockpile.capacity) : 0;
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3 text-xs tabular-nums">
-        <span className="text-muted-foreground">{stockpile.capacity > 0 ? "Stored" : "No storage"}</span>
-        <span>{formatNumber(stockpile.used)} / {formatNumber(stockpile.capacity)}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-foreground/60" style={{ width: `${fill * 100}%` }} />
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2 tabular-nums">
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+          <div className="h-full bg-foreground/60" style={{ width: `${fill * 100}%` }} />
+        </div>
+        <span className="text-[10px] text-muted-foreground">
+          {formatNumber(stockpile.used)} / {formatNumber(stockpile.capacity)}
+        </span>
       </div>
       {stockpile.goods.length > 0 ? (
-        <ul className="flex flex-col gap-0.5 text-xs">
+        <ul className="grid grid-cols-2 gap-x-4 tabular-nums">
           {stockpile.goods.map((g) => (
-            <li key={g.id} className="flex justify-between gap-3 tabular-nums">
+            <li key={g.id} className="flex justify-between gap-2">
               <span>{g.name}</span>
               <span>{formatNumber(g.amount)}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <div className="text-xs text-muted-foreground">Empty</div>
+        <div className="text-muted-foreground">Empty</div>
       )}
     </div>
   );

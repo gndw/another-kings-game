@@ -11,33 +11,42 @@ const amounts = (list: ResourceAmountView[]) => list.map((a) => `${formatNumber(
 const BuildingList = ({ buildings }: BuildingListProps) => {
 
   if (buildings.length === 0) {
-    return <div className="text-sm text-muted-foreground">Nothing built</div>;
+    return <div className="text-muted-foreground">Nothing built</div>;
   }
 
   return (
-    <ul className="flex flex-col gap-2.5">
-      {buildings.map((b) => (
-        <li key={b.kind.id} className={b.status === "inactive" ? "text-muted-foreground" : ""}>
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="font-semibold">{b.kind.name}</span>
-            <span className="text-xs text-muted-foreground">{b.levelName} / {b.kind.maxLevel}</span>
-          </div>
-          <div className="text-[11px] tracking-[0.15em] uppercase">
-            {b.status === "active" ? "Active" : "Inactive: not enough to consume"}
-          </div>
-          <div className="text-xs text-muted-foreground tabular-nums">
-            {b.produces.length > 0 && <div>Makes {amounts(b.produces)} a month</div>}
-            {b.consumes.length > 0 && <div>Uses {amounts(b.consumes)} a month</div>}
-            {b.acres !== null && <div>{formatNumber(b.acres)} acres</div>}
-            {b.nextUpgrade && <div>Next: {b.nextUpgrade.name}, {amounts(b.nextUpgrade.cost)}</div>}
-          </div>
-          {b.stockpile && (
-            <div className="mt-1.5">
-              <StockpileCard stockpile={b.stockpile} />
+    <ul className="flex flex-col gap-2">
+      {buildings.map((b) => {
+        const inactive = b.status === "inactive";
+        // One line of what it does each month and how big it is.
+        const facts = [
+          b.produces.length > 0 && `+${amounts(b.produces)}`,
+          b.consumes.length > 0 && `−${amounts(b.consumes)}`,
+          b.acres !== null && `${formatNumber(b.acres)} ac`,
+        ].filter(Boolean);
+        return (
+          <li key={b.kind.id} className={inactive ? "text-muted-foreground" : ""}>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-semibold">{b.kind.name}</span>
+              <span className="text-[10px] tracking-wider text-muted-foreground uppercase tabular-nums">
+                {inactive && <span className="mr-1.5 text-foreground">Inactive</span>}
+                Lv {b.level}/{b.kind.maxLevel}
+              </span>
             </div>
-          )}
-        </li>
-      ))}
+            <div className="text-muted-foreground tabular-nums">{facts.join(" · ")} {facts.length > 0 && "/ mo"}</div>
+            {b.nextUpgrade && (
+              <div className="text-[10px] text-muted-foreground tabular-nums">
+                Next {b.nextUpgrade.name}: {amounts(b.nextUpgrade.cost)}
+              </div>
+            )}
+            {b.stockpile && (
+              <div className="mt-1">
+                <StockpileCard stockpile={b.stockpile} />
+              </div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 };

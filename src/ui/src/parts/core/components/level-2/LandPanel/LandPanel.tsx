@@ -1,7 +1,7 @@
 import { XIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/parts/core/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
-import { Separator } from "@/parts/core/components/ui/separator";
 import type { LandView, SettlementRowView, SettlementView } from "@/types";
 import SettlementCard from "../../level-1/SettlementCard/SettlementCard";
 import GroundList from "../../level-1/GroundList/GroundList";
@@ -15,36 +15,35 @@ interface LandPanelProps {
   onClose: () => void;
 }
 
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="border-t pt-2">
+    <h3 className="mb-1.5 font-heading text-[10px] tracking-[0.2em] text-muted-foreground uppercase">{title}</h3>
+    {children}
+  </section>
+);
+
 const LandPanel = ({ land, settlement, settlementState, onClose }: LandPanelProps) => {
 
   return (
-    <Card className="w-[280px] gap-3 rounded-sm border bg-card text-sm shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-0">
-      <CardHeader>
-        <CardTitle className="text-base font-semibold tracking-wider uppercase">{land.name}</CardTitle>
+    <Card className="max-h-[calc(100vh-7rem)] w-[340px] gap-2 overflow-y-auto rounded-sm border bg-card py-3 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-0">
+      <CardHeader className="px-3">
+        <CardTitle className="text-sm font-semibold tracking-wider uppercase">{land.name}</CardTitle>
         <CardAction>
-          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close">
+          <Button variant="ghost" size="icon-xs" onClick={onClose} aria-label="Close">
             <XIcon />
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div>
-          <h3 className="font-heading text-[11px] tracking-[0.2em] text-muted-foreground uppercase">Settlement</h3>
-          <Separator className="mt-1 mb-2" />
-          <SettlementCard settlement={settlement} />
-        </div>
+      <CardContent className="flex flex-col gap-2.5 px-3">
+        <SettlementCard settlement={settlement} />
         {settlementState && (
-          <div>
-            <h3 className="font-heading text-[11px] tracking-[0.2em] text-muted-foreground uppercase">Buildings</h3>
-            <Separator className="mt-1 mb-2" />
+          <Section title="Buildings">
             <BuildingList buildings={settlementState.buildings} />
-          </div>
+          </Section>
         )}
-        <div>
-          <h3 className="font-heading text-[11px] tracking-[0.2em] text-muted-foreground uppercase">Grounds</h3>
-          <Separator className="mt-1 mb-2" />
+        <Section title="Grounds">
           <GroundList grounds={land.grounds} />
-        </div>
+        </Section>
       </CardContent>
     </Card>
   );

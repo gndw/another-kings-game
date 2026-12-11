@@ -8,23 +8,21 @@ interface GroundListProps {
 const GroundList = ({ grounds }: GroundListProps) => {
 
   if (grounds.length === 0) {
-    return <div className="text-sm text-muted-foreground">No usable ground</div>;
+    return <div className="text-muted-foreground">No usable ground</div>;
   }
 
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col gap-1">
       {grounds.map((g) => (
         <li key={g.id}>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className="flex items-baseline justify-between gap-2 tabular-nums">
             <span className="font-semibold">{g.name}</span>
-            <span className="text-xs tabular-nums">
-              {formatNumber(g.acres - g.usedAcres)} free / {formatNumber(g.acres)} acres
+            <span>
+              {formatNumber(g.acres - g.usedAcres)} <span className="text-muted-foreground">free / {formatNumber(g.acres)} ac</span>
             </span>
           </div>
           {g.buildings.length > 0 && (
-            <div className="text-xs text-muted-foreground">
-              {g.buildings.map((b) => `${b.name} (${b.produces.map((r) => r.name).join(", ")})`).join(", ")}
-            </div>
+            <div className="text-[10px] text-muted-foreground">{g.buildings.map((b) => b.name).join(", ")}</div>
           )}
         </li>
       ))}

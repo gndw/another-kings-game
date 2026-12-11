@@ -104,6 +104,9 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
   // Settlement names and markers keep their on-screen size when zooming in (so they shrink
   // against the map and leave the land visible), and scale with the map when zoomed out.
   const markScale = Math.min(1, view.w / home.w);
+  // The hover and selection outlines likewise keep a thin on-screen width when zoomed in.
+  const HOVER_WIDTH = 1.5;
+  const SELECTED_WIDTH = 2;
 
   const hovered = hoveredLandId ? lands.find((l) => l.id === hoveredLandId) : null;
   const selected = selectedLandId ? lands.find((l) => l.id === selectedLandId) : null;
@@ -223,8 +226,10 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
         ))}
       </g>
 
-      {hovered && hovered !== selected && <path d={hovered.d} className="map-view-land-hover" />}
-      {selected && <path d={selected.d} className="map-view-land-selected" />}
+      {hovered && hovered !== selected && (
+        <path d={hovered.d} className="map-view-land-hover" strokeWidth={HOVER_WIDTH * markScale} />
+      )}
+      {selected && <path d={selected.d} className="map-view-land-selected" strokeWidth={SELECTED_WIDTH * markScale} />}
 
 
       {/* other settlements: a small dot; the name shows while the dot or its land is hovered */}
