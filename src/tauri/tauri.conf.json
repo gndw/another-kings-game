@@ -11,7 +11,7 @@
   },
   "app": {
     "windows": [
-      { "label": "main", "title": "Another Kings Game", "width": 1280, "height": 800 }
+      { "label": "main", "title": "Another Kings Game", "width": 1280, "height": 800, "maximized": true }
     ],
     "security": { "csp": null }
   },
