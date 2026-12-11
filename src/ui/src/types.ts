@@ -31,6 +31,15 @@ export interface BuildingKindRefView {
   maxLevel: number;
 }
 
+/** What a building holds of one resource in its internal storage, out of its room for it. */
+export interface InternalStorageView {
+  /** The resource's id and name. */
+  id: string;
+  name: string;
+  amount: number;
+  capacity: number;
+}
+
 /** Some workers of one population class (`populations.ron`). */
 export interface WorkersView {
   /** The population class's id and name. */
@@ -64,6 +73,10 @@ export interface BuildingView {
   stockpile: StockpileView | null;
   /** What it produces each month at this level, while active. */
   produces: ResourceAmountView[];
+  /** Whether it is the town administration, which runs the settlement's logistics. */
+  administers: boolean;
+  /** What it holds of its own (food for its workers, output not yet collected); empty if it has no internal storage. */
+  internalStorage: InternalStorageView[];
   /** Who works it at this level. */
   workers: WorkersView[];
   /** What it needs each month at this level to stay active: its own consumption plus its workers' needs. */

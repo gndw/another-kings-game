@@ -24,6 +24,7 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
           b.consumes.length > 0 && `−${amounts(b.consumes)}`,
           b.acres !== null && `${formatNumber(b.acres)} ac`,
         ].filter(Boolean);
+        const holds = b.internalStorage.map((h) => `${formatNumber(h.amount)}/${formatNumber(h.capacity)} ${h.name}`).join(", ");
         const workers = b.workers.map((w) => `${formatNumber(w.count)} ${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
         return (
           <li key={b.kind.id} className={inactive ? "text-muted-foreground" : ""}>
@@ -34,7 +35,9 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
                 Lv {b.level}/{b.kind.maxLevel}
               </span>
             </div>
-            <div className="text-muted-foreground tabular-nums">{facts.join(" · ")} {facts.length > 0 && "/ mo"}</div>
+            {b.administers && <div className="text-muted-foreground">Runs the town's logistics</div>}
+            {facts.length > 0 && <div className="text-muted-foreground tabular-nums">{facts.join(" · ")} / mo</div>}
+            {holds && <div className="text-[10px] text-muted-foreground tabular-nums">Holds: {holds}</div>}
             {workers && <div className="text-[10px] text-muted-foreground tabular-nums">Workers: {workers}</div>}
             {b.nextUpgrade && (
               <div className="text-[10px] text-muted-foreground tabular-nums">

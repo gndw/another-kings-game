@@ -5,11 +5,12 @@
 // name: must equal the name of its land in map.ron.
 // buildings: what it has built, each a `kind` from buildings.ron and a `level` (from 1). At most
 //            one of each kind; those that need ground may not together take more acres of a
-//            ground than the land holds. They are fed in this order each month, so list farms
-//            first. Leave ground free to build on later.
+//            ground than the land holds. Every settlement has exactly one town administration
+//            (list it first); it feeds itself and then the rest in this order each month, so
+//            list farms next. Leave ground free to build on later.
 //            A storage building (one with `capacity`, like the storehouse) may have a `stockpile`:
-//            the goods it starts with, by resource `id`, which must fit in it at its level. They
-//            all go into the settlement's one shared stockpile.
+//            the goods it starts with, by resource `id`, which must fit in it at its level.
+//            Buildings' internal storage starts empty.
 //
 // Every settlement is where it is for a reason the map shows: a harbour, a river crossing,
 // farmland, timber, ore. Keep it that way when moving or adding one.
@@ -22,6 +23,7 @@
         // the Kingsflow, which brings Greyspire's ore and Ashwood's timber down to the sea.
         position: (588, 462),
         buildings: [
+            (kind: "town_administration", level: 1),
             (kind: "farm", level: 2),
             (kind: "pasture", level: 1),
             (kind: "storehouse", level: 2, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
@@ -36,6 +38,7 @@
         // around it gives salt pans, eels and peat.
         position: (152, 552),
         buildings: [
+            (kind: "town_administration", level: 1),
             (kind: "farm", level: 1),
             (kind: "pasture", level: 1),
             (kind: "storehouse", level: 1, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
@@ -50,6 +53,7 @@
         // and stone quarries; fish from the lake.
         position: (750, 165),
         buildings: [
+            (kind: "town_administration", level: 1),
             (kind: "farm", level: 1),
             (kind: "pasture", level: 3),
             (kind: "quarry", level: 2),
@@ -64,6 +68,7 @@
         // grain and cattle feeding Kingsport.
         position: (395, 532),
         buildings: [
+            (kind: "town_administration", level: 1),
             (kind: "farm", level: 3),
             (kind: "pasture", level: 2),
             (kind: "storehouse", level: 2, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
@@ -77,6 +82,7 @@
         // the Ashbrook to the coast; ship timber for Kingsport, charcoal for Greyspire's ore.
         position: (633, 285),
         buildings: [
+            (kind: "town_administration", level: 1),
             (kind: "farm", level: 1),
             (kind: "logging_camp", level: 3),
             (kind: "storehouse", level: 1, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
@@ -90,6 +96,7 @@
         // facing Westhold across the water.
         position: (112, 590),
         buildings: [
+            (kind: "town_administration", level: 1),
             (kind: "farm", level: 1),
             (kind: "logging_camp", level: 1),
             (kind: "storehouse", level: 1, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
@@ -103,6 +110,7 @@
         // downriver to Kingsport.
         position: (527, 410),
         buildings: [
+            (kind: "town_administration", level: 1),
             (kind: "farm", level: 1),
             (kind: "iron_mine", level: 3),
             (kind: "quarry", level: 2),

@@ -125,6 +125,13 @@ pub struct WorkersDef {
     pub count: u32,
 }
 
+/// Room for one resource in a building's internal storage, by `id`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct InternalStorageDef {
+    pub resource: String,
+    pub capacity: u32,
+}
+
 /// An amount of a resource, by `id`: what a building produces, consumes or costs.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ResourceAmountDef {
@@ -148,6 +155,12 @@ pub struct BuildingDef {
     /// How much it stores at level 1, all resources together; only storage buildings have it.
     #[serde(default)]
     pub capacity: Option<u32>,
+    /// Whether it is the town administration, which runs a settlement's logistics.
+    #[serde(default)]
+    pub administers: bool,
+    /// What it can hold of its own at level 1: room for a month of its needs and its output.
+    #[serde(default)]
+    pub internal_storage: Vec<InternalStorageDef>,
     /// What it produces each month at level 1.
     #[serde(default)]
     pub produces: Vec<ResourceAmountDef>,
@@ -167,7 +180,8 @@ pub struct BuildingDef {
 
 /// One upgrade of a building. Each multiplier scales a base value, and is given exactly when the
 /// building has that value: `acres` if it needs ground, `output` if it produces, `consumes` if
-/// it consumes, `workers` if it has workers, `capacity` if it stores.
+/// it consumes, `workers` if it has workers, `internal_storage` if it has internal storage,
+/// `capacity` if it stores.
 #[derive(Debug, Clone, Deserialize)]
 pub struct UpgradeDef {
     pub name: String,
@@ -179,6 +193,8 @@ pub struct UpgradeDef {
     pub consumes_multiplier: Option<f32>,
     #[serde(default)]
     pub workers_multiplier: Option<f32>,
+    #[serde(default)]
+    pub internal_storage_multiplier: Option<f32>,
     #[serde(default)]
     pub capacity_multiplier: Option<f32>,
     /// What it costs to reach this level from the one below.
@@ -193,6 +209,7 @@ impl UpgradeDef {
             output: self.output_multiplier.unwrap_or(1.0),
             consumes: self.consumes_multiplier.unwrap_or(1.0),
             workers: self.workers_multiplier.unwrap_or(1.0),
+            internal_storage: self.internal_storage_multiplier.unwrap_or(1.0),
             capacity: self.capacity_multiplier.unwrap_or(1.0),
         }
     }
@@ -482,8 +499,49 @@ impl DataDef {
             if b.capacity == Some(0) {
                 problems.push(format!("building `{}` has capacity 0; leave it out instead", b.id));
             }
-            if b.produces.is_empty() && b.capacity.is_none() {
-                problems.push(format!("building `{}` neither produces nor stores anything", b.id));
+            if b.produces.is_empty() && b.capacity.is_none() && !b.administers {
+                problems.push(format!("building `{}` neither produces, stores nor administers anything", b.id));
+            }
+            // Internal storage: known resources, each once, with room for what it produces and,
+            // at every level, for a month of what it needs.
+            let mut stored = HashSet::new();
+            for s in &b.internal_storage {
+                if !resource_ids.contains(s.resource.as_str()) {
+                    problems.push(format!("building `{}` internal storage has unknown resource `{}`", b.id, s.resource));
+                }
+                if !stored.insert(s.resource.as_str()) {
+                    problems.push(format!("building `{}` internal storage lists `{}` twice", b.id, s.resource));
+                }
+                if s.capacity == 0 {
+                    problems.push(format!("building `{}` internal storage has 0 room for `{}`; leave it out instead", b.id, s.resource));
+                }
+            }
+            for a in &b.produces {
+                if !stored.contains(a.resource.as_str()) {
+                    problems.push(format!("building `{}` produces `{}`, but has no internal storage for it", b.id, a.resource));
+                }
+            }
+            for level in 1..=b.max_level() {
+                let Some(m) = b.multipliers(level) else { continue };
+                let mut needs: BTreeMap<&str, u32> = BTreeMap::new();
+                for a in &b.consumes {
+                    *needs.entry(a.resource.as_str()).or_default() += scale(a.amount, m.consumes);
+                }
+                for w in &b.workers {
+                    let count = scale(w.count, m.workers);
+                    for a in self.populations.iter().filter(|p| p.id == w.population).flat_map(|p| &p.needs) {
+                        *needs.entry(a.resource.as_str()).or_default() += a.amount * count;
+                    }
+                }
+                for (resource, need) in needs {
+                    let room = b.internal_storage.iter().find(|s| s.resource == resource).map_or(0, |s| scale(s.capacity, m.internal_storage));
+                    if room < need {
+                        problems.push(format!(
+                            "building `{}` needs {need} `{resource}` a month at level {level}, but its internal storage holds only {room}",
+                            b.id
+                        ));
+                    }
+                }
             }
             check_amounts(&mut problems, &format!("building `{}` `produces`", b.id), &b.produces);
             check_amounts(&mut problems, &format!("building `{}` `consumes`", b.id), &b.consumes);
@@ -504,6 +562,7 @@ impl DataDef {
                     ("output_multiplier", u.output_multiplier, !b.produces.is_empty()),
                     ("consumes_multiplier", u.consumes_multiplier, !b.consumes.is_empty()),
                     ("workers_multiplier", u.workers_multiplier, !b.workers.is_empty()),
+                    ("internal_storage_multiplier", u.internal_storage_multiplier, !b.internal_storage.is_empty()),
                     ("capacity_multiplier", u.capacity_multiplier, b.capacity.is_some()),
                 ] {
                     match (value, needed) {
@@ -561,6 +620,15 @@ impl DataDef {
                     "settlement `{}` at {:?} is outside its land `{}`",
                     s.id, s.position, s.land
                 ));
+            }
+            // Every settlement is run by exactly one town administration.
+            let administrations = s
+                .buildings
+                .iter()
+                .filter(|sb| buildings_by_id.get(sb.kind.as_str()).is_some_and(|b| b.administers))
+                .count();
+            if administrations != 1 {
+                problems.push(format!("settlement `{}` has {administrations} town administrations; it needs exactly one", s.id));
             }
             // Buildings that need ground stand on the grounds of the settlement's land, and together
             // never take more acres of a ground than the land holds.
@@ -824,6 +892,17 @@ impl DataDef {
             if !b.consumes.is_empty() {
                 kind.insert(BuildingKindConsumes(amounts(&b.consumes)));
             }
+            if !b.internal_storage.is_empty() {
+                kind.insert(BuildingKindInternalStorage(
+                    b.internal_storage
+                        .iter()
+                        .map(|s| ResourceAmount { resource: resource_entity[s.resource.as_str()], amount: s.capacity })
+                        .collect(),
+                ));
+            }
+            if b.administers {
+                kind.insert(BuildingKindAdministration);
+            }
             if !b.workers.is_empty() {
                 kind.insert(BuildingKindWorkers(
                     b.workers
@@ -872,8 +951,13 @@ impl DataDef {
                     BuildingLevel(b.level),
                     BuildingStatus::Active,
                 ));
+                let kind = self.buildings.iter().find(|k| k.id == b.kind);
+                // Internal storage starts empty.
+                if kind.is_some_and(|k| !k.internal_storage.is_empty()) {
+                    building.insert(BuildingInternalStorage::default());
+                }
                 // Storage buildings hold goods, starting from their `stockpile`.
-                if self.buildings.iter().any(|k| k.id == b.kind && k.capacity.is_some()) {
+                if kind.is_some_and(|k| k.capacity.is_some()) {
                     building.insert(BuildingStockpile(
                         b.stockpile.iter().map(|(id, &amount)| (resource_entity[id.as_str()], amount)).collect(),
                     ));

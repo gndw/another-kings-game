@@ -1,5 +1,6 @@
 pub mod components;
 pub mod data;
+pub mod events;
 pub mod resources;
 pub mod systems;
 pub mod view;
@@ -23,8 +24,12 @@ impl Simulation {
         map.spawn(&mut world);
         // Run by `advancing_date` on the first day of each month.
         let mut on_month = Schedule::new(systems::OnMonth);
-        on_month.add_systems(systems::producing_resources);
+        on_month.add_systems(
+            (systems::feeding_buildings, systems::consuming_resources, systems::producing_resources).chain(),
+        );
         world.add_schedule(on_month);
+        // The town administration reacts to each building's production as it happens.
+        world.add_observer(systems::administering_production);
         let mut tick = Schedule::default();
         tick.add_systems(systems::advancing_date);
         Self { world, tick }

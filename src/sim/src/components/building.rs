@@ -21,9 +21,9 @@ pub struct BuildingOfKind(pub Entity);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BuildingLevel(pub u32);
 
-/// Whether it worked this month. Set on the first day of each month: a building that got all it
-/// consumes is `Active` and produces; one that didn't is `Inactive` and produces nothing. A
-/// storehouse holds its goods either way.
+/// Whether it worked this month. Set on the first day of each month: a building whose internal
+/// storage held all it needs is `Active` and produces; one that didn't is `Inactive` and
+/// produces nothing. A storehouse holds its goods either way.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BuildingStatus {
     #[default]
@@ -43,4 +43,66 @@ impl BuildingStockpile {
     pub fn total(&self) -> u32 {
         self.0.values().sum()
     }
+
+    pub fn get(&self, resource: Entity) -> u32 {
+        self.0.get(&resource).copied().unwrap_or(0)
+    }
+
+    /// Put in up to `amount` of `resource`, as far as `capacity` (all resources together)
+    /// allows; returns how much went in.
+    pub fn put(&mut self, resource: Entity, amount: u32, capacity: u32) -> u32 {
+        let put = amount.min(capacity.saturating_sub(self.total()));
+        if put > 0 {
+            *self.0.entry(resource).or_default() += put;
+        }
+        put
+    }
+
+    /// Take out up to `amount` of `resource`; returns how much came out.
+    pub fn take(&mut self, resource: Entity, amount: u32) -> u32 {
+        take(&mut self.0, resource, amount)
+    }
+}
+
+/// What a building holds of its own, amount by resource entity: food delivered for its workers
+/// and its output, until the administration collects it. Each resource up to its kind's
+/// `BuildingKindInternalStorage` capacity at its level. Only on buildings whose kind has one;
+/// starts empty.
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingInternalStorage(pub BTreeMap<Entity, u32>);
+
+impl BuildingInternalStorage {
+    pub fn get(&self, resource: Entity) -> u32 {
+        self.0.get(&resource).copied().unwrap_or(0)
+    }
+
+    /// Whether it holds at least each `(resource, amount)`.
+    pub fn holds(&self, needs: &[(Entity, u32)]) -> bool {
+        needs.iter().all(|&(r, n)| self.get(r) >= n)
+    }
+
+    /// Put in up to `amount` of `resource`, as far as `capacity` (for that resource) allows;
+    /// returns how much went in.
+    pub fn put(&mut self, resource: Entity, amount: u32, capacity: u32) -> u32 {
+        let put = amount.min(capacity.saturating_sub(self.get(resource)));
+        if put > 0 {
+            *self.0.entry(resource).or_default() += put;
+        }
+        put
+    }
+
+    /// Take out up to `amount` of `resource`; returns how much came out.
+    pub fn take(&mut self, resource: Entity, amount: u32) -> u32 {
+        take(&mut self.0, resource, amount)
+    }
+}
+
+fn take(goods: &mut BTreeMap<Entity, u32>, resource: Entity, amount: u32) -> u32 {
+    let Some(have) = goods.get_mut(&resource) else { return 0 };
+    let took = amount.min(*have);
+    *have -= took;
+    if *have == 0 {
+        goods.remove(&resource);
+    }
+    took
 }

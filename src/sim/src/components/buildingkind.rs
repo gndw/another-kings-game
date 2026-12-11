@@ -5,7 +5,8 @@
 //! Which components a kind has says what it does, so systems pick kinds by querying for them:
 //! `BuildingKindGround` + `BuildingKindAcres` if it needs ground, `BuildingKindProduces` if it
 //! produces, `BuildingKindConsumes` if it consumes, `BuildingKindWorkers` if it has workers,
-//! `BuildingKindCapacity` if it stores.
+//! `BuildingKindInternalStorage` if it holds goods of its own, `BuildingKindCapacity` if it
+//! stores for the settlement, `BuildingKindAdministration` if it runs the settlement.
 
 use bevy_ecs::prelude::*;
 
@@ -51,6 +52,25 @@ pub struct WorkerGroup {
     pub count: u32,
 }
 
+/// What it can hold of its own at level 1, as (resource, capacity): room for what it needs and
+/// what it produces in a month. Food is delivered into it and output is made into it; only the
+/// resources listed fit. Only on kinds that have internal storage; never empty.
+#[derive(Component, Debug, Clone)]
+pub struct BuildingKindInternalStorage(pub Vec<ResourceAmount>);
+
+impl BuildingKindInternalStorage {
+    /// How much of `resource` it holds at level multipliers `m`; 0 for resources not listed.
+    pub fn capacity(&self, resource: Entity, m: LevelMultipliers) -> u32 {
+        self.0.iter().find(|a| a.resource == resource).map_or(0, |a| scale(a.amount, m.internal_storage))
+    }
+}
+
+/// Marks the kind that runs a settlement (the town administration): it collects what the
+/// settlement's buildings produce and decides where it goes, and each month feeds the buildings
+/// from the storehouses. Every settlement has exactly one.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BuildingKindAdministration;
+
 /// How much it can store at level 1, all resources together. Only on storage kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindCapacity(pub u32);
@@ -80,11 +100,12 @@ pub struct LevelMultipliers {
     pub output: f32,
     pub consumes: f32,
     pub workers: f32,
+    pub internal_storage: f32,
     pub capacity: f32,
 }
 
 impl LevelMultipliers {
-    pub const BASE: LevelMultipliers = LevelMultipliers { acres: 1.0, output: 1.0, consumes: 1.0, workers: 1.0, capacity: 1.0 };
+    pub const BASE: LevelMultipliers = LevelMultipliers { acres: 1.0, output: 1.0, consumes: 1.0, workers: 1.0, internal_storage: 1.0, capacity: 1.0 };
 }
 
 /// What a building needs each month at level multipliers `m`: its own `consumes`, plus each

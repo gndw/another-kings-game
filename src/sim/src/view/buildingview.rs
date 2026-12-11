@@ -34,6 +34,11 @@ pub struct BuildingView {
     pub capacity: Option<u32>,
     /// What it holds now, out of `capacity`; `None` if it stores nothing.
     pub stockpile: Option<StockpileView>,
+    /// Whether it is the town administration, which runs the settlement's logistics.
+    pub administers: bool,
+    /// What it holds of its own, resource by resource, in the order `buildings.ron` lists them;
+    /// empty if it has no internal storage.
+    pub internal_storage: Vec<InternalStorageView>,
     /// What it produces each month at this level, while active.
     pub produces: Vec<ResourceAmountView>,
     /// Who works it at this level.
@@ -50,6 +55,17 @@ pub struct BuildingView {
 pub enum BuildingStatusView {
     Active,
     Inactive,
+}
+
+/// What a building holds of one resource in its internal storage, out of its room for it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InternalStorageView {
+    /// The resource's id and name.
+    pub id: String,
+    pub name: String,
+    pub amount: u32,
+    pub capacity: u32,
 }
 
 /// Some workers of one population class.
@@ -111,6 +127,26 @@ impl BuildingView {
             stockpile: kind.get::<BuildingKindCapacity>().zip(b.get::<BuildingStockpile>()).map(|(c, s)| {
                 StockpileView::new(world, scale(c.0, m.capacity), &s.0)
             }),
+            administers: kind.contains::<BuildingKindAdministration>(),
+            internal_storage: kind
+                .get::<BuildingKindInternalStorage>()
+                .map(|kind_storage| {
+                    let held = b.get::<BuildingInternalStorage>();
+                    kind_storage
+                        .0
+                        .iter()
+                        .filter_map(|a| {
+                            let r = ResourceRefView::of(world, a.resource)?;
+                            Some(InternalStorageView {
+                                id: r.id,
+                                name: r.name,
+                                amount: held.map_or(0, |h| h.get(a.resource)),
+                                capacity: kind_storage.capacity(a.resource, m),
+                            })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
             produces: kind
                 .get::<BuildingKindProduces>()
                 .map(|p| ResourceAmountView::scaled(world, &p.0, m.output))
