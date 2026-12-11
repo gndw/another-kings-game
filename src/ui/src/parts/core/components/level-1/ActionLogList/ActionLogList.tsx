@@ -1,4 +1,4 @@
-import type { ActionLogEntryView, ResourceAmountView } from "@/types";
+import type { ActionLogEntryView } from "@/types";
 import { formatDate, formatNumber } from "@/utils/format";
 
 interface ActionLogListProps {
@@ -6,28 +6,29 @@ interface ActionLogListProps {
   entries: ActionLogEntryView[];
 }
 
-const amounts = (list: ResourceAmountView[]) => list.map((a) => `${formatNumber(a.amount)} ${a.name}`).join(", ");
-
-/** One entry as a sentence. Deliveries are the town administration's doing; shipments between
- * towns are the kingdom steward's. */
-const describe = (e: ActionLogEntryView): string => {
-  const goods = amounts(e.goods);
+/** A short tag for what happened, and what (or whom) it happened to. */
+const describe = (e: ActionLogEntryView): { tag: string; subject: string } => {
   switch (e.kind) {
     case "consumed":
-      return `${e.building} consumed ${goods}`;
+      return { tag: "Used", subject: e.building };
     case "produced":
-      return `${e.building} produced ${goods}`;
+      return { tag: "Made", subject: e.building };
     case "eaten":
-      return `People ate ${goods}`;
+      return { tag: "Ate", subject: "People" };
     case "delivered":
-      return `Administration delivered ${goods} from ${e.building} to ${e.to ?? "?"}`;
+      return { tag: "Moved", subject: `${e.building} → ${e.to ?? "?"}` };
     case "shipped":
-      return `Steward shipped ${goods} to ${e.otherSettlement ?? "?"}`;
+      return { tag: "Shipped", subject: `to ${e.otherSettlement ?? "?"}` };
     case "received":
-      return `Steward brought ${goods} from ${e.otherSettlement ?? "?"}`;
+      return { tag: "Received", subject: `from ${e.otherSettlement ?? "?"}` };
   }
 };
 
+/**
+ * A land's action log, grouped by day, newest first. Each entry is one row: a tag for what
+ * happened, what it happened to, and the goods, aligned on the right so amounts read down a column.
+ * Trade between towns stands out; everything else is muted.
+ */
 const ActionLogList = ({ entries }: ActionLogListProps) => {
 
   if (entries.length === 0) {
@@ -49,14 +50,28 @@ const ActionLogList = ({ entries }: ActionLogListProps) => {
   return (
     <div className="flex flex-col gap-2">
       {days.map((day) => (
-        <div key={day.key}>
-          <div className="mb-0.5 text-[10px] font-semibold tracking-wider uppercase">{day.label}</div>
-          <ul className="flex flex-col gap-0.5 text-[10px] text-muted-foreground tabular-nums">
-            {day.entries.map((e, i) => (
-              <li key={i}>{describe(e)}</li>
-            ))}
+        <section key={day.key}>
+          <h4 className="sticky top-0 bg-card py-0.5 text-[10px] font-semibold tracking-wider uppercase">{day.label}</h4>
+          <ul className="grid grid-cols-[4.5rem_1fr_auto] gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
+            {day.entries.map((e, i) => {
+              const { tag, subject } = describe(e);
+              const trade = e.kind === "shipped" || e.kind === "received";
+              return (
+                <li key={i} className={`col-span-3 grid grid-cols-subgrid ${trade ? "text-foreground" : "text-muted-foreground"}`}>
+                  <span className="text-[10px] tracking-wider uppercase">{tag}</span>
+                  <span className="truncate" title={subject}>{subject}</span>
+                  <span className="text-right">
+                    {e.goods.map((g) => (
+                      <span key={g.id} className="block">
+                        {formatNumber(g.amount)} {g.name}
+                      </span>
+                    ))}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
-        </div>
+        </section>
       ))}
     </div>
   );

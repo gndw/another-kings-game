@@ -29,7 +29,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 const LandPanel = ({ land, settlement, settlementState, actionLog, onClose }: LandPanelProps) => {
 
   return (
-    <Card className="max-h-[calc(100vh-7rem)] w-[340px] gap-2 overflow-y-auto rounded-sm border bg-card py-3 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-0">
+    <Card className="max-h-[calc(100vh-7rem)] w-[440px] gap-2 overflow-y-auto rounded-sm border bg-card py-3 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-0">
       <CardHeader className="px-3">
         <CardTitle className="text-sm font-semibold tracking-wider uppercase">{land.name}</CardTitle>
         <CardAction>
@@ -55,7 +55,7 @@ const LandPanel = ({ land, settlement, settlementState, actionLog, onClose }: La
         </Section>
         {actionLog && (
           <Section title="Log">
-            <div className="max-h-64 overflow-y-auto pr-1">
+            <div className="max-h-80 overflow-y-auto pr-1">
               <ActionLogList entries={actionLog} />
             </div>
           </Section>
