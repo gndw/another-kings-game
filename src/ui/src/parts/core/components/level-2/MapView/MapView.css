@@ -10,11 +10,6 @@
   cursor: grabbing;
 }
 
-/* Sea depth areas, softened by the #sea-depth blur. */
-.map-view-seas path { pointer-events: none; }
-.map-view-sea-shallow { fill: var(--map-sea-shallow); opacity: 0.8; }
-.map-view-sea-deep { fill: var(--map-sea-deep); opacity: 0.7; }
-
 .map-view-coast path {
   fill: none;
   stroke-linejoin: round;

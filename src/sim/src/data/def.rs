@@ -66,7 +66,6 @@ pub struct DataDef {
     pub hills: Vec<HillDef>,
     pub marshes: Vec<MarshDef>,
     pub fields: Vec<FieldDef>,
-    pub seas: Vec<SeaDef>,
 }
 
 /// `map.ron`: the lands, the scenery drawn on them and the roads between settlements.
@@ -85,8 +84,6 @@ pub struct MapDef {
     pub marshes: Vec<MarshDef>,
     #[serde(default)]
     pub fields: Vec<FieldDef>,
-    #[serde(default)]
-    pub seas: Vec<SeaDef>,
     #[serde(default)]
     pub roads: Vec<RoadDef>,
 }
@@ -327,14 +324,6 @@ pub struct FieldDef {
     pub plots: Vec<FieldPlot>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-pub struct SeaDef {
-    pub id: String,
-    pub depth: SeaDepth,
-    /// Its outline, in map units; closed implicitly. May overlap the land.
-    pub area: Vec<Point>,
-}
-
 /// The text of every map file, for [`DataDef::from_ron`].
 #[derive(Debug, Clone, Copy)]
 pub struct DataSources<'a> {
@@ -377,7 +366,6 @@ impl DataDef {
             hills: land.hills,
             marshes: land.marshes,
             fields: land.fields,
-            seas: land.seas,
         };
         map.validate()?;
         Ok(map)
@@ -773,22 +761,12 @@ impl DataDef {
             check_marks("field", &mut ids, &f.id, f.plots.iter().map(|&[x, y, w, h, _]| ([x, y], w.min(h))).collect());
         }
 
-        let mut sea_ids = HashSet::new();
-        for s in &self.seas {
-            if !sea_ids.insert(s.id.as_str()) {
-                problems.push(format!("duplicate sea id `{}`", s.id));
-            }
-            if s.area.len() < 3 {
-                problems.push(format!("sea `{}` has fewer than 3 points", s.id));
-            }
-        }
-
         if problems.is_empty() { Ok(()) } else { Err(DataError::Invalid(problems)) }
     }
 
     /// Insert the calendar, the start date and the clock (slowest speed, paused) as resources, and
     /// spawn one entity per ground, resource, population class, building kind, land, settlement, building, kingdom, road, river, mountain, hill, forest,
-    /// marsh and field patch, and sea area.
+    /// marsh and field patch.
     pub fn spawn(&self, world: &mut World) {
         world.insert_resource(Calendar { months: self.calendar.months.clone(), speeds: self.calendar.speeds.clone() });
         world.insert_resource(self.calendar.start);
@@ -948,9 +926,6 @@ impl DataDef {
         }
         for f in &self.fields {
             world.spawn((FieldId(f.id.clone()), FieldPlots(f.plots.clone())));
-        }
-        for s in &self.seas {
-            world.spawn((SeaId(s.id.clone()), s.depth, SeaArea(s.area.clone())));
         }
     }
 }

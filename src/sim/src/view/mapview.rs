@@ -20,7 +20,6 @@ pub struct MapView {
     pub hills: Vec<HillView>,
     pub marshes: Vec<MarshView>,
     pub fields: Vec<FieldView>,
-    pub seas: Vec<SeaView>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -63,7 +62,6 @@ impl MapView {
         let mut hills = world.query::<(&HillPosition, &HillSize)>();
         let mut marshes = world.query::<(&MarshId, &MarshReeds)>();
         let mut fields = world.query::<(&FieldId, &FieldPlots)>();
-        let mut seas = world.query::<(&SeaId, &SeaDepth, &SeaArea)>();
         let mut lands = world.query::<(
             &LandId,
             &LandName,
@@ -106,7 +104,6 @@ impl MapView {
             hills: Vec::new(),
             marshes: Vec::new(),
             fields: Vec::new(),
-            seas: Vec::new(),
         };
 
         view.roads = roads
@@ -137,10 +134,6 @@ impl MapView {
             .map(|(pos, size)| HillView { position: pos.0, width: size.width, height: size.height })
             .collect();
         view.marshes = marshes.iter(world).map(|(id, reeds)| MarshView { id: id.0.clone(), reeds: reeds.0.clone() }).collect();
-        view.seas = seas
-            .iter(world)
-            .map(|(id, depth, area)| SeaView { id: id.0.clone(), depth: *depth, area: area.0.clone() })
-            .collect();
         view.fields = fields.iter(world).map(|(id, plots)| FieldView { id: id.0.clone(), plots: plots.0.clone() }).collect();
 
         // Entity iteration order is not meaningful; keep output stable.
@@ -151,7 +144,6 @@ impl MapView {
         view.forests.sort_by(|a, b| a.id.cmp(&b.id));
         view.marshes.sort_by(|a, b| a.id.cmp(&b.id));
         view.fields.sort_by(|a, b| a.id.cmp(&b.id));
-        view.seas.sort_by(|a, b| a.id.cmp(&b.id));
         view.hills.sort_by(|a, b| a.position[1].total_cmp(&b.position[1]).then(a.position[0].total_cmp(&b.position[0])));
         view.mountains.sort_by(|a, b| a.position[1].total_cmp(&b.position[1]).then(a.position[0].total_cmp(&b.position[0])));
         view
@@ -219,13 +211,4 @@ pub struct FieldView {
     pub id: String,
     /// `[x, y, width, height, angle]` per plot (centre, size, turn in degrees).
     pub plots: Vec<FieldPlot>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SeaView {
-    pub id: String,
-    pub depth: SeaDepth,
-    /// Its outline, in map units.
-    pub area: Vec<Point>,
 }

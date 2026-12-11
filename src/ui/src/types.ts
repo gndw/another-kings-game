@@ -157,13 +157,6 @@ export interface FieldView {
   plots: [number, number, number, number, number][];
 }
 
-/** An area of shallow or deep sea, shaded softly on the map. */
-export interface SeaView {
-  id: string;
-  depth: "shallow" | "deep";
-  area: Point[];
-}
-
 export interface MapView {
   lands: LandView[];
   settlements: SettlementView[];
@@ -176,7 +169,6 @@ export interface MapView {
   hills: HillView[];
   marshes: MarshView[];
   fields: FieldView[];
-  seas: SeaView[];
 }
 
 /** A short reference to a kingdom, embedded wherever a holder is shown. */

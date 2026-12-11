@@ -1,7 +1,6 @@
 // The map of the Varrow Isles: the lands, and everything drawn on them that is part of the
-// land itself (rivers, mountains, hills, forests, marshes, fields), the depth of the sea round it,
-// and the roads between settlements. Scenery other than
-// lands is drawn only, for now; nothing in the simulation uses it.
+// land itself (rivers, mountains, hills, forests, marshes, fields), and the roads between
+// settlements. Scenery other than lands is drawn only, for now; nothing in the simulation uses it.
 //
 // Coordinates are map units throughout: x grows right, y grows down; the map is roughly
 // 1000 x 700. Scenery marks were laid out once by a script, clear of rivers, roads,
@@ -514,52 +513,6 @@
                 (442, 496, 11, 8, -15), (362, 512, 13, 10, -21), (341, 516, 12, 6, -27), (455, 529, 11, 9, -26), (436, 540, 13, 8, -22),
                 (367, 552, 13, 9, -15), (395, 562, 13, 10, -17),
             ],
-        ),
-    ],
-
-    // Seas: areas of shallow or deep water, hand-drawn. The map shades each softly (its edges
-    // are blurred into the water round it), so draw them loosely: they may overlap the land,
-    // which covers them.
-    //
-    // id:    stable id, unique among seas.
-    // depth: `Shallow` (banks and straits, lighter) or `Deep` (the open ocean, darker).
-    // area:  its outline, in map units; closed implicitly.
-    seas: [
-        (
-            id: "westhold_sound",
-            depth: Shallow,
-            // The shallow sound between the western tip, Emberfell and its islets.
-            area: [
-                (0, 520), (90, 500), (170, 515), (215, 560), (220, 640), (205, 700), (120, 715),
-                (20, 705), (-10, 620),
-            ],
-        ),
-        (
-            id: "kingsport_strait",
-            depth: Shallow,
-            // The strait between Kingsport and Fennmoor.
-            area: [
-                (470, 480), (560, 470), (640, 520), (660, 600), (640, 665), (530, 675), (470, 650),
-                (450, 560),
-            ],
-        ),
-        (
-            id: "frost_narrows",
-            depth: Shallow,
-            // The narrows between Thornmark and Frostholm.
-            area: [(770, 95), (800, 60), (830, 100), (815, 125), (790, 118)],
-        ),
-        (
-            id: "western_deep",
-            depth: Deep,
-            // The open ocean to the north-west.
-            area: [(-100, -100), (500, -100), (420, 150), (250, 330), (60, 420), (-100, 480)],
-        ),
-        (
-            id: "eastern_deep",
-            depth: Deep,
-            // The open ocean to the south-east.
-            area: [(1100, 250), (1100, 800), (700, 800), (780, 560), (900, 380)],
         ),
     ],
 
