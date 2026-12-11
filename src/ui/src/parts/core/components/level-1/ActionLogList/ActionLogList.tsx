@@ -8,7 +8,8 @@ interface ActionLogListProps {
 
 const amounts = (list: ResourceAmountView[]) => list.map((a) => `${formatNumber(a.amount)} ${a.name}`).join(", ");
 
-/** One entry as a sentence. Deliveries are the town administration's doing. */
+/** One entry as a sentence. Deliveries are the town administration's doing; shipments between
+ * towns are the kingdom steward's. */
 const describe = (e: ActionLogEntryView): string => {
   const goods = amounts(e.goods);
   switch (e.kind) {
@@ -18,6 +19,10 @@ const describe = (e: ActionLogEntryView): string => {
       return `${e.building} produced ${goods}`;
     case "delivered":
       return `Administration delivered ${goods} from ${e.building} to ${e.to ?? "?"}`;
+    case "shipped":
+      return `Steward shipped ${goods} to ${e.otherSettlement ?? "?"}`;
+    case "received":
+      return `Steward brought ${goods} from ${e.otherSettlement ?? "?"}`;
   }
 };
 

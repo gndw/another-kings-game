@@ -25,6 +25,9 @@ pub struct ActionLogEntryView {
     pub goods: Vec<ResourceAmountView>,
     /// For `delivered`: the name of the building the goods went to.
     pub to: Option<String>,
+    /// For `shipped`: the name of the town the goods went to; for `received`, the one they came
+    /// from.
+    pub other_settlement: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -33,6 +36,8 @@ pub enum ActionKindView {
     Consumed,
     Produced,
     Delivered,
+    Shipped,
+    Received,
 }
 
 impl ActionLogEntryView {
@@ -45,6 +50,7 @@ impl ActionLogEntryView {
             let kind = world.get::<BuildingOfKind>(b)?.0;
             Some(world.get::<BuildingKindName>(kind)?.0.clone())
         };
+        let settlement_name = |s: Entity| world.get::<SettlementName>(s).map(|n| n.0.clone());
         let calendar = world.resource::<Calendar>();
         world
             .resource::<ActionLog>()
@@ -53,10 +59,12 @@ impl ActionLogEntryView {
             .filter(|e| e.land == land)
             .take(limit)
             .filter_map(|e| {
-                let (kind, goods, to) = match &e.action {
-                    Action::Consumed(g) => (ActionKindView::Consumed, g, None),
-                    Action::Produced(g) => (ActionKindView::Produced, g, None),
-                    Action::Delivered { to, goods } => (ActionKindView::Delivered, goods, building_name(*to)),
+                let (kind, goods, to, other_settlement) = match &e.action {
+                    Action::Consumed(g) => (ActionKindView::Consumed, g, None, None),
+                    Action::Produced(g) => (ActionKindView::Produced, g, None, None),
+                    Action::Delivered { to, goods } => (ActionKindView::Delivered, goods, building_name(*to), None),
+                    Action::Shipped { to, goods } => (ActionKindView::Shipped, goods, None, settlement_name(*to)),
+                    Action::Received { from, goods } => (ActionKindView::Received, goods, None, settlement_name(*from)),
                 };
                 Some(ActionLogEntryView {
                     year: e.date.year,
@@ -70,6 +78,7 @@ impl ActionLogEntryView {
                     kind,
                     goods: goods.iter().filter_map(|a| ResourceAmountView::of(world, a.resource, a.amount)).collect(),
                     to,
+                    other_settlement,
                 })
             })
             .collect()

@@ -10,6 +10,13 @@
 // administers: true for the town administration, which runs a settlement's logistics: it
 //              collects what buildings produce and decides where it goes (into the storehouses,
 //              for now), and each day carries their needs to them. Every settlement has one.
+// reserve_days: for the town administration, how many days of what its town's buildings need
+//               it keeps in the storehouses. Below that, the shortfall is the town's demand,
+//               which the kingdom's steward fills from other towns; above it is surplus the
+//               steward may ship away.
+// stewards: true for the steward's office, which runs a kingdom's trade: each day it ships
+//           surplus from its kingdom's towns to the towns that demand it. Only a kingdom's
+//           capital has one, and every capital does.
 // internal_storage: what it can hold of its own, as (resource, capacity): room for a day of
 //                   what it needs and of what it produces. Food is delivered into it, eaten from
 //                   it, and output is made into it until the administration collects it.
@@ -39,10 +46,23 @@
         name: "Town Administration",
         is_need_ground: false,
         administers: true,
+        reserve_days: 30,
         consumes: [],
         workers: [(population: "peasant", count: 2)],
         internal_storage: [(resource: "crop", capacity: 2)],
         building_requirements: [(resource: "wood", amount: 150), (resource: "stone", amount: 150)],
+    ),
+    (
+        // Runs a kingdom's trade: each day it ships goods from towns with a surplus to towns that
+        // demand them, within the kingdom. Only a kingdom's capital has one, and every capital does.
+        id: "stewards_office",
+        name: "Steward's Office",
+        is_need_ground: false,
+        stewards: true,
+        consumes: [],
+        workers: [(population: "peasant", count: 3)],
+        internal_storage: [(resource: "crop", capacity: 3)],
+        building_requirements: [(resource: "wood", amount: 200), (resource: "stone", amount: 200)],
     ),
     (
         id: "farm",

@@ -64,6 +64,18 @@ impl BuildingStockpile {
     }
 }
 
+/// What its town wants, amount by resource entity: how far its storehouses are below the
+/// reserve its administration keeps (`BuildingReserves`). Only on administration buildings;
+/// worked out each day by `assessing_demands` and lowered as the steward ships goods in.
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingDemands(pub BTreeMap<Entity, u32>);
+
+/// What its town keeps in reserve, amount by resource entity: `BuildingKindReserveDays` days of
+/// what its buildings need each day. Only on administration buildings; set by
+/// `assessing_demands`. What the storehouses hold above it is surplus.
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingReserves(pub BTreeMap<Entity, u32>);
+
 /// What a building holds of its own, amount by resource entity: food delivered for its workers
 /// and its output, until the administration collects it. Each resource up to its kind's
 /// `BuildingKindInternalStorage` capacity at its level. Only on buildings whose kind has one;

@@ -36,6 +36,8 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
               </span>
             </div>
             {b.administers && <div className="text-muted-foreground">Runs the town's logistics</div>}
+            {b.stewards && <div className="text-muted-foreground">Runs the kingdom's trade</div>}
+            {b.demands.length > 0 && <div className="text-[10px] tabular-nums">Wants: {amounts(b.demands)}</div>}
             {facts.length > 0 && <div className="text-muted-foreground tabular-nums">{facts.join(" · ")} / day</div>}
             {holds && <div className="text-[10px] text-muted-foreground tabular-nums">Holds: {holds}</div>}
             {workers && <div className="text-[10px] text-muted-foreground tabular-nums">Workers: {workers}</div>}

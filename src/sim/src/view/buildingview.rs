@@ -36,6 +36,11 @@ pub struct BuildingView {
     pub stockpile: Option<StockpileView>,
     /// Whether it is the town administration, which runs the settlement's logistics.
     pub administers: bool,
+    /// For the town administration: what its town wants from the rest of the kingdom (how far
+    /// its storehouses are below its reserve). Empty otherwise.
+    pub demands: Vec<ResourceAmountView>,
+    /// Whether it is the steward's office, which runs the kingdom's trade.
+    pub stewards: bool,
     /// What it holds of its own, resource by resource, in the order `buildings.ron` lists them;
     /// empty if it has no internal storage.
     pub internal_storage: Vec<InternalStorageView>,
@@ -128,6 +133,15 @@ impl BuildingView {
                 StockpileView::new(world, scale(c.0, m.capacity), &s.0)
             }),
             administers: kind.contains::<BuildingKindAdministration>(),
+            demands: b
+                .get::<BuildingDemands>()
+                .map(|d| {
+                    let mut list: Vec<_> = d.0.iter().map(|(&r, &n)| (world.get::<ResourceOrder>(r).map_or(usize::MAX, |o| o.0), r, n)).collect();
+                    list.sort();
+                    list.into_iter().filter_map(|(_, r, n)| ResourceAmountView::of(world, r, n)).collect()
+                })
+                .unwrap_or_default(),
+            stewards: kind.contains::<BuildingKindStewardship>(),
             internal_storage: kind
                 .get::<BuildingKindInternalStorage>()
                 .map(|kind_storage| {

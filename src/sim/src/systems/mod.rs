@@ -7,20 +7,24 @@ use bevy_ecs::schedule::ScheduleLabel;
 
 mod administering_production;
 mod advancing_date;
+mod assessing_demands;
 mod consuming_resources;
 mod feeding_buildings;
 mod producing_resources;
 mod recording_actions;
+mod stewarding_trade;
 
 pub use administering_production::*;
 pub use advancing_date::*;
+pub use assessing_demands::*;
 pub use consuming_resources::*;
 pub use feeding_buildings::*;
 pub use producing_resources::*;
 pub use recording_actions::*;
+pub use stewarding_trade::*;
 
 /// The schedule run every day, after the date has moved on. Add daily systems to it in
-/// `Simulation::new`. It runs `feeding_buildings`, `consuming_resources` and
-/// `producing_resources`, in that order.
+/// `Simulation::new`. It runs `feeding_buildings`, `consuming_resources`, `producing_resources`,
+/// `assessing_demands` and `stewarding_trade`, in that order.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct OnDay;

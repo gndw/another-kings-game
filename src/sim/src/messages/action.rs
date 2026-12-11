@@ -26,6 +26,12 @@ pub enum Action {
     /// building's internal storage for its needs (`feeding_buildings`), or from a producer to a
     /// storehouse (`administering_production`).
     Delivered { to: Entity, goods: Vec<ResourceAmount> },
+    /// The kingdom's steward shipped these from the building's town to the settlement `to`
+    /// (`stewarding_trade`). Written on the sending town's administration.
+    Shipped { to: Entity, goods: Vec<ResourceAmount> },
+    /// The kingdom's steward brought these into the building's town from the settlement `from`.
+    /// Written on the receiving town's administration.
+    Received { from: Entity, goods: Vec<ResourceAmount> },
 }
 
 impl ActionMessage {

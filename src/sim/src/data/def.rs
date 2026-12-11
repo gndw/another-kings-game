@@ -158,6 +158,12 @@ pub struct BuildingDef {
     /// Whether it is the town administration, which runs a settlement's logistics.
     #[serde(default)]
     pub administers: bool,
+    /// For the town administration: how many days of its town's needs it keeps in reserve.
+    #[serde(default)]
+    pub reserve_days: Option<u32>,
+    /// Whether it is the steward's office, which runs a kingdom's trade between its towns.
+    #[serde(default)]
+    pub stewards: bool,
     /// What it can hold of its own at level 1: room for a day of its needs and its output.
     #[serde(default)]
     pub internal_storage: Vec<InternalStorageDef>,
@@ -499,8 +505,17 @@ impl DataDef {
             if b.capacity == Some(0) {
                 problems.push(format!("building `{}` has capacity 0; leave it out instead", b.id));
             }
-            if b.produces.is_empty() && b.capacity.is_none() && !b.administers {
-                problems.push(format!("building `{}` neither produces, stores nor administers anything", b.id));
+            if b.produces.is_empty() && b.capacity.is_none() && !b.administers && !b.stewards {
+                problems.push(format!("building `{}` neither produces, stores, administers nor stewards anything", b.id));
+            }
+            if b.administers && b.stewards {
+                problems.push(format!("building `{}` may administer a town or steward a kingdom, not both", b.id));
+            }
+            match (b.administers, b.reserve_days) {
+                (true, None) => problems.push(format!("building `{}` administers, so it needs `reserve_days`", b.id)),
+                (true, Some(0)) => problems.push(format!("building `{}` keeps 0 `reserve_days`; it must be above 0", b.id)),
+                (false, Some(_)) => problems.push(format!("building `{}` has `reserve_days`, but only the town administration keeps a reserve", b.id)),
+                _ => {}
             }
             // Internal storage: known resources, each once, with room for what it produces and,
             // at every level, for a day of what it needs.
@@ -629,6 +644,19 @@ impl DataDef {
                 .count();
             if administrations != 1 {
                 problems.push(format!("settlement `{}` has {administrations} town administrations; it needs exactly one", s.id));
+            }
+            // A kingdom's capital has exactly one steward's office, and nowhere else has one.
+            let stewards = s
+                .buildings
+                .iter()
+                .filter(|sb| buildings_by_id.get(sb.kind.as_str()).is_some_and(|b| b.stewards))
+                .count();
+            let capital = self.kingdoms.iter().any(|k| k.capital == s.id);
+            if capital && stewards != 1 {
+                problems.push(format!("settlement `{}` is a capital, so it needs exactly one steward's office, not {stewards}", s.id));
+            }
+            if !capital && stewards > 0 {
+                problems.push(format!("settlement `{}` has a steward's office, but only a kingdom's capital may", s.id));
             }
             // Buildings that need ground stand on the grounds of the settlement's land, and together
             // never take more acres of a ground than the land holds.
@@ -901,7 +929,10 @@ impl DataDef {
                 ));
             }
             if b.administers {
-                kind.insert(BuildingKindAdministration);
+                kind.insert((BuildingKindAdministration, BuildingKindReserveDays(b.reserve_days.unwrap_or(1))));
+            }
+            if b.stewards {
+                kind.insert(BuildingKindStewardship);
             }
             if !b.workers.is_empty() {
                 kind.insert(BuildingKindWorkers(
@@ -952,6 +983,10 @@ impl DataDef {
                     BuildingStatus::Active,
                 ));
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
+                // The administration's demands and reserves are worked out each day.
+                if kind.is_some_and(|k| k.administers) {
+                    building.insert((BuildingDemands::default(), BuildingReserves::default()));
+                }
                 // Internal storage starts empty.
                 if kind.is_some_and(|k| !k.internal_storage.is_empty()) {
                     building.insert(BuildingInternalStorage::default());

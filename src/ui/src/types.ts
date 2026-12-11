@@ -75,6 +75,10 @@ export interface BuildingView {
   produces: ResourceAmountView[];
   /** Whether it is the town administration, which runs the settlement's logistics. */
   administers: boolean;
+  /** For the town administration: what the town wants from the rest of the kingdom. */
+  demands: ResourceAmountView[];
+  /** Whether it is the steward's office, which runs the kingdom's trade (only in a capital). */
+  stewards: boolean;
   /** What it holds of its own (food for its workers, output not yet collected); empty if it has no internal storage. */
   internalStorage: InternalStorageView[];
   /** Who works it at this level. */
@@ -239,7 +243,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "delivered";
+export type ActionKind = "consumed" | "produced" | "delivered" | "shipped" | "received";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {
@@ -257,4 +261,6 @@ export interface ActionLogEntryView {
   goods: ResourceAmountView[];
   /** For `delivered`: the name of the building the goods went to. */
   to: string | null;
+  /** For `shipped`: the town the goods went to; for `received`, the town they came from. */
+  otherSettlement: string | null;
 }

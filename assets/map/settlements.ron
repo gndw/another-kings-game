@@ -11,6 +11,8 @@
 //            A storage building (one with `capacity`, like the storehouse) may have a `stockpile`:
 //            the goods it starts with, by resource `id`, which must fit in it at its level.
 //            Buildings' internal storage starts empty.
+//            A kingdom's capital (kingdoms.ron) has exactly one steward's office; no other
+//            settlement has one.
 //
 // Every settlement is where it is for a reason the map shows: a harbour, a river crossing,
 // farmland, timber, ore. Keep it that way when moving or adding one.
@@ -24,6 +26,7 @@
         position: (588, 462),
         buildings: [
             (kind: "town_administration", level: 1),
+            (kind: "stewards_office", level: 1),
             (kind: "farm", level: 2),
             (kind: "pasture", level: 1),
             (kind: "storehouse", level: 2, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
@@ -39,6 +42,7 @@
         position: (152, 552),
         buildings: [
             (kind: "town_administration", level: 1),
+            (kind: "stewards_office", level: 1),
             (kind: "farm", level: 1),
             (kind: "pasture", level: 1),
             (kind: "storehouse", level: 1, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
@@ -54,6 +58,7 @@
         position: (750, 165),
         buildings: [
             (kind: "town_administration", level: 1),
+            (kind: "stewards_office", level: 1),
             (kind: "farm", level: 1),
             (kind: "pasture", level: 3),
             (kind: "quarry", level: 2),

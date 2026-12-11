@@ -28,7 +28,14 @@ impl Simulation {
         // Run by `advancing_date` every day.
         let mut on_day = Schedule::new(systems::OnDay);
         on_day.add_systems(
-            (systems::feeding_buildings, systems::consuming_resources, systems::producing_resources).chain(),
+            (
+                systems::feeding_buildings,
+                systems::consuming_resources,
+                systems::producing_resources,
+                systems::assessing_demands,
+                systems::stewarding_trade,
+            )
+                .chain(),
         );
         world.add_schedule(on_day);
         // The town administration reacts to each building's production as it happens.

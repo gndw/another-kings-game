@@ -6,7 +6,8 @@
 //! `BuildingKindGround` + `BuildingKindAcres` if it needs ground, `BuildingKindProduces` if it
 //! produces, `BuildingKindConsumes` if it consumes, `BuildingKindWorkers` if it has workers,
 //! `BuildingKindInternalStorage` if it holds goods of its own, `BuildingKindCapacity` if it
-//! stores for the settlement, `BuildingKindAdministration` if it runs the settlement.
+//! stores for the settlement, `BuildingKindAdministration` (+ `BuildingKindReserveDays`) if it
+//! runs the settlement, `BuildingKindStewardship` if it runs a kingdom's trade.
 
 use bevy_ecs::prelude::*;
 
@@ -70,6 +71,18 @@ impl BuildingKindInternalStorage {
 /// from the storehouses. Every settlement has exactly one.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindAdministration;
+
+/// How many days of its town's needs the administration keeps in the storehouses. Below that, the
+/// shortfall is its town's demand (`BuildingDemands`); above it, the rest is surplus the kingdom's
+/// steward may ship elsewhere. Only on `BuildingKindAdministration` kinds.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BuildingKindReserveDays(pub u32);
+
+/// Marks the kind that runs a kingdom's trade (the steward's office): each day it ships goods
+/// from towns with a surplus to towns that demand them, within its kingdom. Only a kingdom's
+/// capital has one, and every capital does.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BuildingKindStewardship;
 
 /// How much it can store at level 1, all resources together. Only on storage kinds.
 #[derive(Component, Debug, Clone, Copy)]
