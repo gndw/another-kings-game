@@ -4,7 +4,7 @@ use super::Point;
 
 /// A road is a trade route between two settlements, by land or by sea.
 ///
-/// Stable id, `"<from>~<to>"` from the settlement ids in `roads.ron` (e.g. `"brightvale~kingsport"`).
+/// Stable id, `"<from>~<to>"` from the settlement ids in `map.ron` → `roads` (e.g. `"brightvale~kingsport"`).
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RoadId(pub String);
 
@@ -12,7 +12,7 @@ pub struct RoadId(pub String);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct RoadEnds(pub [Entity; 2]);
 
-/// The road's line in map units: the first settlement, the hand-drawn path from `roads.ron`,
+/// The road's line in map units: the first settlement, the hand-drawn path from `map.ron` → `roads`,
 /// then the second settlement. The UI draws a smooth curve through it.
 #[derive(Component, Debug, Clone, Default)]
 pub struct RoadPath(pub Vec<Point>);

@@ -12,7 +12,6 @@ use crate::components::*;
 pub const MAP_FILE: &str = "map.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
 pub const KINGDOMS_FILE: &str = "kingdoms.ron";
-pub const ROADS_FILE: &str = "roads.ron";
 
 #[derive(Debug)]
 pub enum DataError {
@@ -55,7 +54,7 @@ pub struct DataDef {
     pub seas: Vec<SeaDef>,
 }
 
-/// `map.ron`: the lands and the scenery drawn on them.
+/// `map.ron`: the lands, the scenery drawn on them and the roads between settlements.
 #[derive(Debug, Clone, Deserialize)]
 pub struct MapDef {
     pub lands: Vec<LandDef>,
@@ -73,6 +72,8 @@ pub struct MapDef {
     pub fields: Vec<FieldDef>,
     #[serde(default)]
     pub seas: Vec<SeaDef>,
+    #[serde(default)]
+    pub roads: Vec<RoadDef>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -182,7 +183,6 @@ pub struct DataSources<'a> {
     pub map: &'a str,
     pub settlements: &'a str,
     pub kingdoms: &'a str,
-    pub roads: &'a str,
 }
 
 fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
@@ -197,7 +197,7 @@ impl DataDef {
             lands: land.lands,
             settlements: parse(SETTLEMENTS_FILE, src.settlements)?,
             kingdoms: parse(KINGDOMS_FILE, src.kingdoms)?,
-            roads: parse(ROADS_FILE, src.roads)?,
+            roads: land.roads,
             rivers: land.rivers,
             mountains: land.mountains,
             forests: land.forests,
@@ -219,7 +219,6 @@ impl DataDef {
             map: &read(MAP_FILE)?,
             settlements: &read(SETTLEMENTS_FILE)?,
             kingdoms: &read(KINGDOMS_FILE)?,
-            roads: &read(ROADS_FILE)?,
         })
     }
 

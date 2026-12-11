@@ -28,7 +28,7 @@ export interface SettlementView {
   isCapital: boolean;
 }
 
-/** A road between two settlements (`roads.ron`). `points` runs from one settlement, through any bends, to the other. */
+/** A road between two settlements (`map.ron` → `roads`). `points` runs from one settlement, through any bends, to the other. */
 export interface RoadView {
   id: string;
   settlementIds: [string, string];
