@@ -4,7 +4,8 @@
 //!
 //! Which components a kind has says what it does, so systems pick kinds by querying for them:
 //! `BuildingKindGround` + `BuildingKindAcres` if it needs ground, `BuildingKindProduces` if it
-//! produces, `BuildingKindConsumes` if it consumes, `BuildingKindCapacity` if it stores.
+//! produces, `BuildingKindConsumes` if it consumes, `BuildingKindWorkers` if it has workers,
+//! `BuildingKindCapacity` if it stores.
 
 use bevy_ecs::prelude::*;
 
@@ -36,6 +37,20 @@ pub struct BuildingKindProduces(pub Vec<ResourceAmount>);
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindConsumes(pub Vec<ResourceAmount>);
 
+/// Who works it at level 1: groups of a population class and how many. Each worker needs what
+/// their class needs each month (`PopulationNeeds`), on top of `BuildingKindConsumes`. Only on
+/// kinds that have workers; never empty.
+#[derive(Component, Debug, Clone)]
+pub struct BuildingKindWorkers(pub Vec<WorkerGroup>);
+
+/// Some workers of one population class.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WorkerGroup {
+    /// The population class entity.
+    pub population: Entity,
+    pub count: u32,
+}
+
 /// How much it can store at level 1, all resources together. Only on storage kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindCapacity(pub u32);
@@ -64,11 +79,39 @@ pub struct LevelMultipliers {
     pub acres: f32,
     pub output: f32,
     pub consumes: f32,
+    pub workers: f32,
     pub capacity: f32,
 }
 
 impl LevelMultipliers {
-    pub const BASE: LevelMultipliers = LevelMultipliers { acres: 1.0, output: 1.0, consumes: 1.0, capacity: 1.0 };
+    pub const BASE: LevelMultipliers = LevelMultipliers { acres: 1.0, output: 1.0, consumes: 1.0, workers: 1.0, capacity: 1.0 };
+}
+
+/// What a building needs each month at level multipliers `m`: its own `consumes`, plus each
+/// worker group's count (scaled by `m.workers`) times what one of its class needs (from
+/// `needs_of`). Resource by resource, summed, in first-seen order.
+pub fn monthly_needs<'a>(
+    consumes: Option<&BuildingKindConsumes>,
+    workers: Option<&BuildingKindWorkers>,
+    m: LevelMultipliers,
+    needs_of: impl Fn(Entity) -> Option<&'a [ResourceAmount]>,
+) -> Vec<(Entity, u32)> {
+    let mut total: Vec<(Entity, u32)> = Vec::new();
+    let mut add = |resource: Entity, amount: u32| match total.iter_mut().find(|(r, _)| *r == resource) {
+        Some((_, n)) => *n += amount,
+        None => total.push((resource, amount)),
+    };
+    for a in consumes.map(|c| c.0.as_slice()).unwrap_or_default() {
+        add(a.resource, scale(a.amount, m.consumes));
+    }
+    for group in workers.map(|w| w.0.as_slice()).unwrap_or_default() {
+        let count = scale(group.count, m.workers);
+        for need in needs_of(group.population).unwrap_or_default() {
+            add(need.resource, need.amount * count);
+        }
+    }
+    total.retain(|(_, n)| *n > 0);
+    total
 }
 
 /// `amount` times `multiplier`, rounded to a whole number.

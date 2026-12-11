@@ -1,0 +1,14 @@
+// Population classes: the kinds of people who work the buildings (buildings.ron → `workers`).
+// Add a class here and use it in buildings.ron; no code changes needed.
+//
+// id: what buildings.ron refers to.
+// name: shown in the UI.
+// needs: what one person of the class consumes each month, as (resource, amount). A building
+//        needs this times its number of workers, on top of its own `consumes`.
+[
+    (
+        id: "peasant",
+        name: "Peasant",
+        needs: [(resource: "crop", amount: 10)],
+    ),
+]

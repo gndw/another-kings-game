@@ -36,7 +36,10 @@ pub struct BuildingView {
     pub stockpile: Option<StockpileView>,
     /// What it produces each month at this level, while active.
     pub produces: Vec<ResourceAmountView>,
-    /// What it consumes each month at this level to stay active.
+    /// Who works it at this level.
+    pub workers: Vec<WorkersView>,
+    /// What it needs each month at this level to stay active: its own consumption plus what its
+    /// workers need.
     pub consumes: Vec<ResourceAmountView>,
     /// The next level up and its cost; `None` at the highest level.
     pub next_upgrade: Option<UpgradeView>,
@@ -47,6 +50,16 @@ pub struct BuildingView {
 pub enum BuildingStatusView {
     Active,
     Inactive,
+}
+
+/// Some workers of one population class.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkersView {
+    /// The population class's id and name.
+    pub id: String,
+    pub name: String,
+    pub count: u32,
 }
 
 /// An upgrade a building can take next.
@@ -102,10 +115,27 @@ impl BuildingView {
                 .get::<BuildingKindProduces>()
                 .map(|p| ResourceAmountView::scaled(world, &p.0, m.output))
                 .unwrap_or_default(),
-            consumes: kind
-                .get::<BuildingKindConsumes>()
-                .map(|c| ResourceAmountView::scaled(world, &c.0, m.consumes))
+            workers: kind
+                .get::<BuildingKindWorkers>()
+                .map(|w| {
+                    w.0.iter()
+                        .filter_map(|g| {
+                            let p = world.get_entity(g.population).ok()?;
+                            Some(WorkersView {
+                                id: p.get::<PopulationId>()?.0.clone(),
+                                name: p.get::<PopulationName>()?.0.clone(),
+                                count: scale(g.count, m.workers),
+                            })
+                        })
+                        .collect()
+                })
                 .unwrap_or_default(),
+            consumes: monthly_needs(kind.get::<BuildingKindConsumes>(), kind.get::<BuildingKindWorkers>(), m, |p| {
+                world.get::<PopulationNeeds>(p).map(|n| n.0.as_slice())
+            })
+            .into_iter()
+            .filter_map(|(r, n)| ResourceAmountView::of(world, r, n))
+            .collect(),
             next_upgrade: upgrades.upgrade(level + 1).map(|u| UpgradeView {
                 level: level + 1,
                 name: u.name.clone(),

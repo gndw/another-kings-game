@@ -19,6 +19,7 @@ pub const SETTLEMENTS_FILE: &str = "settlements.ron";
 pub const KINGDOMS_FILE: &str = "kingdoms.ron";
 pub const GROUNDS_FILE: &str = "grounds.ron";
 pub const RESOURCES_FILE: &str = "resources.ron";
+pub const POPULATIONS_FILE: &str = "populations.ron";
 pub const BUILDINGS_FILE: &str = "buildings.ron";
 pub const CALENDAR_FILE: &str = "calendar.ron";
 
@@ -53,6 +54,7 @@ pub struct DataDef {
     pub calendar: CalendarDef,
     pub grounds: Vec<GroundDef>,
     pub resources: Vec<ResourceDef>,
+    pub populations: Vec<PopulationDef>,
     pub buildings: Vec<BuildingDef>,
     pub lands: Vec<LandDef>,
     pub settlements: Vec<SettlementDef>,
@@ -110,6 +112,22 @@ pub struct ResourceDef {
     pub name: String,
 }
 
+/// A population class: what one person of it needs each month.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PopulationDef {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub needs: Vec<ResourceAmountDef>,
+}
+
+/// Some workers of a population class, by `id`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct WorkersDef {
+    pub population: String,
+    pub count: u32,
+}
+
 /// An amount of a resource, by `id`: what a building produces, consumes or costs.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ResourceAmountDef {
@@ -136,9 +154,12 @@ pub struct BuildingDef {
     /// What it produces each month at level 1.
     #[serde(default)]
     pub produces: Vec<ResourceAmountDef>,
-    /// What it consumes each month at level 1.
+    /// What it consumes each month at level 1, besides what its workers need.
     #[serde(default)]
     pub consumes: Vec<ResourceAmountDef>,
+    /// Who works it at level 1; each worker needs what their population class needs.
+    #[serde(default)]
+    pub workers: Vec<WorkersDef>,
     /// What it costs to build (level 1).
     #[serde(default)]
     pub building_requirements: Vec<ResourceAmountDef>,
@@ -149,7 +170,7 @@ pub struct BuildingDef {
 
 /// One upgrade of a building. Each multiplier scales a base value, and is given exactly when the
 /// building has that value: `acres` if it needs ground, `output` if it produces, `consumes` if
-/// it consumes, `capacity` if it stores.
+/// it consumes, `workers` if it has workers, `capacity` if it stores.
 #[derive(Debug, Clone, Deserialize)]
 pub struct UpgradeDef {
     pub name: String,
@@ -159,6 +180,8 @@ pub struct UpgradeDef {
     pub output_multiplier: Option<f32>,
     #[serde(default)]
     pub consumes_multiplier: Option<f32>,
+    #[serde(default)]
+    pub workers_multiplier: Option<f32>,
     #[serde(default)]
     pub capacity_multiplier: Option<f32>,
     /// What it costs to reach this level from the one below.
@@ -172,6 +195,7 @@ impl UpgradeDef {
             acres: self.acres_multiplier.unwrap_or(1.0),
             output: self.output_multiplier.unwrap_or(1.0),
             consumes: self.consumes_multiplier.unwrap_or(1.0),
+            workers: self.workers_multiplier.unwrap_or(1.0),
             capacity: self.capacity_multiplier.unwrap_or(1.0),
         }
     }
@@ -317,6 +341,7 @@ pub struct DataSources<'a> {
     pub calendar: &'a str,
     pub grounds: &'a str,
     pub resources: &'a str,
+    pub populations: &'a str,
     pub buildings: &'a str,
     pub map: &'a str,
     pub settlements: &'a str,
@@ -340,6 +365,7 @@ impl DataDef {
             calendar: parse(CALENDAR_FILE, src.calendar)?,
             grounds: parse(GROUNDS_FILE, src.grounds)?,
             resources: parse(RESOURCES_FILE, src.resources)?,
+            populations: parse(POPULATIONS_FILE, src.populations)?,
             buildings: parse(BUILDINGS_FILE, src.buildings)?,
             lands: land.lands,
             settlements: parse(SETTLEMENTS_FILE, src.settlements)?,
@@ -366,6 +392,7 @@ impl DataDef {
             calendar: &read(CALENDAR_FILE)?,
             grounds: &read(GROUNDS_FILE)?,
             resources: &read(RESOURCES_FILE)?,
+            populations: &read(POPULATIONS_FILE)?,
             buildings: &read(BUILDINGS_FILE)?,
             map: &read(MAP_FILE)?,
             settlements: &read(SETTLEMENTS_FILE)?,
@@ -421,6 +448,21 @@ impl DataDef {
                 problems.push(format!("duplicate resource id `{}`", r.id));
             }
         }
+        let mut population_ids = HashSet::new();
+        for p in &self.populations {
+            if !population_ids.insert(p.id.as_str()) {
+                problems.push(format!("duplicate population id `{}`", p.id));
+            }
+            for a in &p.needs {
+                if !resource_ids.contains(a.resource.as_str()) {
+                    problems.push(format!("population `{}` needs unknown resource `{}`", p.id, a.resource));
+                }
+                if a.amount == 0 {
+                    problems.push(format!("population `{}` needs 0 of `{}`; leave it out instead", p.id, a.resource));
+                }
+            }
+        }
+
         let mut buildings_by_id = HashMap::new();
         let check_amounts = |problems: &mut Vec<String>, what: &str, list: &[ResourceAmountDef]| {
             for a in list {
@@ -458,6 +500,14 @@ impl DataDef {
             check_amounts(&mut problems, &format!("building `{}` `produces`", b.id), &b.produces);
             check_amounts(&mut problems, &format!("building `{}` `consumes`", b.id), &b.consumes);
             check_amounts(&mut problems, &format!("building `{}` `building_requirements`", b.id), &b.building_requirements);
+            for w in &b.workers {
+                if !population_ids.contains(w.population.as_str()) {
+                    problems.push(format!("building `{}` workers refer to unknown population `{}`", b.id, w.population));
+                }
+                if w.count == 0 {
+                    problems.push(format!("building `{}` has 0 `{}` workers; leave them out instead", b.id, w.population));
+                }
+            }
             for (i, u) in b.upgrades.iter().enumerate() {
                 let what = format!("building `{}` upgrade {} (`{}`, level {})", b.id, i + 1, u.name, i + 2);
                 // Each multiplier is given exactly when the building has the value it scales.
@@ -465,6 +515,7 @@ impl DataDef {
                     ("acres_multiplier", u.acres_multiplier, b.is_need_ground),
                     ("output_multiplier", u.output_multiplier, !b.produces.is_empty()),
                     ("consumes_multiplier", u.consumes_multiplier, !b.consumes.is_empty()),
+                    ("workers_multiplier", u.workers_multiplier, !b.workers.is_empty()),
                     ("capacity_multiplier", u.capacity_multiplier, b.capacity.is_some()),
                 ] {
                     match (value, needed) {
@@ -736,7 +787,7 @@ impl DataDef {
     }
 
     /// Insert the calendar, the start date and the clock (slowest speed, paused) as resources, and
-    /// spawn one entity per ground, resource, building kind, land, settlement, building, kingdom, road, river, mountain, hill, forest,
+    /// spawn one entity per ground, resource, population class, building kind, land, settlement, building, kingdom, road, river, mountain, hill, forest,
     /// marsh and field patch, and sea area.
     pub fn spawn(&self, world: &mut World) {
         world.insert_resource(Calendar { months: self.calendar.months.clone(), speeds: self.calendar.speeds.clone() });
@@ -759,6 +810,16 @@ impl DataDef {
         let amounts = |list: &[ResourceAmountDef]| -> Vec<ResourceAmount> {
             list.iter().map(|a| ResourceAmount { resource: resource_entity[a.resource.as_str()], amount: a.amount }).collect()
         };
+        let population_entity: HashMap<_, _> = self
+            .populations
+            .iter()
+            .map(|p| {
+                let entity = world
+                    .spawn((PopulationId(p.id.clone()), PopulationName(p.name.clone()), PopulationNeeds(amounts(&p.needs))))
+                    .id();
+                (p.id.as_str(), entity)
+            })
+            .collect();
         let mut building_kind_entity = HashMap::new();
         for b in &self.buildings {
             let mut kind = world.spawn((
@@ -784,6 +845,14 @@ impl DataDef {
             }
             if !b.consumes.is_empty() {
                 kind.insert(BuildingKindConsumes(amounts(&b.consumes)));
+            }
+            if !b.workers.is_empty() {
+                kind.insert(BuildingKindWorkers(
+                    b.workers
+                        .iter()
+                        .map(|w| WorkerGroup { population: population_entity[w.population.as_str()], count: w.count })
+                        .collect(),
+                ));
             }
             if let Some(capacity) = b.capacity {
                 kind.insert(BuildingKindCapacity(capacity));

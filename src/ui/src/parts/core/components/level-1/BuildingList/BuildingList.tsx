@@ -24,6 +24,7 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
           b.consumes.length > 0 && `−${amounts(b.consumes)}`,
           b.acres !== null && `${formatNumber(b.acres)} ac`,
         ].filter(Boolean);
+        const workers = b.workers.map((w) => `${formatNumber(w.count)} ${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
         return (
           <li key={b.kind.id} className={inactive ? "text-muted-foreground" : ""}>
             <div className="flex items-baseline justify-between gap-2">
@@ -34,6 +35,7 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
               </span>
             </div>
             <div className="text-muted-foreground tabular-nums">{facts.join(" · ")} {facts.length > 0 && "/ mo"}</div>
+            {workers && <div className="text-[10px] text-muted-foreground tabular-nums">Workers: {workers}</div>}
             {b.nextUpgrade && (
               <div className="text-[10px] text-muted-foreground tabular-nums">
                 Next {b.nextUpgrade.name}: {amounts(b.nextUpgrade.cost)}

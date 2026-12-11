@@ -8,15 +8,19 @@
 //           A settlement's stockpile holds what its storage buildings hold together.
 // produces: what it puts into the stockpile each month, as (resource, amount); a building must
 //           produce or store something.
-// consumes: what it takes from the stockpile each month to work (food for its workers). If the
-//           stockpile is short it takes nothing, goes inactive and produces nothing that month.
+// consumes: what it takes from the stockpile each month to work, besides what its workers need.
+// workers: who works it, as (population, count): `population` is the `id` of a class in
+//          populations.ron, and each worker needs what that class needs each month. If the
+//          stockpile is short of what the building needs in all, it takes nothing, goes inactive
+//          and produces nothing that month.
 // building_requirements: what it costs to build.
 //
 // The values above are level 1. `upgrades` are levels 2 and up, in order; each scales the base
 // values and has its own cost (`upgrade_requirements`, to reach it from the level below). An
 // upgrade has exactly the multipliers its building has use for: `acres_multiplier` if it needs
 // ground, `output_multiplier` if it produces, `consumes_multiplier` if it consumes,
-// `capacity_multiplier` if it stores. Amounts are rounded.
+// `workers_multiplier` if it has workers (worker counts are rounded), `capacity_multiplier` if it
+// stores. Amounts are rounded.
 [
     (
         id: "farm",
@@ -25,21 +29,22 @@
         ground: "open_land",
         acres: 500,
         produces: [(resource: "crop", amount: 100)],
-        consumes: [(resource: "crop", amount: 10)],
+        consumes: [],
+        workers: [(population: "peasant", count: 1)],
         building_requirements: [(resource: "wood", amount: 50), (resource: "stone", amount: 20)],
         upgrades: [
             (
                 name: "Level 2",
                 acres_multiplier: 2.0,
                 output_multiplier: 2.0,
-                consumes_multiplier: 2.0,
+                workers_multiplier: 2.0,
                 upgrade_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 50)],
             ),
             (
                 name: "Level 3",
                 acres_multiplier: 4.0,
                 output_multiplier: 4.5,
-                consumes_multiplier: 4.0,
+                workers_multiplier: 4.0,
                 upgrade_requirements: [(resource: "wood", amount: 200), (resource: "stone", amount: 100)],
             ),
         ],
@@ -51,21 +56,22 @@
         ground: "open_land",
         acres: 500,
         produces: [(resource: "livestock", amount: 60)],
-        consumes: [(resource: "crop", amount: 10)],
+        consumes: [],
+        workers: [(population: "peasant", count: 1)],
         building_requirements: [(resource: "wood", amount: 60), (resource: "stone", amount: 10)],
         upgrades: [
             (
                 name: "Level 2",
                 acres_multiplier: 2.0,
                 output_multiplier: 2.0,
-                consumes_multiplier: 2.0,
+                workers_multiplier: 2.0,
                 upgrade_requirements: [(resource: "wood", amount: 120), (resource: "stone", amount: 20)],
             ),
             (
                 name: "Level 3",
                 acres_multiplier: 4.0,
                 output_multiplier: 4.5,
-                consumes_multiplier: 4.0,
+                workers_multiplier: 4.0,
                 upgrade_requirements: [(resource: "wood", amount: 240), (resource: "stone", amount: 40)],
             ),
         ],
@@ -77,21 +83,22 @@
         ground: "forest",
         acres: 400,
         produces: [(resource: "wood", amount: 80)],
-        consumes: [(resource: "crop", amount: 15)],
+        consumes: [],
+        workers: [(population: "peasant", count: 2)],
         building_requirements: [(resource: "wood", amount: 30), (resource: "stone", amount: 30)],
         upgrades: [
             (
                 name: "Level 2",
                 acres_multiplier: 2.0,
                 output_multiplier: 2.0,
-                consumes_multiplier: 2.0,
+                workers_multiplier: 2.0,
                 upgrade_requirements: [(resource: "wood", amount: 60), (resource: "stone", amount: 60)],
             ),
             (
                 name: "Level 3",
                 acres_multiplier: 4.0,
                 output_multiplier: 4.5,
-                consumes_multiplier: 4.0,
+                workers_multiplier: 4.0,
                 upgrade_requirements: [(resource: "wood", amount: 120), (resource: "stone", amount: 120)],
             ),
         ],
@@ -103,21 +110,22 @@
         ground: "stone_deposit",
         acres: 200,
         produces: [(resource: "stone", amount: 50)],
-        consumes: [(resource: "crop", amount: 15)],
+        consumes: [],
+        workers: [(population: "peasant", count: 2)],
         building_requirements: [(resource: "wood", amount: 60), (resource: "stone", amount: 20)],
         upgrades: [
             (
                 name: "Level 2",
                 acres_multiplier: 2.0,
                 output_multiplier: 2.0,
-                consumes_multiplier: 2.0,
+                workers_multiplier: 2.0,
                 upgrade_requirements: [(resource: "wood", amount: 120), (resource: "stone", amount: 40)],
             ),
             (
                 name: "Level 3",
                 acres_multiplier: 4.0,
                 output_multiplier: 4.5,
-                consumes_multiplier: 4.0,
+                workers_multiplier: 4.0,
                 upgrade_requirements: [(resource: "wood", amount: 240), (resource: "stone", amount: 80)],
             ),
         ],
@@ -129,21 +137,22 @@
         ground: "iron_deposit",
         acres: 200,
         produces: [(resource: "iron_ore", amount: 30)],
-        consumes: [(resource: "crop", amount: 20)],
+        consumes: [],
+        workers: [(population: "peasant", count: 2)],
         building_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 80)],
         upgrades: [
             (
                 name: "Level 2",
                 acres_multiplier: 2.0,
                 output_multiplier: 2.0,
-                consumes_multiplier: 2.0,
+                workers_multiplier: 2.0,
                 upgrade_requirements: [(resource: "wood", amount: 200), (resource: "stone", amount: 160)],
             ),
             (
                 name: "Level 3",
                 acres_multiplier: 4.0,
                 output_multiplier: 4.5,
-                consumes_multiplier: 4.0,
+                workers_multiplier: 4.0,
                 upgrade_requirements: [(resource: "wood", amount: 400), (resource: "stone", amount: 320)],
             ),
         ],
@@ -153,19 +162,20 @@
         name: "Storehouse",
         is_need_ground: false,
         capacity: 1000,
-        consumes: [(resource: "crop", amount: 5)],
+        consumes: [],
+        workers: [(population: "peasant", count: 1)],
         building_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 100)],
         upgrades: [
             (
                 name: "Level 2",
                 capacity_multiplier: 2.0,
-                consumes_multiplier: 2.0,
+                workers_multiplier: 2.0,
                 upgrade_requirements: [(resource: "wood", amount: 200), (resource: "stone", amount: 200)],
             ),
             (
                 name: "Level 3",
                 capacity_multiplier: 4.0,
-                consumes_multiplier: 3.0,
+                workers_multiplier: 3.0,
                 upgrade_requirements: [(resource: "wood", amount: 400), (resource: "stone", amount: 400)],
             ),
         ],

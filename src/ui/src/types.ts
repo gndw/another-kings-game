@@ -31,6 +31,14 @@ export interface BuildingKindRefView {
   maxLevel: number;
 }
 
+/** Some workers of one population class (`populations.ron`). */
+export interface WorkersView {
+  /** The population class's id and name. */
+  id: string;
+  name: string;
+  count: number;
+}
+
 /** The level a building can be upgraded to next, and what that costs. */
 export interface UpgradeView {
   level: number;
@@ -56,7 +64,9 @@ export interface BuildingView {
   stockpile: StockpileView | null;
   /** What it produces each month at this level, while active. */
   produces: ResourceAmountView[];
-  /** What it consumes each month at this level to stay active. */
+  /** Who works it at this level. */
+  workers: WorkersView[];
+  /** What it needs each month at this level to stay active: its own consumption plus its workers' needs. */
   consumes: ResourceAmountView[];
   /** Null at the highest level. */
   nextUpgrade: UpgradeView | null;

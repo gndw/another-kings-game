@@ -9,6 +9,7 @@ use tauri::{AppHandle, Emitter};
 const CALENDAR_RON: &str = include_str!("../../../assets/map/calendar.ron");
 const GROUNDS_RON: &str = include_str!("../../../assets/map/grounds.ron");
 const RESOURCES_RON: &str = include_str!("../../../assets/map/resources.ron");
+const POPULATIONS_RON: &str = include_str!("../../../assets/map/populations.ron");
 const BUILDINGS_RON: &str = include_str!("../../../assets/map/buildings.ron");
 const MAP_RON: &str = include_str!("../../../assets/map/map.ron");
 const SETTLEMENTS_RON: &str = include_str!("../../../assets/map/settlements.ron");
@@ -101,6 +102,7 @@ pub fn run() {
         calendar: CALENDAR_RON,
         grounds: GROUNDS_RON,
         resources: RESOURCES_RON,
+        populations: POPULATIONS_RON,
         buildings: BUILDINGS_RON,
         map: MAP_RON,
         settlements: SETTLEMENTS_RON,
