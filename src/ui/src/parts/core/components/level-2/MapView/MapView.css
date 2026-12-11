@@ -24,7 +24,7 @@
 .map-view-coast-outer { stroke: var(--map-coast-outer); stroke-width: 28; opacity: 0.35; }
 .map-view-coast-inner { stroke: var(--map-coast-inner); stroke-width: 10; opacity: 0.55; }
 
-/* Every land has the same fill; terrain will be shown another way. The stroke is the fill
+/* Every land has the same fill. The stroke is the fill
    colour, so neighbouring lands meet without a seam. */
 .map-view-land {
   fill: var(--map-land);

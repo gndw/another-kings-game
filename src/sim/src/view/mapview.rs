@@ -4,7 +4,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::{KingdomRefView, TerrainView};
+use super::KingdomRefView;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,7 +28,6 @@ pub struct MapView {
 pub struct LandView {
     pub id: String,
     pub name: String,
-    pub terrain: TerrainView,
     pub territory: Vec<Polygon>,
     pub settlement_id: Option<String>,
     /// The kingdom holding this land; `None` when unclaimed.
@@ -66,7 +65,6 @@ impl MapView {
         let mut lands = world.query::<(
             &LandId,
             &LandName,
-            &LandTerrain,
             &LandTerritory,
             Option<&LandSettlement>,
             Option<&LandKingdom>,
@@ -79,14 +77,13 @@ impl MapView {
         let mut view = MapView {
             lands: lands
                 .iter(world)
-                .filter_map(|(id, name, terrain, territory, settlement, kingdom)| Some(LandView {
+                .map(|(id, name, territory, settlement, kingdom)| LandView {
                     id: id.0.clone(),
                     name: name.0.clone(),
-                    terrain: TerrainView::of(world, terrain.0)?,
                     territory: territory.0.clone(),
                     settlement_id: settlement.map(|s| settlement_id(s.get())),
                     kingdom: kingdom.and_then(|k| KingdomRefView::of(world, k.0)),
-                }))
+                })
                 .collect(),
             settlements: settlements
                 .iter(world)

@@ -10,16 +10,9 @@ export interface Polygon {
   holes?: Point[][];
 }
 
-/** A terrain type from `assets/map/terrains.ron`. */
-export interface TerrainView {
-  id: string;
-  name: string;
-}
-
 export interface LandView {
   id: string;
   name: string;
-  terrain: TerrainView;
   territory: Polygon[];
   settlementId: string | null;
   /** The kingdom holding this land; null when unclaimed. */
@@ -116,7 +109,6 @@ export interface KingdomRefView {
 export interface LandRowView {
   id: string;
   name: string;
-  terrain: TerrainView;
   settlementId: string | null;
   settlementName: string | null;
   /** The kingdom holding this land; null when unclaimed. */
@@ -129,7 +121,6 @@ export interface SettlementRowView {
   name: string;
   landId: string;
   landName: string;
-  landTerrain: TerrainView;
   /** The kingdom holding this settlement; null when unclaimed. */
   kingdom: KingdomRefView | null;
   isCapital: boolean;

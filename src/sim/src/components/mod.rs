@@ -1,5 +1,5 @@
 //! ECS components. Naming rule: every component is prefixed with the entity it belongs to
-//! (`Field*`, `Forest*`, `Hill*`, `Kingdom*`, `Land*`, `Marsh*`, `Mountain*`, `River*`, `Sea*`, `Road*`, `Settlement*`, `Terrain*`), and lives in that entity's file.
+//! (`Field*`, `Forest*`, `Hill*`, `Kingdom*`, `Land*`, `Marsh*`, `Mountain*`, `River*`, `Sea*`, `Road*`, `Settlement*`), and lives in that entity's file.
 
 mod field;
 mod forest;
@@ -12,7 +12,6 @@ mod river;
 mod sea;
 mod road;
 mod settlement;
-mod terrain;
 
 pub use field::*;
 pub use forest::*;
@@ -25,7 +24,6 @@ pub use river::*;
 pub use sea::*;
 pub use road::*;
 pub use settlement::*;
-pub use terrain::*;
 
 use serde::{Deserialize, Serialize};
 

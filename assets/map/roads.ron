@@ -10,8 +10,7 @@
 //
 // Roads follow trade: the grain road from Westhold through Brightvale to Kingsport, the ore
 // road down the Kingsflow from Greyspire, the timber road north to Ashwood and Graylake, and
-// the sea routes to the islands: Westhold to Emberfell, Kingsport to Fennmoor across the
-// strait, and Graylake to Frostholm.
+// the sea route from Westhold to Emberfell.
 [
     (
         from: "westhold",
@@ -49,18 +48,5 @@
         to: "emberfell",
         // The ferry from the western tip across to Emberfell.
         path: [(138, 570), (124, 580)],
-    ),
-    (
-        from: "kingsport",
-        to: "fennmoor",
-        // Out of Kingsport harbour, swinging west across the strait and back east to Fennmoor.
-        path: [(596, 476), (595, 490), (583, 506), (559, 523), (541, 540), (536, 559), (543, 576), (559, 586), (571, 597)],
-    ),
-    (
-        from: "graylake",
-        to: "frostholm",
-        // North from Graylake past the west shore of the lake, round the hills to the north
-        // coast, then east by sea to Frostholm.
-        path: [(758, 153), (760, 139), (764, 126), (772, 115), (781, 107), (797, 104), (813, 103), (825, 98)],
     ),
 ]

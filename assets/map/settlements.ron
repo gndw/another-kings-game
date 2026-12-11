@@ -30,7 +30,7 @@
         land: "thornmark",
         // Lake town, border fort and herding. On the west shore of Gray Lake, where the
         // Thornbeck leaves it, guarding the north-eastern neck below hills of sheep pasture
-        // and stone quarries; fish from the lake, and ships to Frostholm.
+        // and stone quarries; fish from the lake.
         position: (750, 165),
     ),
     (
@@ -64,21 +64,5 @@
         // Mining. Iron and silver among the peaks, on the upper Kingsflow, so ore goes
         // downriver to Kingsport.
         position: (527, 410),
-    ),
-    (
-        id: "fennmoor",
-        name: "Fennmoor",
-        land: "fennmoor",
-        // Peat, reeds, eels and salt. A marsh hamlet on the north shore, trading with
-        // Kingsport across the strait.
-        position: (575, 607),
-    ),
-    (
-        id: "frostholm",
-        name: "Frostholm",
-        land: "frostholm",
-        // Mining and furs. An outpost on the west shore of the cold island, shipping to
-        // Graylake; why the Kingdom of Thornmark holds Frostholm at all.
-        position: (836, 87),
     ),
 ]

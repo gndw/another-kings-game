@@ -4,7 +4,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::{KingdomRefView, TerrainView};
+use super::KingdomRefView;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,7 +13,6 @@ pub struct SettlementRowView {
     pub name: String,
     pub land_id: String,
     pub land_name: String,
-    pub land_terrain: TerrainView,
     /// The kingdom holding this settlement; `None` when unclaimed.
     pub kingdom: Option<KingdomRefView>,
     /// Whether it is the capital of a kingdom.
@@ -38,7 +37,6 @@ impl SettlementRowView {
                     name: name.0.clone(),
                     land_id: land.get::<LandId>()?.0.clone(),
                     land_name: land.get::<LandName>()?.0.clone(),
-                    land_terrain: TerrainView::of(world, land.get::<LandTerrain>()?.0)?,
                     kingdom: kingdom.and_then(|k| KingdomRefView::of(world, k.0)),
                     is_capital,
                 })

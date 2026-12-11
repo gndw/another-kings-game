@@ -15,14 +15,12 @@
     // A polygon's ring is closed implicitly (don't repeat the first point).
     // Neighbouring lands MUST repeat the exact same border points, or gaps will show.
     //
-    // terrain: the `id` of a terrain in terrains.ron
     // territory: one or more polygons; each may have `holes: [[...]]` for lakes.
     // name: a land with a settlement must have the same name as that settlement.
     lands: [
         (
             id: "westreach",
             name: "Westhold",
-            terrain: "marsh",
             territory: [
                 (outer: [
                     (130, 545), (149, 519), (165, 515), (181, 512), (196, 510), (210, 511), (225, 515), (239, 517),
@@ -35,7 +33,6 @@
         (
             id: "brightvale",
             name: "Brightvale",
-            terrain: "farmlands",
             territory: [
                 (outer: [
                     (300, 490), (311, 485), (321, 480), (332, 475), (341, 468), (349, 460), (359, 456), (369, 456),
@@ -48,7 +45,6 @@
         (
             id: "greyspire",
             name: "Greyspire",
-            terrain: "mountains",
             territory: [
                 (outer: [
                     (409, 410), (418, 408), (430, 409), (441, 409), (449, 405), (457, 400), (468, 398), (481, 398),
@@ -62,7 +58,6 @@
         (
             id: "kingsmouth",
             name: "Kingsport",
-            terrain: "plains",
             territory: [
                 (outer: [
                     (448, 472), (458, 464), (467, 462), (476, 457), (487, 454), (491, 444), (499, 441), (518, 444),
@@ -76,7 +71,6 @@
         (
             id: "ashwood",
             name: "Ashwood",
-            terrain: "forest",
             territory: [
                 (outer: [
                     (538, 303), (545, 295), (554, 289), (560, 280), (563, 269), (567, 258), (574, 250), (583, 244),
@@ -89,7 +83,6 @@
         (
             id: "thornmark",
             name: "Graylake",
-            terrain: "hills",
             territory: [
                 (outer: [
                     (659, 204), (669, 197), (676, 188), (682, 177), (688, 167), (696, 158), (704, 149), (714, 142),
@@ -108,7 +101,6 @@
         (
             id: "frostholm",
             name: "Frostholm",
-            terrain: "mountains",
             territory: [
                 (outer: [
                     (965, 37), (971, 43), (978, 51), (972, 62), (961, 71), (953, 81), (941, 88), (929, 95),
@@ -122,7 +114,6 @@
         (
             id: "emberfell",
             name: "Emberfell",
-            terrain: "forest",
             territory: [
                 (outer: [
                     (147, 644), (141, 656), (132, 666), (126, 680), (113, 684), (101, 684), (90, 679), (82, 671),
@@ -143,7 +134,6 @@
         (
             id: "fennmoor",
             name: "Fennmoor",
-            terrain: "marsh",
             territory: [
                 (outer: [
                     (622, 606), (625, 611), (627, 618), (617, 626), (606, 633), (591, 638), (579, 643), (567, 649),

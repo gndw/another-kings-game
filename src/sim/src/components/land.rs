@@ -1,6 +1,6 @@
 use bevy_ecs::prelude::*;
 
-use super::{KingdomLands, Polygon, SettlementLocatedIn, TerrainLands};
+use super::{KingdomLands, Polygon, SettlementLocatedIn};
 
 /// Stable, human-readable id from the map files (e.g. `"kingsheart"`).
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
@@ -12,11 +12,6 @@ pub struct LandName(pub String);
 /// The shape of a land: one or more polygons (islands, exclaves).
 #[derive(Component, Debug, Clone)]
 pub struct LandTerritory(pub Vec<Polygon>);
-
-/// The terrain entity this land is made of. Bevy mirrors it to [`TerrainLands`] on the terrain.
-#[derive(Component, Debug)]
-#[relationship(relationship_target = TerrainLands)]
-pub struct LandTerrain(pub Entity);
 
 /// Back-reference to the (at most one) settlement in this land.
 /// Maintained automatically by bevy from [`SettlementLocatedIn`]; never insert it by hand.
