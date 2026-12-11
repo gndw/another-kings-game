@@ -2,16 +2,19 @@ import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/parts/core/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
-import type { LandView, SettlementRowView, SettlementView } from "@/types";
+import type { ActionLogEntryView, LandView, SettlementRowView, SettlementView } from "@/types";
 import SettlementCard from "../../level-1/SettlementCard/SettlementCard";
 import GroundList from "../../level-1/GroundList/GroundList";
 import BuildingList from "../../level-1/BuildingList/BuildingList";
+import ActionLogList from "../../level-1/ActionLogList/ActionLogList";
 
 interface LandPanelProps {
   land: LandView;
   settlement: SettlementView | null;
   /** Its buildings, with what its storage holds, kept current month by month; null while loading. */
   settlementState: SettlementRowView | null;
+  /** What happened on the land, newest first; null while loading. */
+  actionLog: ActionLogEntryView[] | null;
   onClose: () => void;
 }
 
@@ -22,7 +25,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   </section>
 );
 
-const LandPanel = ({ land, settlement, settlementState, onClose }: LandPanelProps) => {
+const LandPanel = ({ land, settlement, settlementState, actionLog, onClose }: LandPanelProps) => {
 
   return (
     <Card className="max-h-[calc(100vh-7rem)] w-[340px] gap-2 overflow-y-auto rounded-sm border bg-card py-3 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-0">
@@ -44,6 +47,13 @@ const LandPanel = ({ land, settlement, settlementState, onClose }: LandPanelProp
         <Section title="Grounds">
           <GroundList grounds={land.grounds} />
         </Section>
+        {actionLog && (
+          <Section title="Log">
+            <div className="max-h-64 overflow-y-auto pr-1">
+              <ActionLogList entries={actionLog} />
+            </div>
+          </Section>
+        )}
       </CardContent>
     </Card>
   );

@@ -2,6 +2,7 @@ use bevy_ecs::prelude::*;
 
 use crate::components::*;
 use crate::events::BuildingProduced;
+use crate::messages::{Action, ActionMessage};
 
 /// What a town administration can do with goods a building has produced. For now it can only
 /// store them; selling, shipping and the like come later, as more variants.
@@ -20,7 +21,7 @@ pub fn deciding_logistics(_building: Entity, _resource: Entity, _amount: u32) ->
 /// is active this month, collects what the building holds of each resource it produced (this
 /// month's output and anything left from before) and does what [`deciding_logistics`] says with
 /// it. What it can't place stays in the building's internal storage for next time. An inactive
-/// administration collects nothing.
+/// administration collects nothing. Writes `Delivered` for each storehouse that got something.
 pub fn administering_production(
     produced: On<BuildingProduced>,
     owners: Query<&BuildingSettlement>,
@@ -29,6 +30,7 @@ pub fn administering_production(
     kinds: Query<(&BuildingKindUpgrades, Option<&BuildingKindCapacity>, Has<BuildingKindAdministration>)>,
     mut stockpiles: Query<&mut BuildingStockpile>,
     mut internals: Query<&mut BuildingInternalStorage>,
+    mut log: MessageWriter<ActionMessage>,
 ) {
     let building = produced.entity;
     let Ok(owner) = owners.get(building) else { return };
@@ -51,6 +53,8 @@ pub fn administering_production(
     }
 
     let Ok(mut storage) = internals.get_mut(building) else { return };
+    // What each store got, resource by resource.
+    let mut stocked: Vec<Vec<(Entity, u32)>> = vec![Vec::new(); stores.len()];
     for good in &produced.goods {
         let held = storage.get(good.resource);
         if held == 0 {
@@ -59,13 +63,18 @@ pub fn administering_production(
         match deciding_logistics(building, good.resource, held) {
             LogisticsAction::Store => {
                 let mut left = held;
-                for &(store, capacity) in &stores {
+                for (i, &(store, capacity)) in stores.iter().enumerate() {
                     if let Ok(mut stockpile) = stockpiles.get_mut(store) {
-                        left -= stockpile.put(good.resource, left, capacity);
+                        let put = stockpile.put(good.resource, left, capacity);
+                        left -= put;
+                        stocked[i].push((good.resource, put));
                     }
                 }
                 storage.take(good.resource, held - left);
             }
         }
+    }
+    for (&(store, _), goods) in stores.iter().zip(stocked) {
+        log.write_batch(ActionMessage::of(building, goods, |goods| Action::Delivered { to: store, goods }));
     }
 }

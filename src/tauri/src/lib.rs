@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use sim::{ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation};
+use sim::{ActionLogEntryView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation};
 use tauri::{AppHandle, Emitter};
 
 /// The map is embedded at compile time; edit `assets/map/*.ron` and rebuild.
@@ -91,6 +91,14 @@ fn get_settlements(state: tauri::State<'_, GameState>) -> Vec<SettlementRowView>
     state.0.lock().expect("simulation lock poisoned").settlement_rows()
 }
 
+/// How many entries of a land's action log the UI gets, newest first.
+const ACTION_LOG_LIMIT: usize = 300;
+
+#[tauri::command]
+fn get_action_log(state: tauri::State<'_, GameState>, land_id: String) -> Vec<ActionLogEntryView> {
+    state.0.lock().expect("simulation lock poisoned").action_log(&land_id, ACTION_LOG_LIMIT)
+}
+
 #[tauri::command]
 fn get_kingdoms(state: tauri::State<'_, GameState>) -> Vec<KingdomRowView> {
     state.0.lock().expect("simulation lock poisoned").kingdom_rows()
@@ -123,6 +131,7 @@ pub fn run() {
             get_lands,
             get_settlements,
             get_kingdoms,
+            get_action_log,
             get_clock,
             set_speed,
             toggle_pause

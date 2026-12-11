@@ -1,6 +1,7 @@
 pub mod components;
 pub mod data;
 pub mod events;
+pub mod messages;
 pub mod resources;
 pub mod systems;
 pub mod view;
@@ -8,8 +9,8 @@ pub mod view;
 use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources};
-pub use resources::{Calendar, GameClock, GameDate};
-pub use view::{ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView};
+pub use resources::{ActionLog, Calendar, GameClock, GameDate};
+pub use view::{ActionLogEntryView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView};
 
 /// Owns the ECS world. The UI bridge talks only to this type.
 pub struct Simulation {
@@ -22,6 +23,8 @@ impl Simulation {
     pub fn new(map: &DataDef) -> Self {
         let mut world = World::new();
         map.spawn(&mut world);
+        world.init_resource::<ActionLog>();
+        world.init_resource::<Messages<messages::ActionMessage>>();
         // Run by `advancing_date` on the first day of each month.
         let mut on_month = Schedule::new(systems::OnMonth);
         on_month.add_systems(
@@ -31,7 +34,8 @@ impl Simulation {
         // The town administration reacts to each building's production as it happens.
         world.add_observer(systems::administering_production);
         let mut tick = Schedule::default();
-        tick.add_systems(systems::advancing_date);
+        // Every action of the tick (from `OnMonth` too) is recorded at its end.
+        tick.add_systems((systems::advancing_date, systems::recording_actions).chain());
         Self { world, tick }
     }
 
@@ -77,6 +81,11 @@ impl Simulation {
 
     pub fn kingdom_rows(&mut self) -> Vec<KingdomRowView> {
         KingdomRowView::all(&mut self.world)
+    }
+
+    /// What happened on a land, newest first, at most `limit` entries.
+    pub fn action_log(&mut self, land_id: &str, limit: usize) -> Vec<ActionLogEntryView> {
+        ActionLogEntryView::of_land(&mut self.world, land_id, limit)
     }
 
     pub fn settlement_rows(&mut self) -> Vec<SettlementRowView> {

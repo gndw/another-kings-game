@@ -237,3 +237,24 @@ export interface ClockView {
   /** The speeds the player can pick, slowest first. Hotkeys 1, 2, 3… pick them in order. */
   speeds: number[];
 }
+
+/** What kind of thing happened, in the action log. */
+export type ActionKind = "consumed" | "produced" | "delivered";
+
+/** One thing that happened on a land (`get_action_log`), newest first. */
+export interface ActionLogEntryView {
+  year: number;
+  month: number;
+  monthName: string;
+  day: number;
+  landId: string;
+  /** The kingdom holding the settlement then; null if unclaimed. */
+  kingdom: KingdomRefView | null;
+  settlementId: string;
+  /** The name of the building it happened to (for `delivered`, the one the goods left). */
+  building: string;
+  kind: ActionKind;
+  goods: ResourceAmountView[];
+  /** For `delivered`: the name of the building the goods went to. */
+  to: string | null;
+}

@@ -1,6 +1,7 @@
 use bevy_ecs::prelude::*;
 
 use crate::components::*;
+use crate::messages::{Action, ActionMessage};
 
 /// The town administration's monthly delivery, first in [`OnMonth`](super::OnMonth): it carries
 /// what each building needs this month from the storehouses into that building's internal
@@ -10,7 +11,8 @@ use crate::components::*;
 /// month), it goes through the settlement's buildings in list order and tops each one up to what
 /// it needs: its own `consumes` plus its workers' needs, less what it already holds. A building
 /// gets all of that, taken from the first storehouses first, or, if the storehouses hold too
-/// little, nothing. A settlement whose administration can't be fed feeds no one.
+/// little, nothing. A settlement whose administration can't be fed feeds no one. Writes
+/// `Delivered` for every storehouse drawn on.
 pub fn feeding_buildings(
     settlements: Query<&SettlementBuildings>,
     buildings: Query<(&BuildingOfKind, &BuildingLevel)>,
@@ -25,6 +27,7 @@ pub fn feeding_buildings(
     populations: Query<&PopulationNeeds>,
     mut stockpiles: Query<&mut BuildingStockpile>,
     mut internals: Query<&mut BuildingInternalStorage>,
+    mut log: MessageWriter<ActionMessage>,
 ) {
     let needs_of = |p: Entity| populations.get(p).ok().map(|n| n.0.as_slice());
     for settlement_buildings in &settlements {
@@ -50,9 +53,9 @@ pub fn feeding_buildings(
         let Some(administration) = administration else { continue };
 
         // The administration feeds itself first, and feeds the rest only if it will work.
-        if deliver(&administration, &stores, &mut stockpiles, &mut internals) {
+        if deliver(&administration, &stores, &mut stockpiles, &mut internals, &mut log) {
             for item in &needing {
-                deliver(item, &stores, &mut stockpiles, &mut internals);
+                deliver(item, &stores, &mut stockpiles, &mut internals, &mut log);
             }
         }
     }
@@ -68,6 +71,7 @@ fn deliver(
     stores: &[Entity],
     stockpiles: &mut Query<&mut BuildingStockpile>,
     internals: &mut Query<&mut BuildingInternalStorage>,
+    log: &mut MessageWriter<ActionMessage>,
 ) -> bool {
     if needs.is_empty() {
         return true;
@@ -81,14 +85,21 @@ fn deliver(
     if !lacks.iter().all(|&(r, n)| held(r) >= n) {
         return false;
     }
+    // What each store gave, resource by resource.
+    let mut given: Vec<Vec<(Entity, u32)>> = vec![Vec::new(); stores.len()];
     for (r, n) in lacks {
         let mut owed = n;
-        for &store in stores {
+        for (i, &store) in stores.iter().enumerate() {
             if let Ok(mut stockpile) = stockpiles.get_mut(store) {
-                owed -= stockpile.take(r, owed);
+                let took = stockpile.take(r, owed);
+                owed -= took;
+                given[i].push((r, took));
             }
         }
         storage.put(r, n - owed, kind_storage.capacity(r, *m));
+    }
+    for (&store, goods) in stores.iter().zip(given) {
+        log.write_batch(ActionMessage::of(store, goods, |goods| Action::Delivered { to: *building, goods }));
     }
     true
 }
