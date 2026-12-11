@@ -3,9 +3,13 @@
 // land: the `id` of a land in map.ron
 // position: where the settlement is drawn; must lie inside its land.
 // name: must equal the name of its land in map.ron.
-// buildings: what it has built on the grounds of its land, each a `kind` from buildings.ron
-//            and a `level` (from 1). At most one of each kind; together they may not take
-//            more acres of a ground than the land holds. Leave ground free to build on later.
+// buildings: what it has built, each a `kind` from buildings.ron and a `level` (from 1). At most
+//            one of each kind; those that need ground may not together take more acres of a
+//            ground than the land holds. They are fed in this order each month, so list farms
+//            first. Leave ground free to build on later.
+//            A storage building (one with `capacity`, like the storehouse) may have a `stockpile`:
+//            the goods it starts with, by resource `id`, which must fit in it at its level. They
+//            all go into the settlement's one shared stockpile.
 //
 // Every settlement is where it is for a reason the map shows: a harbour, a river crossing,
 // farmland, timber, ore. Keep it that way when moving or adding one.
@@ -17,7 +21,11 @@
         // Port and trade. A sheltered landing on the strait facing Fennmoor, on the mouth of
         // the Kingsflow, which brings Greyspire's ore and Ashwood's timber down to the sea.
         position: (588, 462),
-        buildings: [(kind: "farm", level: 2), (kind: "pasture", level: 1)],
+        buildings: [
+            (kind: "farm", level: 2),
+            (kind: "pasture", level: 1),
+            (kind: "storehouse", level: 2, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+        ],
     ),
     (
         id: "westhold",
@@ -27,7 +35,11 @@
         // the Brightwater meets the sea, guarding the crossing to Emberfell. The marsh
         // around it gives salt pans, eels and peat.
         position: (152, 552),
-        buildings: [(kind: "pasture", level: 1)],
+        buildings: [
+            (kind: "farm", level: 1),
+            (kind: "pasture", level: 1),
+            (kind: "storehouse", level: 1, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+        ],
     ),
     (
         id: "graylake",
@@ -37,7 +49,12 @@
         // Thornbeck leaves it, guarding the north-eastern neck below hills of sheep pasture
         // and stone quarries; fish from the lake.
         position: (750, 165),
-        buildings: [(kind: "pasture", level: 3), (kind: "quarry", level: 2)],
+        buildings: [
+            (kind: "farm", level: 1),
+            (kind: "pasture", level: 3),
+            (kind: "quarry", level: 2),
+            (kind: "storehouse", level: 1, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+        ],
     ),
     (
         id: "brightvale",
@@ -46,7 +63,11 @@
         // Food. A ford where the Brightwater splits, on flood-rich farmland that grows the
         // grain and cattle feeding Kingsport.
         position: (395, 532),
-        buildings: [(kind: "farm", level: 3), (kind: "pasture", level: 2)],
+        buildings: [
+            (kind: "farm", level: 3),
+            (kind: "pasture", level: 2),
+            (kind: "storehouse", level: 2, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+        ],
     ),
     (
         id: "ashwood",
@@ -55,7 +76,11 @@
         // Timber. Woodcutters and charcoal burners on the Fernrill, which floats logs down
         // the Ashbrook to the coast; ship timber for Kingsport, charcoal for Greyspire's ore.
         position: (633, 285),
-        buildings: [(kind: "logging_camp", level: 3), (kind: "farm", level: 1)],
+        buildings: [
+            (kind: "farm", level: 1),
+            (kind: "logging_camp", level: 3),
+            (kind: "storehouse", level: 1, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+        ],
     ),
     (
         id: "emberfell",
@@ -64,7 +89,11 @@
         // Fishing and sulphur. A harbour on the north-east shore of the volcanic main island,
         // facing Westhold across the water.
         position: (112, 590),
-        buildings: [(kind: "logging_camp", level: 1)],
+        buildings: [
+            (kind: "farm", level: 1),
+            (kind: "logging_camp", level: 1),
+            (kind: "storehouse", level: 1, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+        ],
     ),
     (
         id: "greyspire",
@@ -73,6 +102,11 @@
         // Mining. Iron and silver among the peaks, on the upper Kingsflow, so ore goes
         // downriver to Kingsport.
         position: (527, 410),
-        buildings: [(kind: "iron_mine", level: 3), (kind: "quarry", level: 2)],
+        buildings: [
+            (kind: "farm", level: 1),
+            (kind: "iron_mine", level: 3),
+            (kind: "quarry", level: 2),
+            (kind: "storehouse", level: 2, stockpile: { "crop": 300, "wood": 100, "stone": 100 }),
+        ],
     ),
 ]

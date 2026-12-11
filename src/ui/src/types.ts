@@ -16,26 +16,55 @@ export interface ResourceRefView {
   name: string;
 }
 
-/** A kind of building (`buildings.ron`): what it produces and its highest level. */
+/** An amount of a resource: produced, consumed, held or owed. */
+export interface ResourceAmountView {
+  id: string;
+  name: string;
+  amount: number;
+}
+
+/** A kind of building (`buildings.ron`): what it produces (empty for storage) and its highest level. */
 export interface BuildingKindRefView {
   id: string;
   name: string;
-  produces: ResourceRefView;
+  produces: ResourceRefView[];
   maxLevel: number;
+}
+
+/** The level a building can be upgraded to next, and what that costs. */
+export interface UpgradeView {
+  level: number;
+  name: string;
+  cost: ResourceAmountView[];
 }
 
 /** A building a settlement has built (`settlements.ron` → `buildings`). */
 export interface BuildingView {
   kind: BuildingKindRefView;
-  /** The id of the ground it stands on. */
-  groundId: string;
+  /** The id of the ground it stands on; null if it needs none. */
+  groundId: string | null;
   /** From 1 up to `kind.maxLevel`. */
   level: number;
   levelName: string;
-  /** Acres of its ground it takes at this level. */
-  acres: number;
-  /** What it produces each month at this level. */
-  output: number;
+  /** Inactive when it couldn't get what it consumes this month; it then produces nothing. */
+  status: "active" | "inactive";
+  /** Acres of its ground it takes at this level; null if it needs no ground. */
+  acres: number | null;
+  /** How much it stores at this level; null if it stores nothing. */
+  capacity: number | null;
+  /** What it produces each month at this level, while active. */
+  produces: ResourceAmountView[];
+  /** What it consumes each month at this level to stay active. */
+  consumes: ResourceAmountView[];
+  /** Null at the highest level. */
+  nextUpgrade: UpgradeView | null;
+}
+
+/** A settlement's goods; `capacity` is what its storage buildings hold together. */
+export interface StockpileView {
+  capacity: number;
+  used: number;
+  goods: ResourceAmountView[];
 }
 
 /** A ground a land holds (`grounds.ron`), in acres, with the kinds of building that stand on it. */
@@ -65,7 +94,6 @@ export interface SettlementView {
   position: Point;
   /** Capitals get the full marker on the map; other settlements a small dot. */
   isCapital: boolean;
-  buildings: BuildingView[];
 }
 
 /** A road between two settlements (`map.ron` → `roads`). `points` runs from one settlement, through any bends, to the other. */
@@ -166,6 +194,7 @@ export interface SettlementRowView {
   kingdom: KingdomRefView | null;
   isCapital: boolean;
   buildings: BuildingView[];
+  stockpile: StockpileView;
 }
 
 /** A row of the Kingdoms screen (`get_kingdoms`). */

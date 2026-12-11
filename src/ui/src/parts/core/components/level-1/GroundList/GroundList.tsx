@@ -23,7 +23,7 @@ const GroundList = ({ grounds }: GroundListProps) => {
           </div>
           {g.buildings.length > 0 && (
             <div className="text-xs text-muted-foreground">
-              {g.buildings.map((b) => `${b.name} (${b.produces.name})`).join(", ")}
+              {g.buildings.map((b) => `${b.name} (${b.produces.map((r) => r.name).join(", ")})`).join(", ")}
             </div>
           )}
         </li>

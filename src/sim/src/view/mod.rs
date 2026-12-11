@@ -7,7 +7,9 @@ pub mod kingdomlist;
 pub mod kingdomref;
 pub mod landlist;
 pub mod mapview;
+pub mod resourceview;
 pub mod settlementlist;
+pub mod stockpileview;
 
 pub use buildingview::*;
 pub use clockview::*;
@@ -16,4 +18,6 @@ pub use kingdomlist::*;
 pub use kingdomref::*;
 pub use landlist::*;
 pub use mapview::*;
+pub use resourceview::*;
 pub use settlementlist::*;
+pub use stockpileview::*;

@@ -21,8 +21,12 @@ impl Simulation {
     pub fn new(map: &DataDef) -> Self {
         let mut world = World::new();
         map.spawn(&mut world);
+        // Run by `advancing_date` on the first day of each month.
+        let mut on_month = Schedule::new(systems::OnMonth);
+        on_month.add_systems(systems::producing_resources);
+        world.add_schedule(on_month);
         let mut tick = Schedule::default();
-        tick.add_systems(systems::advance_date);
+        tick.add_systems(systems::advancing_date);
         Self { world, tick }
     }
 

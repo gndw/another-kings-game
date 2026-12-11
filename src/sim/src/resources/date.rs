@@ -2,7 +2,7 @@ use bevy_ecs::prelude::*;
 use serde::Deserialize;
 
 /// Today's date in the game, on the [`Calendar`](super::Calendar). Moved on each tick by
-/// `systems::advance_date`.
+/// `systems::advancing_date`.
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub struct GameDate {
     pub year: i32,

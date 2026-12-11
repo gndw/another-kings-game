@@ -7,6 +7,7 @@ import {
   TableRow,
 } from "@/parts/core/components/ui/table";
 import { Badge } from "@/parts/core/components/ui/badge";
+import { formatNumber } from "@/utils/format";
 import type { SettlementRowView } from "@/types";
 
 interface SettlementTableProps {
@@ -27,13 +28,14 @@ const SettlementTable = ({ settlements }: SettlementTableProps) => {
             <TableHead className={HEAD}>Land</TableHead>
             <TableHead className={HEAD}>Kingdom</TableHead>
             <TableHead className={HEAD}>Buildings</TableHead>
+            <TableHead className={`text-right ${HEAD}`}>Stockpile</TableHead>
             <TableHead className={HEAD}>Id</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {settlements.length === 0 && (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">No settlements.</TableCell>
+              <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">No settlements.</TableCell>
             </TableRow>
           )}
           {settlements.map((s, i) => (
@@ -48,7 +50,10 @@ const SettlementTable = ({ settlements }: SettlementTableProps) => {
               <TableCell>{s.landName}</TableCell>
               <TableCell className={s.kingdom ? "" : "text-muted-foreground"}>{s.kingdom?.name ?? "Unclaimed"}</TableCell>
               <TableCell className={s.buildings.length ? "text-xs" : "text-muted-foreground"}>
-                {s.buildings.length ? s.buildings.map((b) => `${b.kind.name} ${b.level}`).join(" · ") : "—"}
+                {s.buildings.length ? s.buildings.map((b) => `${b.kind.name} ${b.level}${b.status === "inactive" ? " (inactive)" : ""}`).join(" · ") : "—"}
+              </TableCell>
+              <TableCell className="text-right text-xs tabular-nums" title={s.stockpile.goods.map((g) => `${g.name} ${formatNumber(g.amount)}`).join(", ")}>
+                {formatNumber(s.stockpile.used)} / {formatNumber(s.stockpile.capacity)}
               </TableCell>
               <TableCell className="text-xs text-muted-foreground">{s.id}</TableCell>
             </TableRow>

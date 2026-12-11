@@ -4,7 +4,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::{BuildingView, KingdomRefView};
+use super::{BuildingView, KingdomRefView, StockpileView};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,6 +19,7 @@ pub struct SettlementRowView {
     pub is_capital: bool,
     /// What it has built, in the order `settlements.ron` lists them.
     pub buildings: Vec<BuildingView>,
+    pub stockpile: StockpileView,
 }
 
 impl SettlementRowView {
@@ -35,6 +36,7 @@ impl SettlementRowView {
             .iter(world)
             .filter_map(|(entity, id, name, located_in, kingdom, is_capital)| {
                 let land = world.entity(located_in.0);
+                let buildings = BuildingView::of_settlement(world, entity);
                 Some(SettlementRowView {
                     id: id.0.clone(),
                     name: name.0.clone(),
@@ -42,7 +44,8 @@ impl SettlementRowView {
                     land_name: land.get::<LandName>()?.0.clone(),
                     kingdom: kingdom.and_then(|k| KingdomRefView::of(world, k.0)),
                     is_capital,
-                    buildings: BuildingView::of_settlement(world, entity),
+                    stockpile: StockpileView::of(world, entity, &buildings),
+                    buildings,
                 })
             })
             .collect();

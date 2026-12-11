@@ -1,25 +1,74 @@
-//! A settlement's building as the UI sees it, embedded in the settlement views.
+//! Buildings as the UI sees them: a settlement's buildings (`BuildingView`, in the settlement
+//! views), and short references to kinds of building (`BuildingKindRefView`, in the ground views).
 
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::BuildingKindRefView;
+use super::{ResourceAmountView, ResourceRefView};
+
+/// A short reference to a kind of building, with what it produces and its highest level.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BuildingKindRefView {
+    pub id: String,
+    pub name: String,
+    /// Empty for storage.
+    pub produces: Vec<ResourceRefView>,
+    pub max_level: u32,
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildingView {
-    /// What it is: its kind's id and name, what it produces and its highest level.
     pub kind: BuildingKindRefView,
-    /// The id of the ground it stands on.
-    pub ground_id: String,
+    /// The id of the ground it stands on; `None` if it needs none.
+    pub ground_id: Option<String>,
     /// From 1 up to `kind.max_level`.
     pub level: u32,
     pub level_name: String,
-    /// Acres of its ground it takes at this level.
-    pub acres: u32,
-    /// What it produces each month at this level.
-    pub output: u32,
+    pub status: BuildingStatusView,
+    /// Acres of its ground it takes at this level; `None` if it needs no ground.
+    pub acres: Option<u32>,
+    /// How much it stores at this level; `None` if it stores nothing.
+    pub capacity: Option<u32>,
+    /// What it produces each month at this level, while active.
+    pub produces: Vec<ResourceAmountView>,
+    /// What it consumes each month at this level to stay active.
+    pub consumes: Vec<ResourceAmountView>,
+    /// The next level up and its cost; `None` at the highest level.
+    pub next_upgrade: Option<UpgradeView>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BuildingStatusView {
+    Active,
+    Inactive,
+}
+
+/// An upgrade a building can take next.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpgradeView {
+    pub level: u32,
+    pub name: String,
+    pub cost: Vec<ResourceAmountView>,
+}
+
+impl BuildingKindRefView {
+    pub fn of(world: &World, kind: Entity) -> Option<Self> {
+        let e = world.get_entity(kind).ok()?;
+        Some(BuildingKindRefView {
+            id: e.get::<BuildingKindId>()?.0.clone(),
+            name: e.get::<BuildingKindName>()?.0.clone(),
+            produces: e
+                .get::<BuildingKindProduces>()
+                .map(|p| p.0.iter().filter_map(|a| ResourceRefView::of(world, a.resource)).collect())
+                .unwrap_or_default(),
+            max_level: e.get::<BuildingKindUpgrades>()?.max_level(),
+        })
+    }
 }
 
 impl BuildingView {
@@ -28,15 +77,35 @@ impl BuildingView {
         let level = b.get::<BuildingLevel>()?.0;
         let kind_entity = b.get::<BuildingOfKind>()?.0;
         let kind = world.get_entity(kind_entity).ok()?;
-        let base = kind.get::<BuildingKindBase>()?;
-        let at = kind.get::<BuildingKindLevels>()?.get(level)?;
+        let upgrades = kind.get::<BuildingKindUpgrades>()?;
+        let m = upgrades.multipliers(level)?;
         Some(BuildingView {
             kind: BuildingKindRefView::of(world, kind_entity)?,
-            ground_id: world.get::<GroundId>(kind.get::<BuildingKindGround>()?.0)?.0.clone(),
+            ground_id: kind
+                .get::<BuildingKindGround>()
+                .and_then(|g| world.get::<GroundId>(g.0))
+                .map(|id| id.0.clone()),
             level,
-            level_name: at.name.clone(),
-            acres: base.acres_at(at),
-            output: base.output_at(at),
+            level_name: upgrades.level_name(level)?,
+            status: match b.get::<BuildingStatus>().copied().unwrap_or_default() {
+                BuildingStatus::Active => BuildingStatusView::Active,
+                BuildingStatus::Inactive => BuildingStatusView::Inactive,
+            },
+            acres: kind.get::<BuildingKindAcres>().map(|a| scale(a.0, m.acres)),
+            capacity: kind.get::<BuildingKindCapacity>().map(|c| scale(c.0, m.capacity)),
+            produces: kind
+                .get::<BuildingKindProduces>()
+                .map(|p| ResourceAmountView::scaled(world, &p.0, m.output))
+                .unwrap_or_default(),
+            consumes: kind
+                .get::<BuildingKindConsumes>()
+                .map(|c| ResourceAmountView::scaled(world, &c.0, m.consumes))
+                .unwrap_or_default(),
+            next_upgrade: upgrades.upgrade(level + 1).map(|u| UpgradeView {
+                level: level + 1,
+                name: u.name.clone(),
+                cost: u.cost.iter().filter_map(|a| ResourceAmountView::of(world, a.resource, a.amount)).collect(),
+            }),
         })
     }
 

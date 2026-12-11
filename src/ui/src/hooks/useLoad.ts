@@ -18,9 +18,10 @@ const cache = new Map<() => Promise<unknown>, unknown>();
 /**
  * Stale-while-revalidate: on mount, show the cached result of `load` straight away (if any),
  * and always refetch; when the refetch lands, the UI switches to the new data.
- * `load` must be a stable, module-level service function (e.g. `getLands`).
+ * `load` must be a stable, module-level service function (e.g. `getLands`). When `refreshKey` changes
+ * (e.g. the month, from `useMonth`), it fetches again, for data that changes as the game runs.
  */
-export const useLoad = <T,>(load: () => Promise<T>): LoadState<T> => {
+export const useLoad = <T,>(load: () => Promise<T>, refreshKey?: string): LoadState<T> => {
   const [state, setState] = useState<LoadState<T>>(() => ({
     data: (cache.get(load) as T | undefined) ?? null,
     error: null,
@@ -42,7 +43,7 @@ export const useLoad = <T,>(load: () => Promise<T>): LoadState<T> => {
     return () => {
       live = false;
     };
-  }, [load]);
+  }, [load, refreshKey]);
 
   return state;
 };

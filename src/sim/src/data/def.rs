@@ -13,6 +13,7 @@ use serde::Deserialize;
 use crate::components::*;
 use crate::resources::{Calendar, CalendarMonth, GameClock, GameDate};
 
+
 pub const MAP_FILE: &str = "map.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
 pub const KINGDOMS_FILE: &str = "kingdoms.ron";
@@ -109,20 +110,86 @@ pub struct ResourceDef {
     pub name: String,
 }
 
+/// An amount of a resource, by `id`: what a building produces, consumes or costs.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ResourceAmountDef {
+    pub resource: String,
+    pub amount: u32,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct BuildingDef {
     pub id: String,
     pub name: String,
+    /// Whether it stands on a ground of its land. If so it has `ground` and `acres`; if not,
+    /// neither.
+    pub is_need_ground: bool,
     /// The `id` of the ground it stands on.
-    pub ground: String,
-    /// The `id` of the resource it produces.
-    pub produces: String,
-    /// Acres of its ground it takes at base size.
-    pub acres: u32,
-    /// How much it produces each month at base size.
-    pub output: u32,
-    /// From level 1 up; each multiplies `acres` and `output`.
-    pub levels: Vec<BuildingKindLevel>,
+    #[serde(default)]
+    pub ground: Option<String>,
+    /// Acres of its ground it takes at level 1.
+    #[serde(default)]
+    pub acres: Option<u32>,
+    /// How much it stores at level 1, all resources together; only storage buildings have it.
+    #[serde(default)]
+    pub capacity: Option<u32>,
+    /// What it produces each month at level 1.
+    #[serde(default)]
+    pub produces: Vec<ResourceAmountDef>,
+    /// What it consumes each month at level 1.
+    #[serde(default)]
+    pub consumes: Vec<ResourceAmountDef>,
+    /// What it costs to build (level 1).
+    #[serde(default)]
+    pub building_requirements: Vec<ResourceAmountDef>,
+    /// Levels 2 and up, in order.
+    #[serde(default)]
+    pub upgrades: Vec<UpgradeDef>,
+}
+
+/// One upgrade of a building. Each multiplier scales a base value, and is given exactly when the
+/// building has that value: `acres` if it needs ground, `output` if it produces, `consumes` if
+/// it consumes, `capacity` if it stores.
+#[derive(Debug, Clone, Deserialize)]
+pub struct UpgradeDef {
+    pub name: String,
+    #[serde(default)]
+    pub acres_multiplier: Option<f32>,
+    #[serde(default)]
+    pub output_multiplier: Option<f32>,
+    #[serde(default)]
+    pub consumes_multiplier: Option<f32>,
+    #[serde(default)]
+    pub capacity_multiplier: Option<f32>,
+    /// What it costs to reach this level from the one below.
+    #[serde(default)]
+    pub upgrade_requirements: Vec<ResourceAmountDef>,
+}
+
+impl UpgradeDef {
+    pub fn multipliers(&self) -> LevelMultipliers {
+        LevelMultipliers {
+            acres: self.acres_multiplier.unwrap_or(1.0),
+            output: self.output_multiplier.unwrap_or(1.0),
+            consumes: self.consumes_multiplier.unwrap_or(1.0),
+            capacity: self.capacity_multiplier.unwrap_or(1.0),
+        }
+    }
+}
+
+impl BuildingDef {
+    /// The multipliers at `level` (from 1), or `None` past the highest level.
+    pub fn multipliers(&self, level: u32) -> Option<LevelMultipliers> {
+        match level {
+            0 => None,
+            1 => Some(LevelMultipliers::BASE),
+            _ => self.upgrades.get(level as usize - 2).map(UpgradeDef::multipliers),
+        }
+    }
+
+    pub fn max_level(&self) -> u32 {
+        1 + self.upgrades.len() as u32
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -142,7 +209,7 @@ pub struct SettlementDef {
     /// The `id` of the land it sits in.
     pub land: String,
     pub position: Point,
-    /// What it has built on the grounds of its land.
+    /// What it has built.
     #[serde(default)]
     pub buildings: Vec<SettlementBuildingDef>,
 }
@@ -151,8 +218,12 @@ pub struct SettlementDef {
 pub struct SettlementBuildingDef {
     /// The `id` of a building in `buildings.ron`.
     pub kind: String,
-    /// From 1 up to the number of levels its kind has.
+    /// From 1 up to its kind's highest level (1 plus its number of upgrades).
     pub level: u32,
+    /// The goods it starts with, by resource `id`; only storage buildings (with `capacity`) have
+    /// one, and it must fit in the building. They go into the settlement's stockpile.
+    #[serde(default)]
+    pub stockpile: BTreeMap<String, u32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -252,8 +323,13 @@ pub struct DataSources<'a> {
     pub kingdoms: &'a str,
 }
 
+/// Parse a RON file. Optional fields are written as plain values (`ground: "open_land"`), not
+/// `Some(...)`.
 fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
-    ron::from_str(text).map_err(|e| DataError::Parse(file.into(), e))
+    ron::Options::default()
+        .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
+        .from_str(text)
+        .map_err(|e| DataError::Parse(file.into(), e))
 }
 
 impl DataDef {
@@ -346,29 +422,59 @@ impl DataDef {
             }
         }
         let mut buildings_by_id = HashMap::new();
+        let check_amounts = |problems: &mut Vec<String>, what: &str, list: &[ResourceAmountDef]| {
+            for a in list {
+                if !resource_ids.contains(a.resource.as_str()) {
+                    problems.push(format!("{what} refers to unknown resource `{}`", a.resource));
+                }
+                if a.amount == 0 {
+                    problems.push(format!("{what} has 0 of `{}`; leave it out instead", a.resource));
+                }
+            }
+        };
         for b in &self.buildings {
             if buildings_by_id.insert(b.id.as_str(), b).is_some() {
                 problems.push(format!("duplicate building id `{}`", b.id));
             }
-            if !ground_ids.contains(b.ground.as_str()) {
-                problems.push(format!("building `{}` stands on unknown ground `{}`", b.id, b.ground));
-            }
-            if !resource_ids.contains(b.produces.as_str()) {
-                problems.push(format!("building `{}` produces unknown resource `{}`", b.id, b.produces));
-            }
-            if b.acres == 0 || b.output == 0 {
-                problems.push(format!("building `{}` has acres {} and output {}; both must be above 0", b.id, b.acres, b.output));
-            }
-            if b.levels.is_empty() {
-                problems.push(format!("building `{}` has no levels", b.id));
-            }
-            for (i, l) in b.levels.iter().enumerate() {
-                if !(l.acres_multiplier > 0.0 && l.output_multiplier > 0.0) {
-                    problems.push(format!(
-                        "building `{}` level {} (`{}`) has multipliers {} and {}; both must be above 0",
-                        b.id, i + 1, l.name, l.acres_multiplier, l.output_multiplier
-                    ));
+            match (b.is_need_ground, &b.ground, b.acres) {
+                (true, Some(ground), Some(acres)) => {
+                    if !ground_ids.contains(ground.as_str()) {
+                        problems.push(format!("building `{}` stands on unknown ground `{ground}`", b.id));
+                    }
+                    if acres == 0 {
+                        problems.push(format!("building `{}` takes 0 acres; it must be above 0", b.id));
+                    }
                 }
+                (true, _, _) => problems.push(format!("building `{}` needs ground, so it must have `ground` and `acres`", b.id)),
+                (false, None, None) => {}
+                (false, _, _) => problems.push(format!("building `{}` needs no ground, so it must have no `ground` or `acres`", b.id)),
+            }
+            if b.capacity == Some(0) {
+                problems.push(format!("building `{}` has capacity 0; leave it out instead", b.id));
+            }
+            if b.produces.is_empty() && b.capacity.is_none() {
+                problems.push(format!("building `{}` neither produces nor stores anything", b.id));
+            }
+            check_amounts(&mut problems, &format!("building `{}` `produces`", b.id), &b.produces);
+            check_amounts(&mut problems, &format!("building `{}` `consumes`", b.id), &b.consumes);
+            check_amounts(&mut problems, &format!("building `{}` `building_requirements`", b.id), &b.building_requirements);
+            for (i, u) in b.upgrades.iter().enumerate() {
+                let what = format!("building `{}` upgrade {} (`{}`, level {})", b.id, i + 1, u.name, i + 2);
+                // Each multiplier is given exactly when the building has the value it scales.
+                for (field, value, needed) in [
+                    ("acres_multiplier", u.acres_multiplier, b.is_need_ground),
+                    ("output_multiplier", u.output_multiplier, !b.produces.is_empty()),
+                    ("consumes_multiplier", u.consumes_multiplier, !b.consumes.is_empty()),
+                    ("capacity_multiplier", u.capacity_multiplier, b.capacity.is_some()),
+                ] {
+                    match (value, needed) {
+                        (Some(m), true) if !(m > 0.0) => problems.push(format!("{what} has {field} {m}; it must be above 0")),
+                        (None, true) => problems.push(format!("{what} needs `{field}`")),
+                        (Some(_), false) => problems.push(format!("{what} has `{field}`, but the building has nothing for it to scale")),
+                        _ => {}
+                    }
+                }
+                check_amounts(&mut problems, &format!("{what} `upgrade_requirements`"), &u.upgrade_requirements);
             }
         }
 
@@ -417,8 +523,8 @@ impl DataDef {
                     s.id, s.position, s.land
                 ));
             }
-            // Buildings stand on the grounds of the settlement's land, and together never take more
-            // acres of a ground than the land holds.
+            // Buildings that need ground stand on the grounds of the settlement's land, and together
+            // never take more acres of a ground than the land holds.
             let mut used: BTreeMap<&str, u32> = BTreeMap::new();
             let mut kinds = HashSet::new();
             for sb in &s.buildings {
@@ -429,22 +535,41 @@ impl DataDef {
                     problems.push(format!("settlement `{}` has unknown building `{}`", s.id, sb.kind));
                     continue;
                 };
-                let Some(level) = (sb.level as usize).checked_sub(1).and_then(|i| b.levels.get(i)) else {
+                let Some(m) = b.multipliers(sb.level) else {
                     problems.push(format!(
                         "settlement `{}` has `{}` at level {}; it goes from 1 to {}",
-                        s.id, sb.kind, sb.level, b.levels.len()
+                        s.id, sb.kind, sb.level, b.max_level()
                     ));
                     continue;
                 };
-                if !land.grounds.contains_key(&b.ground) {
+                if !sb.stockpile.is_empty() {
+                    let what = format!("settlement `{}` building `{}` stockpile", s.id, sb.kind);
+                    for (resource, &amount) in &sb.stockpile {
+                        if !resource_ids.contains(resource.as_str()) {
+                            problems.push(format!("{what} has unknown resource `{resource}`"));
+                        }
+                        if amount == 0 {
+                            problems.push(format!("{what} has 0 of `{resource}`; leave it out instead"));
+                        }
+                    }
+                    let stocked: u32 = sb.stockpile.values().sum();
+                    match b.capacity.map(|c| scale(c, m.capacity)) {
+                        None => problems.push(format!("{what}: only storage buildings (with `capacity`) hold a stockpile")),
+                        Some(holds) if stocked > holds => {
+                            problems.push(format!("{what} has {stocked} goods, but the building holds only {holds} at level {}", sb.level))
+                        }
+                        Some(_) => {}
+                    }
+                }
+                let (Some(ground), Some(acres)) = (&b.ground, b.acres) else { continue };
+                if !land.grounds.contains_key(ground) {
                     problems.push(format!(
-                        "settlement `{}` has `{}`, which stands on `{}`, but land `{}` has none",
-                        s.id, sb.kind, b.ground, s.land
+                        "settlement `{}` has `{}`, which stands on `{ground}`, but land `{}` has none",
+                        s.id, sb.kind, s.land
                     ));
                     continue;
                 }
-                *used.entry(b.ground.as_str()).or_default() +=
-                    BuildingKindBase { acres: b.acres, output: b.output }.acres_at(level);
+                *used.entry(ground.as_str()).or_default() += scale(acres, m.acres);
             }
             for (ground, acres) in used {
                 let held = land.grounds[ground];
@@ -626,19 +751,44 @@ impl DataDef {
         let resource_entity: HashMap<_, _> = self
             .resources
             .iter()
-            .map(|r| (r.id.as_str(), world.spawn((ResourceId(r.id.clone()), ResourceName(r.name.clone()))).id()))
+            .enumerate()
+            .map(|(i, r)| {
+                (r.id.as_str(), world.spawn((ResourceId(r.id.clone()), ResourceName(r.name.clone()), ResourceOrder(i))).id())
+            })
             .collect();
+        let amounts = |list: &[ResourceAmountDef]| -> Vec<ResourceAmount> {
+            list.iter().map(|a| ResourceAmount { resource: resource_entity[a.resource.as_str()], amount: a.amount }).collect()
+        };
         let mut building_kind_entity = HashMap::new();
         for b in &self.buildings {
-            let entity = world.spawn((
+            let mut kind = world.spawn((
                 BuildingKindId(b.id.clone()),
                 BuildingKindName(b.name.clone()),
-                BuildingKindGround(ground_entity[b.ground.as_str()]),
-                BuildingKindProduces(resource_entity[b.produces.as_str()]),
-                BuildingKindBase { acres: b.acres, output: b.output },
-                BuildingKindLevels(b.levels.clone()),
-            )).id();
-            building_kind_entity.insert(b.id.as_str(), entity);
+                BuildingKindCost(amounts(&b.building_requirements)),
+                BuildingKindUpgrades(
+                    b.upgrades
+                        .iter()
+                        .map(|u| BuildingKindUpgrade {
+                            name: u.name.clone(),
+                            multipliers: u.multipliers(),
+                            cost: amounts(&u.upgrade_requirements),
+                        })
+                        .collect(),
+                ),
+            ));
+            if let (Some(ground), Some(acres)) = (&b.ground, b.acres) {
+                kind.insert((BuildingKindGround(ground_entity[ground.as_str()]), BuildingKindAcres(acres)));
+            }
+            if !b.produces.is_empty() {
+                kind.insert(BuildingKindProduces(amounts(&b.produces)));
+            }
+            if !b.consumes.is_empty() {
+                kind.insert(BuildingKindConsumes(amounts(&b.consumes)));
+            }
+            if let Some(capacity) = b.capacity {
+                kind.insert(BuildingKindCapacity(capacity));
+            }
+            building_kind_entity.insert(b.id.as_str(), kind.id());
         }
         let mut land_entities = HashMap::new();
         for land in &self.lands {
@@ -659,12 +809,18 @@ impl DataDef {
         }
         let mut settlement_entities = HashMap::new();
         for s in &self.settlements {
+            // The settlement's stockpile starts as the goods of its storage buildings put together.
+            let mut stockpile = BTreeMap::new();
+            for (id, &amount) in s.buildings.iter().flat_map(|b| &b.stockpile) {
+                *stockpile.entry(resource_entity[id.as_str()]).or_insert(0) += amount;
+            }
             let entity = world
                 .spawn((
                     SettlementId(s.id.clone()),
                     SettlementName(s.name.clone()),
                     SettlementPosition(s.position),
                     SettlementLocatedIn(land_entities[s.land.as_str()]),
+                    SettlementStockpile(stockpile),
                 ))
                 .id();
             settlement_entities.insert(s.id.as_str(), entity);
@@ -673,6 +829,7 @@ impl DataDef {
                     BuildingSettlement(entity),
                     BuildingOfKind(building_kind_entity[b.kind.as_str()]),
                     BuildingLevel(b.level),
+                    BuildingStatus::Active,
                 ));
             }
         }

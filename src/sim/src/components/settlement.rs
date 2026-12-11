@@ -40,6 +40,18 @@ impl SettlementBuildings {
     }
 }
 
+/// The goods a settlement holds, amount by resource entity. It can hold at most the capacity of
+/// its storage buildings, all resources together. Starts from `settlements.ron` → `stockpile`.
+#[derive(Component, Debug, Clone, Default)]
+pub struct SettlementStockpile(pub std::collections::BTreeMap<Entity, u32>);
+
+impl SettlementStockpile {
+    /// Everything it holds, all resources together.
+    pub fn total(&self) -> u32 {
+        self.0.values().sum()
+    }
+}
+
 impl SettlementCapitalOf {
     pub fn get(&self) -> Entity {
         self.0

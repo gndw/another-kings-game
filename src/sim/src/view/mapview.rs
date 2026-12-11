@@ -4,7 +4,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::{BuildingView, KingdomRefView, LandGroundView};
+use super::{KingdomRefView, LandGroundView};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,13 +45,11 @@ pub struct SettlementView {
     pub position: Point,
     /// Capitals get the full marker on the map; other settlements a small dot.
     pub is_capital: bool,
-    pub buildings: Vec<BuildingView>,
 }
 
 impl MapView {
     pub fn from_world(world: &mut World) -> Self {
         let mut settlements = world.query::<(
-            Entity,
             &SettlementId,
             &SettlementName,
             &SettlementPosition,
@@ -93,13 +91,12 @@ impl MapView {
                 .collect(),
             settlements: settlements
                 .iter(world)
-                .map(|(entity, id, name, pos, located_in, is_capital)| SettlementView {
+                .map(|(id, name, pos, located_in, is_capital)| SettlementView {
                     id: id.0.clone(),
                     name: name.0.clone(),
                     land_id: land_id(located_in.0),
                     position: pos.0,
                     is_capital,
-                    buildings: BuildingView::of_settlement(world, entity),
                 })
                 .collect(),
             roads: Vec::new(),
