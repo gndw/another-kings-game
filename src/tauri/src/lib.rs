@@ -4,12 +4,10 @@ use sim::{DataDef, DataSources, KingdomRowView, LandRowView, MapView, Settlement
 
 /// The map is embedded at compile time; edit `assets/map/*.ron` and rebuild.
 const TERRAINS_RON: &str = include_str!("../../../assets/map/terrains.ron");
-const LANDS_RON: &str = include_str!("../../../assets/map/lands.ron");
+const MAP_RON: &str = include_str!("../../../assets/map/map.ron");
 const SETTLEMENTS_RON: &str = include_str!("../../../assets/map/settlements.ron");
 const KINGDOMS_RON: &str = include_str!("../../../assets/map/kingdoms.ron");
 const ROADS_RON: &str = include_str!("../../../assets/map/roads.ron");
-const RIVERS_RON: &str = include_str!("../../../assets/map/rivers.ron");
-const MOUNTAINS_RON: &str = include_str!("../../../assets/map/mountains.ron");
 
 struct GameState(Mutex<Simulation>);
 
@@ -37,12 +35,10 @@ fn get_kingdoms(state: tauri::State<'_, GameState>) -> Vec<KingdomRowView> {
 pub fn run() {
     let map = DataDef::from_ron(DataSources {
         terrains: TERRAINS_RON,
-        lands: LANDS_RON,
+        map: MAP_RON,
         settlements: SETTLEMENTS_RON,
         kingdoms: KINGDOMS_RON,
         roads: ROADS_RON,
-        rivers: RIVERS_RON,
-        mountains: MOUNTAINS_RON,
     })
     .unwrap_or_else(|e| panic!("{e}"));
     let simulation = Simulation::new(&map);

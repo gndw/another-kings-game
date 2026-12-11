@@ -53,6 +53,62 @@ export function mountainPaths([x, y]: Point, width: number, height: number) {
   };
 }
 
+/**
+ * SVG path data for a tree with a round crown: `trunk`, `crown` (the whole circle) and `shade`
+ * (its darker right half). The point is the foot of the trunk; `size` the full height.
+ */
+export function treePaths([x, y]: Point, size: number) {
+  const r = size * 0.38, cy = y - size + r;
+  return {
+    trunk: `M${x},${y}V${cy}`,
+    crown: `M${x - r},${cy}a${r},${r} 0 1 0 ${2 * r},0a${r},${r} 0 1 0 ${-2 * r},0`,
+    shade: `M${x},${cy - r}A${r},${r} 0 0 1 ${x},${cy + r}Z`,
+  };
+}
+
+/** A pine: a pointed crown on a short trunk; the same parts as `treePaths`. */
+export function pinePaths([x, y]: Point, size: number) {
+  const foot = y - size * 0.18, half = size * 0.3, top = y - size;
+  return {
+    trunk: `M${x},${y}V${foot}`,
+    crown: `M${x - half},${foot}L${x},${top}L${x + half},${foot}Z`,
+    shade: `M${x},${top}L${x + half},${foot}L${x},${foot}Z`,
+  };
+}
+
+/** A hill: a low rounded hump, with the same parts as `mountainPaths`. */
+export function hillPaths([x, y]: Point, width: number, height: number) {
+  const left = x - width / 2, right = x + width / 2, top = y - height;
+  // A quadratic curve through the top at its middle; its control point sits twice as high.
+  return {
+    outline: `M${left},${y}Q${x},${y - 2 * height} ${right},${y}`,
+    shade: `M${x},${top}Q${x + width / 4},${top} ${right},${y}L${x + width * 0.1},${y}Z`,
+    base: `M${left},${y}Q${x},${y - 2 * height} ${right},${y}Z`,
+  };
+}
+
+/** Every reed tuft as one path (three blades from a foot), and the water dashes beneath them. */
+export function reedPaths(reeds: [number, number, number][]) {
+  let blades = "", water = "";
+  for (const [x, y, s] of reeds) {
+    blades += `M${x - s * 0.35},${y - s * 0.75}L${x},${y}L${x},${y - s}M${x},${y}L${x + s * 0.35},${y - s * 0.75}`;
+    water += `M${x - s * 0.7},${y + 1.2}h${s * 0.6}M${x + s * 0.2},${y + 1.2}h${s * 0.5}`;
+  }
+  return { blades, water };
+}
+
+/** Every field plot as one path of tilted rectangles, and one of the furrows across them. */
+export function fieldPaths(plots: [number, number, number, number, number][]) {
+  let fields = "", furrows = "";
+  for (const [x, y, w, h, angle] of plots) {
+    const a = (angle * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    const at = (u: number, v: number) => `${(x + u * c - v * s).toFixed(1)},${(y + u * s + v * c).toFixed(1)}`;
+    fields += `M${at(-w / 2, -h / 2)}L${at(w / 2, -h / 2)}L${at(w / 2, h / 2)}L${at(-w / 2, h / 2)}Z`;
+    for (const v of [-h / 6, h / 6]) furrows += `M${at(-w / 2 + 1, v)}L${at(w / 2 - 1, v)}`;
+  }
+  return { fields, furrows };
+}
+
 const RIVER_STEPS = 10;
 
 /**

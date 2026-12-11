@@ -10,6 +10,11 @@
   cursor: grabbing;
 }
 
+/* Sea depth areas, softened by the #sea-depth blur. */
+.map-view-seas path { pointer-events: none; }
+.map-view-sea-shallow { fill: var(--map-sea-shallow); opacity: 0.8; }
+.map-view-sea-deep { fill: var(--map-sea-deep); opacity: 0.7; }
+
 .map-view-coast path {
   fill: none;
   stroke-linejoin: round;
@@ -121,6 +126,9 @@
 
 .map-view-road { stroke: var(--map-road); stroke-width: 1.8; stroke-dasharray: 7 5; }
 
+/* Where a route crosses water it is a sea lane: the same dashes, in blue. */
+.map-view-road-sea { stroke: var(--map-sea-route); stroke-width: 1.8; stroke-dasharray: 7 5; }
+
 /* Rivers: a filled outline from `riverPath`, so each one can widen towards the sea. */
 .map-view-river {
   fill: var(--map-river);
@@ -140,3 +148,27 @@
 .map-view-mountain { fill: var(--map-mountain); }
 .map-view-mountain-shade { fill: var(--map-mountain-shade); }
 .map-view-mountain-line { fill: none; stroke: var(--map-mountain-line); stroke-width: 0.9; }
+
+/* Trees: a round crown with a shaded right half, outlined, on a short trunk. */
+.map-view-trees path {
+  pointer-events: none;
+}
+
+.map-view-tree { fill: var(--map-tree); stroke: var(--map-tree-line); stroke-width: 0.6; }
+.map-view-tree-shade { fill: var(--map-tree-shade); }
+.map-view-tree-trunk { stroke: var(--map-tree-line); stroke-width: 0.9; stroke-linecap: round; }
+
+/* Hills share the mountains' shade and outline, on a paler fill. */
+.map-view-hill { fill: var(--map-mountain); opacity: 0.85; }
+
+/* Flat marks: field plots with furrows, marsh reeds over short water dashes. */
+.map-view-marks path {
+  pointer-events: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-view-field { fill: var(--map-field); stroke: var(--map-field-line); stroke-width: 0.6; }
+.map-view-field-furrow { fill: none; stroke: var(--map-field-line); stroke-width: 0.5; }
+.map-view-marsh-water { fill: none; stroke: var(--map-river); stroke-width: 0.8; }
+.map-view-reed { fill: none; stroke: var(--map-reed); stroke-width: 0.7; }

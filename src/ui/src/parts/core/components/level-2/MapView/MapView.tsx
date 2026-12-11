@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 import type { MapView as MapData } from "@/types";
-import { bounds, landBorders, mountainPaths, riverPath, roadPath, territoryPath, type Box } from "@/utils/geometry";
-import { dotClearance, fitLandLabel } from "@/utils/landLabel";
+import {
+  bounds, fieldPaths, hillPaths, landBorders, mountainPaths, pinePaths, reedPaths, riverPath, roadPath,
+  territoryPath, treePaths, type Box,
+} from "@/utils/geometry";
 import SettlementIcon from "../../level-1/SettlementIcon/SettlementIcon";
 import "./MapView.css";
 
@@ -22,24 +24,36 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
   const [hoveredLandId, setHoveredLandId] = useState<string | null>(null);
   const drag = useRef<{ start: DOMPoint; view: Box; ctm: DOMMatrix; moved: boolean } | null>(null);
 
-  const lands = useMemo(
-    () =>
-      map.lands.map((l) => {
-        // A capital's land shares its name, which the capital marker already shows. Other lands
-        // keep their name, placed so it stays clear of their settlement's dot.
-        const hasCapital = map.settlements.some((s) => s.landId === l.id && s.isCapital);
-        const dots = map.settlements.filter((s) => s.landId === l.id).map((s) => dotClearance(s.position));
-        const label = hasCapital ? null : fitLandLabel(l.name, l.territory, dots);
-        return { ...l, d: territoryPath(l.territory), label };
-      }),
-    [map],
-  );
+  // Land names are not drawn on the map.
+  const lands = useMemo(() => map.lands.map((l) => ({ ...l, d: territoryPath(l.territory) })), [map]);
 
   const borders = useMemo(() => landBorders(map.lands), [map]);
 
   const rivers = useMemo(() => map.rivers.map((r) => ({ id: r.id, d: riverPath(r.points) })), [map]);
 
   const mountains = useMemo(() => map.mountains.map((m) => mountainPaths(m.position, m.width, m.height)), [map]);
+
+  const hills = useMemo(() => map.hills.map((h) => hillPaths(h.position, h.width, h.height)), [map]);
+
+  // Every forest's trees together, back to front, so nearer trees overlap those behind.
+  const trees = useMemo(
+    () =>
+      map.forests
+        .flatMap((f) => f.trees.map((t) => ({ t, pine: f.kind === "pine" })))
+        .sort((a, b) => a.t[1] - b.t[1] || a.t[0] - b.t[0])
+        .map(({ t: [x, y, size], pine }) => (pine ? pinePaths : treePaths)([x, y], size)),
+    [map],
+  );
+
+  // Flat marks, each kind as a single path: they never need to overlap in order.
+  const reeds = useMemo(() => reedPaths(map.marshes.flatMap((m) => m.reeds)), [map]);
+  const fields = useMemo(() => fieldPaths(map.fields.flatMap((f) => f.plots)), [map]);
+
+  // Everything but the land, for drawing sea routes: a frame round the map with the land cut out.
+  const water = useMemo(() => {
+    const { x, y, w, h } = home;
+    return `M${x - w * 2},${y - h * 2}h${w * 5}v${h * 5}h${-w * 5}Z` + lands.map((l) => l.d).join("");
+  }, [home, lands]);
 
   const roads = useMemo(() => map.roads.map((r) => ({ id: r.id, d: roadPath(r.points) })), [map]);
 
@@ -87,6 +101,10 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
     onSelectLand(landId ?? null);
   };
 
+  // Settlement names and markers keep their on-screen size when zooming in (so they shrink
+  // against the map and leave the land visible), and scale with the map when zoomed out.
+  const markScale = Math.min(1, view.w / home.w);
+
   const hovered = hoveredLandId ? lands.find((l) => l.id === hoveredLandId) : null;
   const selected = selectedLandId ? lands.find((l) => l.id === selectedLandId) : null;
 
@@ -116,6 +134,10 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
         <clipPath id="land">
           {lands.map((l) => <path key={l.id} d={l.d} clipRule="evenodd" />)}
         </clipPath>
+        {/* the water: everything but the land (lakes, as holes in the land, count as water) */}
+        <clipPath id="water">
+          <path d={water} clipRule="evenodd" />
+        </clipPath>
       </defs>
 
       <rect x={home.x - home.w * 2} y={home.y - home.h * 2} width={home.w * 5} height={home.h * 5} fill="url(#sea)" />
@@ -140,6 +162,14 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
         ))}
       </g>
 
+      {/* flat marks on the land: field plots and marsh reeds, under rivers and roads */}
+      <g className="map-view-marks">
+        <path d={fields.fields} className="map-view-field" />
+        <path d={fields.furrows} className="map-view-field-furrow" />
+        <path d={reeds.water} className="map-view-marsh-water" />
+        <path d={reeds.blades} className="map-view-reed" />
+      </g>
+
       {/* rivers: filled outlines, thin at the source and wide at the mouth, under borders and roads;
           clipped to the land so each one ends at the coast */}
       <g className="map-view-rivers" clipPath="url(#land)">
@@ -151,7 +181,35 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
 
       {/* roads: faint dashed lines along their routed path, under outlines, names and settlements */}
       <g className="map-view-roads">
-        {roads.map((r) => <path key={r.id} d={r.d} className="map-view-road" />)}
+        <g clipPath="url(#land)">
+          {roads.map((r) => <path key={r.id} d={r.d} className="map-view-road" />)}
+        </g>
+        {/* the same roads where they cross water: sea routes, in blue */}
+        <g clipPath="url(#water)">
+          {roads.map((r) => <path key={r.id} d={r.d} className="map-view-road-sea" />)}
+        </g>
+      </g>
+
+      {/* hills: low humps, back to front, behind the trees */}
+      <g className="map-view-mountains">
+        {hills.map((h, i) => (
+          <g key={i}>
+            <path d={h.base} className="map-view-hill" />
+            <path d={h.shade} className="map-view-mountain-shade" />
+            <path d={h.outline} className="map-view-mountain-line" />
+          </g>
+        ))}
+      </g>
+
+      {/* forests: one small tree per entry (round or pine), back to front, under the mountains */}
+      <g className="map-view-trees">
+        {trees.map((t, i) => (
+          <g key={i}>
+            <path d={t.trunk} className="map-view-tree-trunk" />
+            <path d={t.crown} className="map-view-tree" />
+            <path d={t.shade} className="map-view-tree-shade" />
+          </g>
+        ))}
       </g>
 
       {/* mountains: shaded triangles, back to front, over roads and under names and settlements */}
@@ -168,22 +226,6 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
       {hovered && hovered !== selected && <path d={hovered.d} className="map-view-land-hover" />}
       {selected && <path d={selected.d} className="map-view-land-selected" />}
 
-      {/* land names: overlaid on the land, sized and tilted to stay inside it */}
-      <g className="map-view-land-labels">
-        {lands.map(({ id, name, label }) => label && (
-          <text
-            key={id}
-            className="map-view-land-label"
-            transform={`translate(${label.x} ${label.y}) rotate(${label.angle})`}
-            y={label.fontSize * 0.36}
-            fontSize={label.fontSize}
-            textLength={label.length}
-            lengthAdjust="spacing"
-          >
-            {name}
-          </text>
-        ))}
-      </g>
 
       {/* other settlements: a small dot; the name shows while the dot or its land is hovered */}
       <g>
@@ -192,7 +234,7 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
             key={s.id}
             data-land-id={s.landId}
             className={cn("map-view-settlement-minor", hoveredLandId === s.landId && "map-view-settlement-minor-shown")}
-            transform={`translate(${s.position[0]} ${s.position[1]})`}
+            transform={`translate(${s.position[0]} ${s.position[1]}) scale(${markScale})`}
           >
             <circle r={10} className="map-view-settlement-hit" />
             <circle r={4} className="map-view-settlement-dot" />
@@ -208,7 +250,7 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
             key={s.id}
             data-land-id={s.landId}
             className="map-view-settlement"
-            transform={`translate(${s.position[0]} ${s.position[1]})`}
+            transform={`translate(${s.position[0]} ${s.position[1]}) scale(${markScale})`}
           >
             <SettlementIcon />
             <text y={30} className="map-view-settlement-label">{s.name}</text>

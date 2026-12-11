@@ -1,5 +1,5 @@
-// Terrain types. Lands refer to one by `id` (lands.ron → `terrain: "hills"`).
-// Add a terrain here and use it in lands.ron; no code changes needed.
+// Terrain types. Lands refer to one by `id` (map.ron → `terrain: "hills"`).
+// Add a terrain here and use it in map.ron; no code changes needed.
 // Colours are not data: the UI draws every terrain the same (`--map-land` in index.css).
 [
     (id: "farmlands", name: "Farmlands"),

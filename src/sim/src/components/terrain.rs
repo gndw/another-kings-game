@@ -2,7 +2,7 @@ use bevy_ecs::prelude::*;
 
 use super::LandTerrain;
 
-/// Stable id from `terrains.ron` (e.g. `"hills"`); what `lands.ron` refers to.
+/// Stable id from `terrains.ron` (e.g. `"hills"`); what `map.ron` refers to.
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TerrainId(pub String);
 

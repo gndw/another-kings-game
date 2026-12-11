@@ -2,7 +2,7 @@ use bevy_ecs::prelude::*;
 
 use super::RiverPoint;
 
-/// Stable id from `rivers.ron` (e.g. `"brightwater"`).
+/// Stable id from `map.ron` (e.g. `"brightwater"`).
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RiverId(pub String);
 

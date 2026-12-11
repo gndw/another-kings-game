@@ -1,6 +1,6 @@
 // Kingdoms. A kingdom holds lands, and through them the settlements on those lands.
 //
-// lands: `id`s of lands in lands.ron; a land belongs to at most one kingdom
+// lands: `id`s of lands in map.ron; a land belongs to at most one kingdom
 //        (lands no kingdom lists are unclaimed).
 // capital: the `id` of a settlement in settlements.ron, on one of the kingdom's lands.
 [
@@ -19,7 +19,7 @@
     (
         id: "thornmark_kingdom",
         name: "Kingdom of Thornmark",
-        capital: "thornwall",
+        capital: "graylake",
         lands: ["thornmark", "frostholm"],
     ),
 ]

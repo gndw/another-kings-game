@@ -42,18 +42,53 @@ export interface RoadView {
   points: Point[];
 }
 
-/** A river (`rivers.ron`). `points` runs from its source to its mouth. */
+/** A river (`map.ron`). `points` runs from its source to its mouth. */
 export interface RiverView {
   id: string;
   name: string;
   points: RiverPoint[];
 }
 
-/** A mountain (`mountains.ron`): `position` is the middle of its foot; the peak is `height` above it. */
+/** A mountain (`map.ron`): `position` is the middle of its foot; the peak is `height` above it. */
 export interface MountainView {
   position: Point;
   width: number;
   height: number;
+}
+
+/** A forest (`map.ron`). Each tree is `[x, y, size]`: the foot of its trunk and its height. */
+export interface ForestView {
+  id: string;
+  name: string;
+  /** Round crowns or pointed pines. */
+  kind: "broadleaf" | "pine";
+  trees: [number, number, number][];
+}
+
+/** A hill (`map.ron`): `position` is the middle of its foot; its top is `height` above it. */
+export interface HillView {
+  position: Point;
+  width: number;
+  height: number;
+}
+
+/** A marsh: each reed tuft is `[x, y, size]` (its foot and height). */
+export interface MarshView {
+  id: string;
+  reeds: [number, number, number][];
+}
+
+/** Farmland: each plot is `[x, y, width, height, angle]` (centre, size, turn in degrees, clockwise). */
+export interface FieldView {
+  id: string;
+  plots: [number, number, number, number, number][];
+}
+
+/** An area of shallow or deep sea, shaded softly on the map. */
+export interface SeaView {
+  id: string;
+  depth: "shallow" | "deep";
+  area: Point[];
 }
 
 export interface MapView {
@@ -63,6 +98,12 @@ export interface MapView {
   rivers: RiverView[];
   /** Back to front: draw them in this order. */
   mountains: MountainView[];
+  forests: ForestView[];
+  /** Back to front: draw them in this order. */
+  hills: HillView[];
+  marshes: MarshView[];
+  fields: FieldView[];
+  seas: SeaView[];
 }
 
 /** A short reference to a kingdom, embedded wherever a holder is shown. */

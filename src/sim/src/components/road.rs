@@ -2,6 +2,8 @@ use bevy_ecs::prelude::*;
 
 use super::Point;
 
+/// A road is a trade route between two settlements, by land or by sea.
+///
 /// Stable id, `"<from>~<to>"` from the settlement ids in `roads.ron` (e.g. `"brightvale~kingsport"`).
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RoadId(pub String);

@@ -1,8 +1,8 @@
 // Settlements of the Varrow Isles. A land holds at most one settlement.
 //
-// land: the `id` of a land in lands.ron
+// land: the `id` of a land in map.ron
 // position: where the settlement is drawn; must lie inside its land.
-// name: must equal the name of its land in lands.ron.
+// name: must equal the name of its land in map.ron.
 //
 // Every settlement is where it is for a reason the map shows: a harbour, a river crossing,
 // farmland, timber, ore. Keep it that way when moving or adding one.
@@ -25,11 +25,12 @@
         position: (152, 552),
     ),
     (
-        id: "thornwall",
-        name: "Thornwall",
+        id: "graylake",
+        name: "Graylake",
         land: "thornmark",
-        // Border fort and herding. Guards the north-eastern neck at the Thornbeck crossing,
-        // below hills of sheep pasture and stone quarries; ships to Frostholm.
+        // Lake town, border fort and herding. On the west shore of Gray Lake, where the
+        // Thornbeck leaves it, guarding the north-eastern neck below hills of sheep pasture
+        // and stone quarries; fish from the lake, and ships to Frostholm.
         position: (750, 165),
     ),
     (
@@ -77,7 +78,7 @@
         name: "Frostholm",
         land: "frostholm",
         // Mining and furs. An outpost on the west shore of the cold island, shipping to
-        // Thornwall; why the Kingdom of Thornmark holds Frostholm at all.
+        // Graylake; why the Kingdom of Thornmark holds Frostholm at all.
         position: (836, 87),
     ),
 ]

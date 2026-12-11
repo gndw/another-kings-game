@@ -1,4 +1,4 @@
-//! Shapes of the records in `assets/map/*.ron`, and how they are loaded, checked and spawned.
+//! Shapes of the records in `assets/map/*.ron` (`map.ron` holds the lands and their scenery), and how they are loaded, checked and spawned.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -9,13 +9,11 @@ use serde::Deserialize;
 
 use crate::components::*;
 
-pub const LANDS_FILE: &str = "lands.ron";
+pub const MAP_FILE: &str = "map.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
 pub const TERRAINS_FILE: &str = "terrains.ron";
 pub const KINGDOMS_FILE: &str = "kingdoms.ron";
 pub const ROADS_FILE: &str = "roads.ron";
-pub const RIVERS_FILE: &str = "rivers.ron";
-pub const MOUNTAINS_FILE: &str = "mountains.ron";
 
 #[derive(Debug)]
 pub enum DataError {
@@ -52,6 +50,31 @@ pub struct DataDef {
     pub roads: Vec<RoadDef>,
     pub rivers: Vec<RiverDef>,
     pub mountains: Vec<MountainDef>,
+    pub forests: Vec<ForestDef>,
+    pub hills: Vec<HillDef>,
+    pub marshes: Vec<MarshDef>,
+    pub fields: Vec<FieldDef>,
+    pub seas: Vec<SeaDef>,
+}
+
+/// `map.ron`: the lands and the scenery drawn on them.
+#[derive(Debug, Clone, Deserialize)]
+pub struct MapDef {
+    pub lands: Vec<LandDef>,
+    #[serde(default)]
+    pub rivers: Vec<RiverDef>,
+    #[serde(default)]
+    pub mountains: Vec<MountainDef>,
+    #[serde(default)]
+    pub hills: Vec<HillDef>,
+    #[serde(default)]
+    pub forests: Vec<ForestDef>,
+    #[serde(default)]
+    pub marshes: Vec<MarshDef>,
+    #[serde(default)]
+    pub fields: Vec<FieldDef>,
+    #[serde(default)]
+    pub seas: Vec<SeaDef>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -108,7 +131,8 @@ impl RoadDef {
 pub struct RiverDef {
     pub id: String,
     pub name: String,
-    /// Source to mouth, as `(x, y, width)` in map units. All but the last point (the mouth) are on land.
+    /// Source to mouth, as `(x, y, width)` in map units. All on land but the mouth and, for a river
+    /// flowing out of a lake, the source.
     pub path: Vec<RiverPoint>,
 }
 
@@ -121,16 +145,55 @@ pub struct MountainDef {
     pub height: f32,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct ForestDef {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub kind: ForestKind,
+    /// `(x, y, size)` per tree: the foot of its trunk (on land) and its height, in map units.
+    pub trees: Vec<ForestTree>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct HillDef {
+    /// The middle of its foot, in map units; on land. Its top rises above it.
+    pub position: Point,
+    pub width: f32,
+    /// Foot to top.
+    pub height: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct MarshDef {
+    pub id: String,
+    /// `(x, y, size)` per reed tuft: its foot (on land) and its height, in map units.
+    pub reeds: Vec<MarshReed>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct FieldDef {
+    pub id: String,
+    /// `(x, y, width, height, angle)` per plot: its centre (on land), size and turn in degrees.
+    pub plots: Vec<FieldPlot>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SeaDef {
+    pub id: String,
+    pub depth: SeaDepth,
+    /// Its outline, in map units; closed implicitly. May overlap the land.
+    pub area: Vec<Point>,
+}
+
 /// The text of every map file, for [`DataDef::from_ron`].
 #[derive(Debug, Clone, Copy)]
 pub struct DataSources<'a> {
     pub terrains: &'a str,
-    pub lands: &'a str,
+    pub map: &'a str,
     pub settlements: &'a str,
     pub kingdoms: &'a str,
     pub roads: &'a str,
-    pub rivers: &'a str,
-    pub mountains: &'a str,
 }
 
 fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
@@ -140,32 +203,36 @@ fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, Da
 impl DataDef {
     /// Parse map files from their text content.
     pub fn from_ron(src: DataSources<'_>) -> Result<Self, DataError> {
+        let land: MapDef = parse(MAP_FILE, src.map)?;
         let map = DataDef {
             terrains: parse(TERRAINS_FILE, src.terrains)?,
-            lands: parse(LANDS_FILE, src.lands)?,
+            lands: land.lands,
             settlements: parse(SETTLEMENTS_FILE, src.settlements)?,
             kingdoms: parse(KINGDOMS_FILE, src.kingdoms)?,
             roads: parse(ROADS_FILE, src.roads)?,
-            rivers: parse(RIVERS_FILE, src.rivers)?,
-            mountains: parse(MOUNTAINS_FILE, src.mountains)?,
+            rivers: land.rivers,
+            mountains: land.mountains,
+            forests: land.forests,
+            hills: land.hills,
+            marshes: land.marshes,
+            fields: land.fields,
+            seas: land.seas,
         };
         map.validate()?;
         Ok(map)
     }
 
-    /// Load every map file (`terrains.ron`, `lands.ron`, …) from a directory.
+    /// Load every map file (`terrains.ron`, `map.ron`, …) from a directory.
     pub fn load_dir(dir: impl AsRef<Path>) -> Result<Self, DataError> {
         let read = |name: &str| {
             std::fs::read_to_string(dir.as_ref().join(name)).map_err(|e| DataError::Io(name.into(), e))
         };
         Self::from_ron(DataSources {
             terrains: &read(TERRAINS_FILE)?,
-            lands: &read(LANDS_FILE)?,
+            map: &read(MAP_FILE)?,
             settlements: &read(SETTLEMENTS_FILE)?,
             kingdoms: &read(KINGDOMS_FILE)?,
             roads: &read(ROADS_FILE)?,
-            rivers: &read(RIVERS_FILE)?,
-            mountains: &read(MOUNTAINS_FILE)?,
         })
     }
 
@@ -275,11 +342,7 @@ impl DataDef {
             if !road_pairs.insert(pair) {
                 problems.push(format!("road between `{}` and `{}` is listed twice", r.from, r.to));
             }
-            for (i, &p) in r.path.iter().enumerate() {
-                if !self.lands.iter().any(|l| l.territory.iter().any(|poly| polygon_contains(poly, p))) {
-                    problems.push(format!("road `{}` path point {i} {p:?} is not on land", r.id()));
-                }
-            }
+            // Path points may be on land or at sea (routes to the islands), so no land check.
         }
 
         let on_land = |p: Point| self.lands.iter().any(|l| l.territory.iter().any(|poly| polygon_contains(poly, p)));
@@ -296,8 +359,9 @@ impl DataDef {
                 if !(width > 0.0) {
                     problems.push(format!("river `{}` point {i} has width {width}; it must be above 0", r.id));
                 }
-                // The mouth may reach into the sea, so the river meets the coast.
-                if i < mouth && !on_land([x, y]) {
+                // The mouth may reach into the sea or a lake, so the river meets the shore, and the
+                // source may sit in a lake the river flows out of.
+                if i > 0 && i < mouth && !on_land([x, y]) {
                     problems.push(format!("river `{}` point {i} ({x}, {y}) is not on land", r.id));
                 }
             }
@@ -312,10 +376,74 @@ impl DataDef {
             }
         }
 
+        let mut forest_ids = HashSet::new();
+        for f in &self.forests {
+            if !forest_ids.insert(f.id.as_str()) {
+                problems.push(format!("duplicate forest id `{}`", f.id));
+            }
+            if f.trees.is_empty() {
+                problems.push(format!("forest `{}` has no trees", f.id));
+            }
+            for (i, &[x, y, size]) in f.trees.iter().enumerate() {
+                if !(size > 0.0) {
+                    problems.push(format!("forest `{}` tree {i} has size {size}; it must be above 0", f.id));
+                }
+                if !on_land([x, y]) {
+                    problems.push(format!("forest `{}` tree {i} ({x}, {y}) is not on land", f.id));
+                }
+            }
+        }
+
+        for (i, h) in self.hills.iter().enumerate() {
+            if !(h.width > 0.0 && h.height > 0.0) {
+                problems.push(format!("hill {i} at {:?} has width {} and height {}; both must be above 0", h.position, h.width, h.height));
+            }
+            if !on_land(h.position) {
+                problems.push(format!("hill {i} at {:?} is not on land", h.position));
+            }
+        }
+
+        // Patches of small marks (reeds, plots): unique ids, each mark on land with a size.
+        let mut check_marks = |what: &str, ids: &mut HashSet<String>, id: &str, marks: Vec<(Point, f32)>| {
+            if !ids.insert(id.to_string()) {
+                problems.push(format!("duplicate {what} id `{id}`"));
+            }
+            if marks.is_empty() {
+                problems.push(format!("{what} `{id}` is empty"));
+            }
+            for (i, (p, size)) in marks.into_iter().enumerate() {
+                if !(size > 0.0) {
+                    problems.push(format!("{what} `{id}` mark {i} has size {size}; it must be above 0"));
+                }
+                if !on_land(p) {
+                    problems.push(format!("{what} `{id}` mark {i} {p:?} is not on land"));
+                }
+            }
+        };
+        let mut ids = HashSet::new();
+        for m in &self.marshes {
+            check_marks("marsh", &mut ids, &m.id, m.reeds.iter().map(|&[x, y, s]| ([x, y], s)).collect());
+        }
+        let mut ids = HashSet::new();
+        for f in &self.fields {
+            check_marks("field", &mut ids, &f.id, f.plots.iter().map(|&[x, y, w, h, _]| ([x, y], w.min(h))).collect());
+        }
+
+        let mut sea_ids = HashSet::new();
+        for s in &self.seas {
+            if !sea_ids.insert(s.id.as_str()) {
+                problems.push(format!("duplicate sea id `{}`", s.id));
+            }
+            if s.area.len() < 3 {
+                problems.push(format!("sea `{}` has fewer than 3 points", s.id));
+            }
+        }
+
         if problems.is_empty() { Ok(()) } else { Err(DataError::Invalid(problems)) }
     }
 
-    /// Spawn one entity per terrain, land, settlement, kingdom, road, river and mountain.
+    /// Spawn one entity per terrain, land, settlement, kingdom, road, river, mountain, hill, forest,
+    /// marsh and field patch, and sea area.
     pub fn spawn(&self, world: &mut World) {
         let mut terrain_entities = HashMap::new();
         for t in &self.terrains {
@@ -382,6 +510,21 @@ impl DataDef {
         }
         for m in &self.mountains {
             world.spawn((MountainPosition(m.position), MountainSize { width: m.width, height: m.height }));
+        }
+        for f in &self.forests {
+            world.spawn((ForestId(f.id.clone()), ForestName(f.name.clone()), f.kind, ForestTrees(f.trees.clone())));
+        }
+        for h in &self.hills {
+            world.spawn((HillPosition(h.position), HillSize { width: h.width, height: h.height }));
+        }
+        for m in &self.marshes {
+            world.spawn((MarshId(m.id.clone()), MarshReeds(m.reeds.clone())));
+        }
+        for f in &self.fields {
+            world.spawn((FieldId(f.id.clone()), FieldPlots(f.plots.clone())));
+        }
+        for s in &self.seas {
+            world.spawn((SeaId(s.id.clone()), s.depth, SeaArea(s.area.clone())));
         }
     }
 }

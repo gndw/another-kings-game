@@ -1,18 +1,28 @@
 //! ECS components. Naming rule: every component is prefixed with the entity it belongs to
-//! (`Kingdom*`, `Land*`, `Mountain*`, `River*`, `Road*`, `Settlement*`, `Terrain*`), and lives in that entity's file.
+//! (`Field*`, `Forest*`, `Hill*`, `Kingdom*`, `Land*`, `Marsh*`, `Mountain*`, `River*`, `Sea*`, `Road*`, `Settlement*`, `Terrain*`), and lives in that entity's file.
 
+mod field;
+mod forest;
+mod hill;
 mod kingdom;
 mod land;
+mod marsh;
 mod mountain;
 mod river;
+mod sea;
 mod road;
 mod settlement;
 mod terrain;
 
+pub use field::*;
+pub use forest::*;
+pub use hill::*;
 pub use kingdom::*;
 pub use land::*;
+pub use marsh::*;
 pub use mountain::*;
 pub use river::*;
+pub use sea::*;
 pub use road::*;
 pub use settlement::*;
 pub use terrain::*;
@@ -22,8 +32,18 @@ use serde::{Deserialize, Serialize};
 /// A 2D point in map units (x right, y down).
 pub type Point = [f32; 2];
 
-/// A point on a river: `[x, y, width]` in map units, written `(x, y, width)` in `rivers.ron`.
+/// A point on a river: `[x, y, width]` in map units, written `(x, y, width)` in `map.ron`.
 pub type RiverPoint = [f32; 3];
+
+/// A tree of a forest: `[x, y, size]` in map units, written `(x, y, size)` in `map.ron`.
+pub type ForestTree = [f32; 3];
+
+/// A reed tuft of a marsh: `[x, y, size]` in map units.
+pub type MarshReed = [f32; 3];
+
+/// A field plot: `[x, y, width, height, angle]`, its centre and size in map units and its turn
+/// in degrees (clockwise).
+pub type FieldPlot = [f32; 5];
 
 /// One closed ring of land with optional holes (lakes). Rings are implicitly closed.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
