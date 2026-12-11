@@ -4,7 +4,6 @@ import { getMap } from "@/services/sim-service";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
 import MapView from "../../../components/level-2/MapView/MapView";
 import LandPanel from "../../../components/level-2/LandPanel/LandPanel";
-import MapTitle from "../../../components/level-1/MapTitle/MapTitle";
 import ControlsHint from "../../../components/level-1/ControlsHint/ControlsHint";
 import LoadStatusContainer from "../../LoadStatusContainer";
 
@@ -23,7 +22,6 @@ const MapContainer = () => {
   return (
     <MapLayout
       map={<MapView map={map} selectedLandId={selectedLandId} onSelectLand={setSelectedLandId} />}
-      top={<MapTitle title="The Varrow Isles" />}
       right={land && <LandPanel land={land} settlement={settlement} onClose={() => setSelectedLandId(null)} />}
       bottom={<ControlsHint hints={["Scroll to zoom", "drag to pan", "double-click to reset"]} />}
     />
