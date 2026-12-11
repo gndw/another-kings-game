@@ -1,7 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { KingdomRowView, LandRowView, MapView, SettlementRowView } from "../types";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView } from "../types";
 
 export const getMap = () => invoke<MapView>("get_map");
 export const getLands = () => invoke<LandRowView[]>("get_lands");
 export const getSettlements = () => invoke<SettlementRowView[]>("get_settlements");
 export const getKingdoms = () => invoke<KingdomRowView[]>("get_kingdoms");
+
+export const getClock = () => invoke<ClockView>("get_clock");
+/** `speed` must be one of `ClockView.speeds`; the sim ignores anything else. */
+export const setSpeed = (speed: number) => invoke<ClockView>("set_speed", { speed });
+export const togglePause = () => invoke<ClockView>("toggle_pause");
+/** Called with the new clock after every batch of ticks. Resolves to the function that stops listening. */
+export const onClock = (handler: (clock: ClockView) => void): Promise<UnlistenFn> =>
+  listen<ClockView>("clock", (event) => handler(event.payload));

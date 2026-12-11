@@ -1,5 +1,6 @@
 //! Shapes of the records in `assets/map/*.ron` (`map.ron` holds the lands and their scenery;
-//! `grounds.ron`, `resources.ron` and `buildings.ron` the economy's definitions), and how they are
+//! `grounds.ron`, `resources.ron` and `buildings.ron` the economy's definitions; `calendar.ron`
+//! the calendar and clock), and how they are
 //! loaded, checked and spawned.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -10,6 +11,7 @@ use bevy_ecs::prelude::*;
 use serde::Deserialize;
 
 use crate::components::*;
+use crate::resources::{Calendar, CalendarMonth, GameClock, GameDate};
 
 pub const MAP_FILE: &str = "map.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
@@ -17,6 +19,7 @@ pub const KINGDOMS_FILE: &str = "kingdoms.ron";
 pub const GROUNDS_FILE: &str = "grounds.ron";
 pub const RESOURCES_FILE: &str = "resources.ron";
 pub const BUILDINGS_FILE: &str = "buildings.ron";
+pub const CALENDAR_FILE: &str = "calendar.ron";
 
 #[derive(Debug)]
 pub enum DataError {
@@ -46,6 +49,7 @@ impl std::error::Error for DataError {}
 /// Everything in `assets/map/`.
 #[derive(Debug, Clone)]
 pub struct DataDef {
+    pub calendar: CalendarDef,
     pub grounds: Vec<GroundDef>,
     pub resources: Vec<ResourceDef>,
     pub buildings: Vec<BuildingDef>,
@@ -82,6 +86,15 @@ pub struct MapDef {
     pub seas: Vec<SeaDef>,
     #[serde(default)]
     pub roads: Vec<RoadDef>,
+}
+
+/// `calendar.ron`: the months of the year, the start date and the speeds.
+#[derive(Debug, Clone, Deserialize)]
+pub struct CalendarDef {
+    pub start: GameDate,
+    /// Days per second, slowest first.
+    pub speeds: Vec<u32>,
+    pub months: Vec<CalendarMonth>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -230,6 +243,7 @@ pub struct SeaDef {
 /// The text of every map file, for [`DataDef::from_ron`].
 #[derive(Debug, Clone, Copy)]
 pub struct DataSources<'a> {
+    pub calendar: &'a str,
     pub grounds: &'a str,
     pub resources: &'a str,
     pub buildings: &'a str,
@@ -247,6 +261,7 @@ impl DataDef {
     pub fn from_ron(src: DataSources<'_>) -> Result<Self, DataError> {
         let land: MapDef = parse(MAP_FILE, src.map)?;
         let map = DataDef {
+            calendar: parse(CALENDAR_FILE, src.calendar)?,
             grounds: parse(GROUNDS_FILE, src.grounds)?,
             resources: parse(RESOURCES_FILE, src.resources)?,
             buildings: parse(BUILDINGS_FILE, src.buildings)?,
@@ -272,6 +287,7 @@ impl DataDef {
             std::fs::read_to_string(dir.as_ref().join(name)).map_err(|e| DataError::Io(name.into(), e))
         };
         Self::from_ron(DataSources {
+            calendar: &read(CALENDAR_FILE)?,
             grounds: &read(GROUNDS_FILE)?,
             resources: &read(RESOURCES_FILE)?,
             buildings: &read(BUILDINGS_FILE)?,
@@ -284,6 +300,38 @@ impl DataDef {
     /// Catch hand-editing mistakes early, reporting every problem at once.
     pub fn validate(&self) -> Result<(), DataError> {
         let mut problems = Vec::new();
+
+        let cal = &self.calendar;
+        if cal.months.is_empty() {
+            problems.push("calendar has no months".to_string());
+        }
+        for (i, m) in cal.months.iter().enumerate() {
+            if m.days == 0 {
+                problems.push(format!("calendar month {} (`{}`) has 0 days", i + 1, m.name));
+            }
+        }
+        let start = cal.start;
+        match (start.month as usize).checked_sub(1).and_then(|i| cal.months.get(i)) {
+            None => problems.push(format!(
+                "calendar start month {} is not a month; they go from 1 to {}",
+                start.month,
+                cal.months.len()
+            )),
+            Some(m) if start.day == 0 || start.day > m.days => problems.push(format!(
+                "calendar start day {} is not a day of `{}`; it goes from 1 to {}",
+                start.day, m.name, m.days
+            )),
+            Some(_) => {}
+        }
+        if cal.speeds.is_empty() {
+            problems.push("calendar has no speeds".to_string());
+        }
+        if cal.speeds.contains(&0) {
+            problems.push("calendar speed 0 would never move time; use pause".to_string());
+        }
+        if !cal.speeds.windows(2).all(|w| w[0] < w[1]) {
+            problems.push(format!("calendar speeds {:?} must go from slowest to fastest, each once", cal.speeds));
+        }
 
         let mut ground_ids = HashSet::new();
         for g in &self.grounds {
@@ -562,9 +610,13 @@ impl DataDef {
         if problems.is_empty() { Ok(()) } else { Err(DataError::Invalid(problems)) }
     }
 
-    /// Spawn one entity per ground, resource, building kind, land, settlement, building, kingdom, road, river, mountain, hill, forest,
+    /// Insert the calendar, the start date and the clock (slowest speed, paused) as resources, and
+    /// spawn one entity per ground, resource, building kind, land, settlement, building, kingdom, road, river, mountain, hill, forest,
     /// marsh and field patch, and sea area.
     pub fn spawn(&self, world: &mut World) {
+        world.insert_resource(Calendar { months: self.calendar.months.clone(), speeds: self.calendar.speeds.clone() });
+        world.insert_resource(self.calendar.start);
+        world.insert_resource(GameClock { speed: self.calendar.speeds[0], paused: true });
         let ground_entities: Vec<_> = self
             .grounds
             .iter()

@@ -1,22 +1,57 @@
 pub mod components;
 pub mod data;
+pub mod resources;
+pub mod systems;
 pub mod view;
 
 use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources};
-pub use view::{KingdomRowView, LandRowView, MapView, SettlementRowView};
+pub use resources::{Calendar, GameClock, GameDate};
+pub use view::{ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView};
 
 /// Owns the ECS world. The UI bridge talks only to this type.
 pub struct Simulation {
     world: World,
+    /// The systems run once per tick, that is once per game day.
+    tick: Schedule,
 }
 
 impl Simulation {
     pub fn new(map: &DataDef) -> Self {
         let mut world = World::new();
         map.spawn(&mut world);
-        Self { world }
+        let mut tick = Schedule::default();
+        tick.add_systems(systems::advance_date);
+        Self { world, tick }
+    }
+
+    /// Advance the game by one day. Called by the shell, as often as the clock's speed says.
+    pub fn tick(&mut self) {
+        self.tick.run(&mut self.world);
+    }
+
+    pub fn clock(&self) -> GameClock {
+        *self.world.resource::<GameClock>()
+    }
+
+    /// Set the speed in days per second. Only the calendar's speeds are accepted; returns
+    /// whether it changed anything. Does not pause or unpause.
+    pub fn set_speed(&mut self, speed: u32) -> bool {
+        if !self.world.resource::<Calendar>().speeds.contains(&speed) {
+            return false;
+        }
+        self.world.resource_mut::<GameClock>().speed = speed;
+        true
+    }
+
+    pub fn toggle_pause(&mut self) {
+        let mut clock = self.world.resource_mut::<GameClock>();
+        clock.paused = !clock.paused;
+    }
+
+    pub fn clock_view(&self) -> ClockView {
+        ClockView::from_world(&self.world)
     }
 
     pub fn world(&self) -> &World {

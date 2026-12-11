@@ -177,3 +177,17 @@ export interface KingdomRowView {
   landCount: number;
   settlementCount: number;
 }
+
+/** The date and the time controls (`get_clock`, and the `clock` event after each tick). */
+export interface ClockView {
+  year: number;
+  /** From 1, in the order of `calendar.ron`'s months. */
+  month: number;
+  monthName: string;
+  day: number;
+  /** Days per second; one of `speeds`. */
+  speed: number;
+  paused: boolean;
+  /** The speeds the player can pick, slowest first. Hotkeys 1, 2, 3… pick them in order. */
+  speeds: number[];
+}

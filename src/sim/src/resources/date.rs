@@ -1,0 +1,13 @@
+use bevy_ecs::prelude::*;
+use serde::Deserialize;
+
+/// Today's date in the game, on the [`Calendar`](super::Calendar). Moved on each tick by
+/// `systems::advance_date`.
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+pub struct GameDate {
+    pub year: i32,
+    /// From 1 to the number of months in the calendar.
+    pub month: u32,
+    /// From 1 to the length of the month.
+    pub day: u32,
+}

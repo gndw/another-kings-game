@@ -1,6 +1,7 @@
 //! Serializable snapshots of the world, sent to the UI.
 
 pub mod buildingview;
+pub mod clockview;
 pub mod groundview;
 pub mod kingdomlist;
 pub mod kingdomref;
@@ -9,6 +10,7 @@ pub mod mapview;
 pub mod settlementlist;
 
 pub use buildingview::*;
+pub use clockview::*;
 pub use groundview::*;
 pub use kingdomlist::*;
 pub use kingdomref::*;
