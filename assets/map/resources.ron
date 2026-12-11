@@ -1,0 +1,12 @@
+// Resources: what buildings produce (buildings.ron → `produces`).
+// Add a resource here and use it in buildings.ron; no code changes needed.
+//
+// id: what buildings.ron refers to.
+// name: shown in the UI.
+[
+    (id: "crop", name: "Crop"),
+    (id: "livestock", name: "Livestock"),
+    (id: "wood", name: "Wood"),
+    (id: "stone", name: "Stone"),
+    (id: "iron_ore", name: "Iron ore"),
+]

@@ -10,6 +10,44 @@ export interface Polygon {
   holes?: Point[][];
 }
 
+/** A short reference to a resource (`resources.ron`). */
+export interface ResourceRefView {
+  id: string;
+  name: string;
+}
+
+/** A kind of building (`buildings.ron`): what it produces and its highest level. */
+export interface BuildingKindRefView {
+  id: string;
+  name: string;
+  produces: ResourceRefView;
+  maxLevel: number;
+}
+
+/** A building a settlement has built (`settlements.ron` → `buildings`). */
+export interface BuildingView {
+  kind: BuildingKindRefView;
+  /** The id of the ground it stands on. */
+  groundId: string;
+  /** From 1 up to `kind.maxLevel`. */
+  level: number;
+  levelName: string;
+  /** Acres of its ground it takes at this level. */
+  acres: number;
+  /** What it produces each month at this level. */
+  output: number;
+}
+
+/** A ground a land holds (`grounds.ron`), in acres, with the kinds of building that stand on it. */
+export interface LandGroundView {
+  id: string;
+  name: string;
+  acres: number;
+  /** Acres taken by the land's settlement's buildings; the rest is free. */
+  usedAcres: number;
+  buildings: BuildingKindRefView[];
+}
+
 export interface LandView {
   id: string;
   name: string;
@@ -17,6 +55,7 @@ export interface LandView {
   settlementId: string | null;
   /** The kingdom holding this land; null when unclaimed. */
   kingdom: KingdomRefView | null;
+  grounds: LandGroundView[];
 }
 
 export interface SettlementView {
@@ -26,6 +65,7 @@ export interface SettlementView {
   position: Point;
   /** Capitals get the full marker on the map; other settlements a small dot. */
   isCapital: boolean;
+  buildings: BuildingView[];
 }
 
 /** A road between two settlements (`map.ron` → `roads`). `points` runs from one settlement, through any bends, to the other. */
@@ -113,6 +153,7 @@ export interface LandRowView {
   settlementName: string | null;
   /** The kingdom holding this land; null when unclaimed. */
   kingdom: KingdomRefView | null;
+  grounds: LandGroundView[];
 }
 
 /** A row of the Settlements screen (`get_settlements`). */
@@ -124,6 +165,7 @@ export interface SettlementRowView {
   /** The kingdom holding this settlement; null when unclaimed. */
   kingdom: KingdomRefView | null;
   isCapital: boolean;
+  buildings: BuildingView[];
 }
 
 /** A row of the Kingdoms screen (`get_kingdoms`). */

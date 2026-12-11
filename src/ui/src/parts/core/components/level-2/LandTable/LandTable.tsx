@@ -7,6 +7,7 @@ import {
   TableRow,
 } from "@/parts/core/components/ui/table";
 import type { LandRowView } from "@/types";
+import { formatNumber } from "@/utils/format";
 
 interface LandTableProps {
   lands: LandRowView[];
@@ -25,6 +26,7 @@ const LandTable = ({ lands }: LandTableProps) => {
             <TableHead className={HEAD}>Name</TableHead>
             <TableHead className={HEAD}>Settlement</TableHead>
             <TableHead className={HEAD}>Kingdom</TableHead>
+            <TableHead className={HEAD}>Grounds</TableHead>
             <TableHead className={HEAD}>Id</TableHead>
           </TableRow>
         </TableHeader>
@@ -35,6 +37,9 @@ const LandTable = ({ lands }: LandTableProps) => {
               <TableCell className="font-semibold">{land.name}</TableCell>
               <TableCell className={land.settlementName ? "" : "text-muted-foreground"}>{land.settlementName ?? "—"}</TableCell>
               <TableCell className={land.kingdom ? "" : "text-muted-foreground"}>{land.kingdom?.name ?? "Unclaimed"}</TableCell>
+              <TableCell className={land.grounds.length ? "text-xs" : "text-muted-foreground"}>
+                {land.grounds.length ? land.grounds.map((g) => `${g.name} ${formatNumber(g.usedAcres)}/${formatNumber(g.acres)}`).join(" · ") : "—"}
+              </TableCell>
               <TableCell className="text-xs text-muted-foreground">{land.id}</TableCell>
             </TableRow>
           ))}

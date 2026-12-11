@@ -4,6 +4,8 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/parts/co
 import { Separator } from "@/parts/core/components/ui/separator";
 import type { LandView, SettlementView } from "@/types";
 import SettlementCard from "../../level-1/SettlementCard/SettlementCard";
+import GroundList from "../../level-1/GroundList/GroundList";
+import BuildingList from "../../level-1/BuildingList/BuildingList";
 
 interface LandPanelProps {
   land: LandView;
@@ -28,6 +30,18 @@ const LandPanel = ({ land, settlement, onClose }: LandPanelProps) => {
           <h3 className="font-heading text-[11px] tracking-[0.2em] text-muted-foreground uppercase">Settlement</h3>
           <Separator className="mt-1 mb-2" />
           <SettlementCard settlement={settlement} />
+        </div>
+        {settlement && (
+          <div>
+            <h3 className="font-heading text-[11px] tracking-[0.2em] text-muted-foreground uppercase">Buildings</h3>
+            <Separator className="mt-1 mb-2" />
+            <BuildingList buildings={settlement.buildings} />
+          </div>
+        )}
+        <div>
+          <h3 className="font-heading text-[11px] tracking-[0.2em] text-muted-foreground uppercase">Grounds</h3>
+          <Separator className="mt-1 mb-2" />
+          <GroundList grounds={land.grounds} />
         </div>
       </CardContent>
     </Card>

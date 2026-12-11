@@ -3,6 +3,9 @@ use std::sync::Mutex;
 use sim::{DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation};
 
 /// The map is embedded at compile time; edit `assets/map/*.ron` and rebuild.
+const GROUNDS_RON: &str = include_str!("../../../assets/map/grounds.ron");
+const RESOURCES_RON: &str = include_str!("../../../assets/map/resources.ron");
+const BUILDINGS_RON: &str = include_str!("../../../assets/map/buildings.ron");
 const MAP_RON: &str = include_str!("../../../assets/map/map.ron");
 const SETTLEMENTS_RON: &str = include_str!("../../../assets/map/settlements.ron");
 const KINGDOMS_RON: &str = include_str!("../../../assets/map/kingdoms.ron");
@@ -32,6 +35,9 @@ fn get_kingdoms(state: tauri::State<'_, GameState>) -> Vec<KingdomRowView> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let map = DataDef::from_ron(DataSources {
+        grounds: GROUNDS_RON,
+        resources: RESOURCES_RON,
+        buildings: BUILDINGS_RON,
         map: MAP_RON,
         settlements: SETTLEMENTS_RON,
         kingdoms: KINGDOMS_RON,

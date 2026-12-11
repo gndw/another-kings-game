@@ -1,6 +1,8 @@
-//! Shapes of the records in `assets/map/*.ron` (`map.ron` holds the lands and their scenery), and how they are loaded, checked and spawned.
+//! Shapes of the records in `assets/map/*.ron` (`map.ron` holds the lands and their scenery;
+//! `grounds.ron`, `resources.ron` and `buildings.ron` the economy's definitions), and how they are
+//! loaded, checked and spawned.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 use std::path::Path;
 
@@ -12,6 +14,9 @@ use crate::components::*;
 pub const MAP_FILE: &str = "map.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
 pub const KINGDOMS_FILE: &str = "kingdoms.ron";
+pub const GROUNDS_FILE: &str = "grounds.ron";
+pub const RESOURCES_FILE: &str = "resources.ron";
+pub const BUILDINGS_FILE: &str = "buildings.ron";
 
 #[derive(Debug)]
 pub enum DataError {
@@ -41,6 +46,9 @@ impl std::error::Error for DataError {}
 /// Everything in `assets/map/`.
 #[derive(Debug, Clone)]
 pub struct DataDef {
+    pub grounds: Vec<GroundDef>,
+    pub resources: Vec<ResourceDef>,
+    pub buildings: Vec<BuildingDef>,
     pub lands: Vec<LandDef>,
     pub settlements: Vec<SettlementDef>,
     pub kingdoms: Vec<KingdomDef>,
@@ -77,9 +85,40 @@ pub struct MapDef {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct GroundDef {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ResourceDef {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct BuildingDef {
+    pub id: String,
+    pub name: String,
+    /// The `id` of the ground it stands on.
+    pub ground: String,
+    /// The `id` of the resource it produces.
+    pub produces: String,
+    /// Acres of its ground it takes at base size.
+    pub acres: u32,
+    /// How much it produces each month at base size.
+    pub output: u32,
+    /// From level 1 up; each multiplies `acres` and `output`.
+    pub levels: Vec<BuildingKindLevel>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct LandDef {
     pub id: String,
     pub name: String,
+    /// Acres of each ground it holds, by ground `id`.
+    #[serde(default)]
+    pub grounds: BTreeMap<String, u32>,
     pub territory: Vec<Polygon>,
 }
 
@@ -90,6 +129,17 @@ pub struct SettlementDef {
     /// The `id` of the land it sits in.
     pub land: String,
     pub position: Point,
+    /// What it has built on the grounds of its land.
+    #[serde(default)]
+    pub buildings: Vec<SettlementBuildingDef>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SettlementBuildingDef {
+    /// The `id` of a building in `buildings.ron`.
+    pub kind: String,
+    /// From 1 up to the number of levels its kind has.
+    pub level: u32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -180,6 +230,9 @@ pub struct SeaDef {
 /// The text of every map file, for [`DataDef::from_ron`].
 #[derive(Debug, Clone, Copy)]
 pub struct DataSources<'a> {
+    pub grounds: &'a str,
+    pub resources: &'a str,
+    pub buildings: &'a str,
     pub map: &'a str,
     pub settlements: &'a str,
     pub kingdoms: &'a str,
@@ -194,6 +247,9 @@ impl DataDef {
     pub fn from_ron(src: DataSources<'_>) -> Result<Self, DataError> {
         let land: MapDef = parse(MAP_FILE, src.map)?;
         let map = DataDef {
+            grounds: parse(GROUNDS_FILE, src.grounds)?,
+            resources: parse(RESOURCES_FILE, src.resources)?,
+            buildings: parse(BUILDINGS_FILE, src.buildings)?,
             lands: land.lands,
             settlements: parse(SETTLEMENTS_FILE, src.settlements)?,
             kingdoms: parse(KINGDOMS_FILE, src.kingdoms)?,
@@ -216,6 +272,9 @@ impl DataDef {
             std::fs::read_to_string(dir.as_ref().join(name)).map_err(|e| DataError::Io(name.into(), e))
         };
         Self::from_ron(DataSources {
+            grounds: &read(GROUNDS_FILE)?,
+            resources: &read(RESOURCES_FILE)?,
+            buildings: &read(BUILDINGS_FILE)?,
             map: &read(MAP_FILE)?,
             settlements: &read(SETTLEMENTS_FILE)?,
             kingdoms: &read(KINGDOMS_FILE)?,
@@ -226,6 +285,45 @@ impl DataDef {
     pub fn validate(&self) -> Result<(), DataError> {
         let mut problems = Vec::new();
 
+        let mut ground_ids = HashSet::new();
+        for g in &self.grounds {
+            if !ground_ids.insert(g.id.as_str()) {
+                problems.push(format!("duplicate ground id `{}`", g.id));
+            }
+        }
+        let mut resource_ids = HashSet::new();
+        for r in &self.resources {
+            if !resource_ids.insert(r.id.as_str()) {
+                problems.push(format!("duplicate resource id `{}`", r.id));
+            }
+        }
+        let mut buildings_by_id = HashMap::new();
+        for b in &self.buildings {
+            if buildings_by_id.insert(b.id.as_str(), b).is_some() {
+                problems.push(format!("duplicate building id `{}`", b.id));
+            }
+            if !ground_ids.contains(b.ground.as_str()) {
+                problems.push(format!("building `{}` stands on unknown ground `{}`", b.id, b.ground));
+            }
+            if !resource_ids.contains(b.produces.as_str()) {
+                problems.push(format!("building `{}` produces unknown resource `{}`", b.id, b.produces));
+            }
+            if b.acres == 0 || b.output == 0 {
+                problems.push(format!("building `{}` has acres {} and output {}; both must be above 0", b.id, b.acres, b.output));
+            }
+            if b.levels.is_empty() {
+                problems.push(format!("building `{}` has no levels", b.id));
+            }
+            for (i, l) in b.levels.iter().enumerate() {
+                if !(l.acres_multiplier > 0.0 && l.output_multiplier > 0.0) {
+                    problems.push(format!(
+                        "building `{}` level {} (`{}`) has multipliers {} and {}; both must be above 0",
+                        b.id, i + 1, l.name, l.acres_multiplier, l.output_multiplier
+                    ));
+                }
+            }
+        }
+
         let mut lands_by_id = HashMap::new();
         for land in &self.lands {
             if lands_by_id.insert(land.id.as_str(), land).is_some() {
@@ -233,6 +331,14 @@ impl DataDef {
             }
             if land.territory.is_empty() {
                 problems.push(format!("land `{}` has no territory", land.id));
+            }
+            for (ground, &acres) in &land.grounds {
+                if !ground_ids.contains(ground.as_str()) {
+                    problems.push(format!("land `{}` refers to unknown ground `{ground}`", land.id));
+                }
+                if acres == 0 {
+                    problems.push(format!("land `{}` has 0 acres of ground `{ground}`; leave it out instead", land.id));
+                }
             }
             for (i, poly) in land.territory.iter().enumerate() {
                 if poly.outer.len() < 3 {
@@ -262,6 +368,44 @@ impl DataDef {
                     "settlement `{}` at {:?} is outside its land `{}`",
                     s.id, s.position, s.land
                 ));
+            }
+            // Buildings stand on the grounds of the settlement's land, and together never take more
+            // acres of a ground than the land holds.
+            let mut used: BTreeMap<&str, u32> = BTreeMap::new();
+            let mut kinds = HashSet::new();
+            for sb in &s.buildings {
+                if !kinds.insert(sb.kind.as_str()) {
+                    problems.push(format!("settlement `{}` lists building `{}` twice; raise its level instead", s.id, sb.kind));
+                }
+                let Some(b) = buildings_by_id.get(sb.kind.as_str()) else {
+                    problems.push(format!("settlement `{}` has unknown building `{}`", s.id, sb.kind));
+                    continue;
+                };
+                let Some(level) = (sb.level as usize).checked_sub(1).and_then(|i| b.levels.get(i)) else {
+                    problems.push(format!(
+                        "settlement `{}` has `{}` at level {}; it goes from 1 to {}",
+                        s.id, sb.kind, sb.level, b.levels.len()
+                    ));
+                    continue;
+                };
+                if !land.grounds.contains_key(&b.ground) {
+                    problems.push(format!(
+                        "settlement `{}` has `{}`, which stands on `{}`, but land `{}` has none",
+                        s.id, sb.kind, b.ground, s.land
+                    ));
+                    continue;
+                }
+                *used.entry(b.ground.as_str()).or_default() +=
+                    BuildingKindBase { acres: b.acres, output: b.output }.acres_at(level);
+            }
+            for (ground, acres) in used {
+                let held = land.grounds[ground];
+                if acres > held {
+                    problems.push(format!(
+                        "settlement `{}` buildings take {acres} acres of `{ground}`, but land `{}` holds only {held}",
+                        s.id, s.land
+                    ));
+                }
             }
             // One land, one settlement: they share a name.
             if land.name != s.name {
@@ -418,16 +562,45 @@ impl DataDef {
         if problems.is_empty() { Ok(()) } else { Err(DataError::Invalid(problems)) }
     }
 
-    /// Spawn one entity per land, settlement, kingdom, road, river, mountain, hill, forest,
+    /// Spawn one entity per ground, resource, building kind, land, settlement, building, kingdom, road, river, mountain, hill, forest,
     /// marsh and field patch, and sea area.
     pub fn spawn(&self, world: &mut World) {
+        let ground_entities: Vec<_> = self
+            .grounds
+            .iter()
+            .map(|g| (g.id.as_str(), world.spawn((GroundId(g.id.clone()), GroundName(g.name.clone()))).id()))
+            .collect();
+        let ground_entity: HashMap<_, _> = ground_entities.iter().copied().collect();
+        let resource_entity: HashMap<_, _> = self
+            .resources
+            .iter()
+            .map(|r| (r.id.as_str(), world.spawn((ResourceId(r.id.clone()), ResourceName(r.name.clone()))).id()))
+            .collect();
+        let mut building_kind_entity = HashMap::new();
+        for b in &self.buildings {
+            let entity = world.spawn((
+                BuildingKindId(b.id.clone()),
+                BuildingKindName(b.name.clone()),
+                BuildingKindGround(ground_entity[b.ground.as_str()]),
+                BuildingKindProduces(resource_entity[b.produces.as_str()]),
+                BuildingKindBase { acres: b.acres, output: b.output },
+                BuildingKindLevels(b.levels.clone()),
+            )).id();
+            building_kind_entity.insert(b.id.as_str(), entity);
+        }
         let mut land_entities = HashMap::new();
         for land in &self.lands {
+            // In `grounds.ron` order, so every land lists its grounds the same way round.
+            let grounds = ground_entities
+                .iter()
+                .filter_map(|&(id, ground)| land.grounds.get(id).map(|&acres| LandGround { ground, acres }))
+                .collect();
             let entity = world
                 .spawn((
                     LandId(land.id.clone()),
                     LandName(land.name.clone()),
                     LandTerritory(land.territory.clone()),
+                    LandGrounds(grounds),
                 ))
                 .id();
             land_entities.insert(land.id.as_str(), entity);
@@ -443,6 +616,13 @@ impl DataDef {
                 ))
                 .id();
             settlement_entities.insert(s.id.as_str(), entity);
+            for b in &s.buildings {
+                world.spawn((
+                    BuildingSettlement(entity),
+                    BuildingOfKind(building_kind_entity[b.kind.as_str()]),
+                    BuildingLevel(b.level),
+                ));
+            }
         }
         for k in &self.kingdoms {
             let kingdom = world

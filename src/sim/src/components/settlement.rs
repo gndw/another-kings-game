@@ -1,5 +1,5 @@
 use bevy_ecs::prelude::*;
-use super::{KingdomCapital, KingdomSettlements, LandSettlement, Point};
+use super::{BuildingSettlement, KingdomCapital, KingdomSettlements, LandSettlement, Point};
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SettlementId(pub String);
@@ -27,6 +27,18 @@ pub struct SettlementKingdom(pub Entity);
 #[derive(Component, Debug)]
 #[relationship_target(relationship = KingdomCapital)]
 pub struct SettlementCapitalOf(Entity);
+
+/// Back-reference to every building this settlement owns, in the order `settlements.ron` lists them.
+/// Maintained automatically by bevy from [`BuildingSettlement`]; never insert it by hand.
+#[derive(Component, Debug)]
+#[relationship_target(relationship = BuildingSettlement)]
+pub struct SettlementBuildings(Vec<Entity>);
+
+impl SettlementBuildings {
+    pub fn iter(&self) -> impl Iterator<Item = Entity> + '_ {
+        self.0.iter().copied()
+    }
+}
 
 impl SettlementCapitalOf {
     pub fn get(&self) -> Entity {

@@ -4,7 +4,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::KingdomRefView;
+use super::{BuildingView, KingdomRefView, LandGroundView};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +32,8 @@ pub struct LandView {
     pub settlement_id: Option<String>,
     /// The kingdom holding this land; `None` when unclaimed.
     pub kingdom: Option<KingdomRefView>,
+    /// The grounds it holds, in acres, and what can be built on them.
+    pub grounds: Vec<LandGroundView>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -43,11 +45,13 @@ pub struct SettlementView {
     pub position: Point,
     /// Capitals get the full marker on the map; other settlements a small dot.
     pub is_capital: bool,
+    pub buildings: Vec<BuildingView>,
 }
 
 impl MapView {
     pub fn from_world(world: &mut World) -> Self {
         let mut settlements = world.query::<(
+            Entity,
             &SettlementId,
             &SettlementName,
             &SettlementPosition,
@@ -66,6 +70,7 @@ impl MapView {
             &LandId,
             &LandName,
             &LandTerritory,
+            &LandGrounds,
             Option<&LandSettlement>,
             Option<&LandKingdom>,
         )>();
@@ -77,22 +82,24 @@ impl MapView {
         let mut view = MapView {
             lands: lands
                 .iter(world)
-                .map(|(id, name, territory, settlement, kingdom)| LandView {
+                .map(|(id, name, territory, grounds, settlement, kingdom)| LandView {
                     id: id.0.clone(),
                     name: name.0.clone(),
                     territory: territory.0.clone(),
                     settlement_id: settlement.map(|s| settlement_id(s.get())),
                     kingdom: kingdom.and_then(|k| KingdomRefView::of(world, k.0)),
+                    grounds: LandGroundView::all(world, grounds, settlement.map(|s| s.get())),
                 })
                 .collect(),
             settlements: settlements
                 .iter(world)
-                .map(|(id, name, pos, located_in, is_capital)| SettlementView {
+                .map(|(entity, id, name, pos, located_in, is_capital)| SettlementView {
                     id: id.0.clone(),
                     name: name.0.clone(),
                     land_id: land_id(located_in.0),
                     position: pos.0,
                     is_capital,
+                    buildings: BuildingView::of_settlement(world, entity),
                 })
                 .collect(),
             roads: Vec::new(),

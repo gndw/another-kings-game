@@ -13,6 +13,18 @@ pub struct LandName(pub String);
 #[derive(Component, Debug, Clone)]
 pub struct LandTerritory(pub Vec<Polygon>);
 
+/// The grounds this land holds and how many acres of each, in `grounds.ron` order. Grounds it
+/// has none of are left out.
+#[derive(Component, Debug, Clone, Default)]
+pub struct LandGrounds(pub Vec<LandGround>);
+
+#[derive(Debug, Clone, Copy)]
+pub struct LandGround {
+    /// The ground entity.
+    pub ground: Entity,
+    pub acres: u32,
+}
+
 /// Back-reference to the (at most one) settlement in this land.
 /// Maintained automatically by bevy from [`SettlementLocatedIn`]; never insert it by hand.
 #[derive(Component, Debug)]

@@ -26,13 +26,14 @@ const SettlementTable = ({ settlements }: SettlementTableProps) => {
             <TableHead className={HEAD}>Name</TableHead>
             <TableHead className={HEAD}>Land</TableHead>
             <TableHead className={HEAD}>Kingdom</TableHead>
+            <TableHead className={HEAD}>Buildings</TableHead>
             <TableHead className={HEAD}>Id</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {settlements.length === 0 && (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">No settlements.</TableCell>
+              <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">No settlements.</TableCell>
             </TableRow>
           )}
           {settlements.map((s, i) => (
@@ -46,6 +47,9 @@ const SettlementTable = ({ settlements }: SettlementTableProps) => {
               </TableCell>
               <TableCell>{s.landName}</TableCell>
               <TableCell className={s.kingdom ? "" : "text-muted-foreground"}>{s.kingdom?.name ?? "Unclaimed"}</TableCell>
+              <TableCell className={s.buildings.length ? "text-xs" : "text-muted-foreground"}>
+                {s.buildings.length ? s.buildings.map((b) => `${b.kind.name} ${b.level}`).join(" · ") : "—"}
+              </TableCell>
               <TableCell className="text-xs text-muted-foreground">{s.id}</TableCell>
             </TableRow>
           ))}

@@ -1,0 +1,79 @@
+// Buildings: what a settlement can build on the grounds of its land, and what they produce.
+// Add a building here; no code changes needed.
+//
+// id, name: what the files refer to, and what the UI shows.
+// ground: the `id` of the ground it stands on (grounds.ron).
+// produces: the `id` of the resource it produces (resources.ron).
+// acres: the ground it takes at base size.
+// output: how much it produces each month at base size.
+// levels: from level 1 up; the last is the highest. A level takes `acres * acres_multiplier`
+//         of the ground and produces `output * output_multiplier` each month.
+//
+// All numbers are placeholders until production exists.
+[
+    (
+        id: "farm",
+        name: "Farm",
+        ground: "open_land",
+        produces: "crop",
+        acres: 500,
+        output: 100,
+        levels: [
+            (name: "Level 1", acres_multiplier: 1.0, output_multiplier: 1.0),
+            (name: "Level 2", acres_multiplier: 2.0, output_multiplier: 2.0),
+            (name: "Level 3", acres_multiplier: 4.0, output_multiplier: 4.5),
+        ],
+    ),
+    (
+        id: "pasture",
+        name: "Pasture",
+        ground: "open_land",
+        produces: "livestock",
+        acres: 500,
+        output: 60,
+        levels: [
+            (name: "Level 1", acres_multiplier: 1.0, output_multiplier: 1.0),
+            (name: "Level 2", acres_multiplier: 2.0, output_multiplier: 2.0),
+            (name: "Level 3", acres_multiplier: 4.0, output_multiplier: 4.5),
+        ],
+    ),
+    (
+        id: "logging_camp",
+        name: "Logging camp",
+        ground: "forest",
+        produces: "wood",
+        acres: 400,
+        output: 80,
+        levels: [
+            (name: "Level 1", acres_multiplier: 1.0, output_multiplier: 1.0),
+            (name: "Level 2", acres_multiplier: 2.0, output_multiplier: 2.0),
+            (name: "Level 3", acres_multiplier: 4.0, output_multiplier: 4.5),
+        ],
+    ),
+    (
+        id: "quarry",
+        name: "Quarry",
+        ground: "stone_deposit",
+        produces: "stone",
+        acres: 200,
+        output: 50,
+        levels: [
+            (name: "Level 1", acres_multiplier: 1.0, output_multiplier: 1.0),
+            (name: "Level 2", acres_multiplier: 2.0, output_multiplier: 2.0),
+            (name: "Level 3", acres_multiplier: 4.0, output_multiplier: 4.5),
+        ],
+    ),
+    (
+        id: "iron_mine",
+        name: "Iron mine",
+        ground: "iron_deposit",
+        produces: "iron_ore",
+        acres: 200,
+        output: 30,
+        levels: [
+            (name: "Level 1", acres_multiplier: 1.0, output_multiplier: 1.0),
+            (name: "Level 2", acres_multiplier: 2.0, output_multiplier: 2.0),
+            (name: "Level 3", acres_multiplier: 4.0, output_multiplier: 4.5),
+        ],
+    ),
+]
