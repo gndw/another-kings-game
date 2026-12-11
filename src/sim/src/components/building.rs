@@ -1,6 +1,8 @@
 //! A building a settlement has built (`settlements.ron` → `buildings`). What it is (ground,
 //! production, storage, upgrades) comes from its kind, `BuildingKind*`.
 
+use std::collections::BTreeMap;
+
 use bevy_ecs::prelude::*;
 
 use super::{BuildingKindBuildings, SettlementBuildings};
@@ -27,4 +29,18 @@ pub enum BuildingStatus {
     #[default]
     Active,
     Inactive,
+}
+
+/// The goods a storage building holds, amount by resource entity: at most its capacity, all
+/// resources together. Only on buildings whose kind has `BuildingKindCapacity`. Starts from its
+/// `stockpile` in `settlements.ron`. A settlement's buildings draw on, and fill, the stockpiles of
+/// its storage buildings in the order it lists them.
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingStockpile(pub BTreeMap<Entity, u32>);
+
+impl BuildingStockpile {
+    /// Everything it holds, all resources together.
+    pub fn total(&self) -> u32 {
+        self.0.values().sum()
+    }
 }

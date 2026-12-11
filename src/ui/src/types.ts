@@ -52,6 +52,8 @@ export interface BuildingView {
   acres: number | null;
   /** How much it stores at this level; null if it stores nothing. */
   capacity: number | null;
+  /** What it holds now, out of `capacity`; null if it stores nothing. */
+  stockpile: StockpileView | null;
   /** What it produces each month at this level, while active. */
   produces: ResourceAmountView[];
   /** What it consumes each month at this level to stay active. */
@@ -60,7 +62,7 @@ export interface BuildingView {
   nextUpgrade: UpgradeView | null;
 }
 
-/** A settlement's goods; `capacity` is what its storage buildings hold together. */
+/** Goods held: a storage building's, or a settlement's (all its storage buildings together). */
 export interface StockpileView {
   capacity: number;
   used: number;

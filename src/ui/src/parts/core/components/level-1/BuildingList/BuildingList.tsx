@@ -1,5 +1,6 @@
 import type { BuildingView, ResourceAmountView } from "@/types";
 import { formatNumber } from "@/utils/format";
+import StockpileCard from "../StockpileCard/StockpileCard";
 
 interface BuildingListProps {
   buildings: BuildingView[];
@@ -26,11 +27,15 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
           </div>
           <div className="text-xs text-muted-foreground tabular-nums">
             {b.produces.length > 0 && <div>Makes {amounts(b.produces)} a month</div>}
-            {b.capacity !== null && <div>Stores {formatNumber(b.capacity)}</div>}
             {b.consumes.length > 0 && <div>Uses {amounts(b.consumes)} a month</div>}
             {b.acres !== null && <div>{formatNumber(b.acres)} acres</div>}
             {b.nextUpgrade && <div>Next: {b.nextUpgrade.name}, {amounts(b.nextUpgrade.cost)}</div>}
           </div>
+          {b.stockpile && (
+            <div className="mt-1.5">
+              <StockpileCard stockpile={b.stockpile} />
+            </div>
+          )}
         </li>
       ))}
     </ul>

@@ -44,7 +44,7 @@ impl SettlementRowView {
                     land_name: land.get::<LandName>()?.0.clone(),
                     kingdom: kingdom.and_then(|k| KingdomRefView::of(world, k.0)),
                     is_capital,
-                    stockpile: StockpileView::of(world, entity, &buildings),
+                    stockpile: StockpileView::of_settlement(world, entity),
                     buildings,
                 })
             })

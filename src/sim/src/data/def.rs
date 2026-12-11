@@ -221,7 +221,7 @@ pub struct SettlementBuildingDef {
     /// From 1 up to its kind's highest level (1 plus its number of upgrades).
     pub level: u32,
     /// The goods it starts with, by resource `id`; only storage buildings (with `capacity`) have
-    /// one, and it must fit in the building. They go into the settlement's stockpile.
+    /// one, and it must fit in the building.
     #[serde(default)]
     pub stockpile: BTreeMap<String, u32>,
 }
@@ -809,28 +809,28 @@ impl DataDef {
         }
         let mut settlement_entities = HashMap::new();
         for s in &self.settlements {
-            // The settlement's stockpile starts as the goods of its storage buildings put together.
-            let mut stockpile = BTreeMap::new();
-            for (id, &amount) in s.buildings.iter().flat_map(|b| &b.stockpile) {
-                *stockpile.entry(resource_entity[id.as_str()]).or_insert(0) += amount;
-            }
             let entity = world
                 .spawn((
                     SettlementId(s.id.clone()),
                     SettlementName(s.name.clone()),
                     SettlementPosition(s.position),
                     SettlementLocatedIn(land_entities[s.land.as_str()]),
-                    SettlementStockpile(stockpile),
                 ))
                 .id();
             settlement_entities.insert(s.id.as_str(), entity);
             for b in &s.buildings {
-                world.spawn((
+                let mut building = world.spawn((
                     BuildingSettlement(entity),
                     BuildingOfKind(building_kind_entity[b.kind.as_str()]),
                     BuildingLevel(b.level),
                     BuildingStatus::Active,
                 ));
+                // Storage buildings hold goods, starting from their `stockpile`.
+                if self.buildings.iter().any(|k| k.id == b.kind && k.capacity.is_some()) {
+                    building.insert(BuildingStockpile(
+                        b.stockpile.iter().map(|(id, &amount)| (resource_entity[id.as_str()], amount)).collect(),
+                    ));
+                }
             }
         }
         for k in &self.kingdoms {

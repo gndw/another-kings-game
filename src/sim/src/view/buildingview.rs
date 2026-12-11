@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::{ResourceAmountView, ResourceRefView};
+use super::{ResourceAmountView, ResourceRefView, StockpileView};
 
 /// A short reference to a kind of building, with what it produces and its highest level.
 #[derive(Debug, Clone, Serialize)]
@@ -32,6 +32,8 @@ pub struct BuildingView {
     pub acres: Option<u32>,
     /// How much it stores at this level; `None` if it stores nothing.
     pub capacity: Option<u32>,
+    /// What it holds now, out of `capacity`; `None` if it stores nothing.
+    pub stockpile: Option<StockpileView>,
     /// What it produces each month at this level, while active.
     pub produces: Vec<ResourceAmountView>,
     /// What it consumes each month at this level to stay active.
@@ -93,6 +95,9 @@ impl BuildingView {
             },
             acres: kind.get::<BuildingKindAcres>().map(|a| scale(a.0, m.acres)),
             capacity: kind.get::<BuildingKindCapacity>().map(|c| scale(c.0, m.capacity)),
+            stockpile: kind.get::<BuildingKindCapacity>().zip(b.get::<BuildingStockpile>()).map(|(c, s)| {
+                StockpileView::new(world, scale(c.0, m.capacity), &s.0)
+            }),
             produces: kind
                 .get::<BuildingKindProduces>()
                 .map(|p| ResourceAmountView::scaled(world, &p.0, m.output))
