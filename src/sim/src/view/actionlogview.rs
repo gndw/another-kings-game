@@ -35,6 +35,7 @@ pub struct ActionLogEntryView {
 pub enum ActionKindView {
     Consumed,
     Produced,
+    Eaten,
     Delivered,
     Shipped,
     Received,
@@ -62,6 +63,7 @@ impl ActionLogEntryView {
                 let (kind, goods, to, other_settlement) = match &e.action {
                     Action::Consumed(g) => (ActionKindView::Consumed, g, None, None),
                     Action::Produced(g) => (ActionKindView::Produced, g, None, None),
+                    Action::Eaten(g) => (ActionKindView::Eaten, g, None, None),
                     Action::Delivered { to, goods } => (ActionKindView::Delivered, goods, building_name(*to), None),
                     Action::Shipped { to, goods } => (ActionKindView::Shipped, goods, None, settlement_name(*to)),
                     Action::Received { from, goods } => (ActionKindView::Received, goods, None, settlement_name(*from)),

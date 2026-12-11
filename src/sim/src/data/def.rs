@@ -116,6 +116,8 @@ pub struct PopulationDef {
     pub name: String,
     #[serde(default)]
     pub needs: Vec<ResourceAmountDef>,
+    /// The share of the class who can work (0 to 1).
+    pub workforce: f32,
 }
 
 /// Some workers of a population class, by `id`.
@@ -161,6 +163,10 @@ pub struct BuildingDef {
     /// For the town administration: how many days of its town's needs it keeps in reserve.
     #[serde(default)]
     pub reserve_days: Option<u32>,
+    /// For the town administration: the most of the storehouses' capacity (0 to 1) that goods
+    /// its town keeps no reserve of may fill.
+    #[serde(default)]
+    pub unneeded_goods_share: Option<f32>,
     /// Whether it is the steward's office, which runs a kingdom's trade between its towns.
     #[serde(default)]
     pub stewards: bool,
@@ -253,6 +259,9 @@ pub struct SettlementDef {
     /// The `id` of the land it sits in.
     pub land: String,
     pub position: Point,
+    /// The people who live there: how many of each population class, by `id`.
+    #[serde(default)]
+    pub population: BTreeMap<String, u32>,
     /// What it has built.
     #[serde(default)]
     pub buildings: Vec<SettlementBuildingDef>,
@@ -264,6 +273,9 @@ pub struct SettlementBuildingDef {
     pub kind: String,
     /// From 1 up to its kind's highest level (1 plus its number of upgrades).
     pub level: u32,
+    /// How many of them, all at `level`; 1 if left out.
+    #[serde(default = "one")]
+    pub count: u32,
     /// The goods it starts with, by resource `id`; only storage buildings (with `capacity`) have
     /// one, and it must fit in the building.
     #[serde(default)]
@@ -345,6 +357,10 @@ pub struct FieldDef {
     pub id: String,
     /// `(x, y, width, height, angle)` per plot: its centre (on land), size and turn in degrees.
     pub plots: Vec<FieldPlot>,
+}
+
+fn one() -> u32 {
+    1
 }
 
 /// The text of every map file, for [`DataDef::from_ron`].
@@ -464,6 +480,9 @@ impl DataDef {
             if !population_ids.insert(p.id.as_str()) {
                 problems.push(format!("duplicate population id `{}`", p.id));
             }
+            if !(p.workforce > 0.0 && p.workforce <= 1.0) {
+                problems.push(format!("population `{}` has workforce {}; it must be above 0 and at most 1", p.id, p.workforce));
+            }
             for a in &p.needs {
                 if !resource_ids.contains(a.resource.as_str()) {
                     problems.push(format!("population `{}` needs unknown resource `{}`", p.id, a.resource));
@@ -517,6 +536,14 @@ impl DataDef {
                 (false, Some(_)) => problems.push(format!("building `{}` has `reserve_days`, but only the town administration keeps a reserve", b.id)),
                 _ => {}
             }
+            match (b.administers, b.unneeded_goods_share) {
+                (true, None) => problems.push(format!("building `{}` administers, so it needs `unneeded_goods_share`", b.id)),
+                (true, Some(s)) if !(0.0..=1.0).contains(&s) => {
+                    problems.push(format!("building `{}` has `unneeded_goods_share` {s}; it must be from 0 to 1", b.id))
+                }
+                (false, Some(_)) => problems.push(format!("building `{}` has `unneeded_goods_share`, but only the town administration stores goods", b.id)),
+                _ => {}
+            }
             // Internal storage: known resources, each once, with room for what it produces and,
             // at every level, for a day of what it needs.
             let mut stored = HashSet::new();
@@ -541,12 +568,6 @@ impl DataDef {
                 let mut needs: BTreeMap<&str, u32> = BTreeMap::new();
                 for a in &b.consumes {
                     *needs.entry(a.resource.as_str()).or_default() += scale(a.amount, m.consumes);
-                }
-                for w in &b.workers {
-                    let count = scale(w.count, m.workers);
-                    for a in self.populations.iter().filter(|p| p.id == w.population).flat_map(|p| &p.needs) {
-                        *needs.entry(a.resource.as_str()).or_default() += a.amount * count;
-                    }
                 }
                 for (resource, need) in needs {
                     let room = b.internal_storage.iter().find(|s| s.resource == resource).map_or(0, |s| scale(s.capacity, m.internal_storage));
@@ -658,19 +679,30 @@ impl DataDef {
             if !capital && stewards > 0 {
                 problems.push(format!("settlement `{}` has a steward's office, but only a kingdom's capital may", s.id));
             }
+            for (class, &count) in &s.population {
+                if !population_ids.contains(class.as_str()) {
+                    problems.push(format!("settlement `{}` has people of unknown population class `{class}`", s.id));
+                }
+                if count == 0 {
+                    problems.push(format!("settlement `{}` has 0 `{class}`; leave them out instead", s.id));
+                }
+            }
             // Buildings that need ground stand on the grounds of the settlement's land, and together
             // never take more acres of a ground than the land holds.
             let mut used: BTreeMap<&str, u32> = BTreeMap::new();
             let mut kinds = HashSet::new();
             for sb in &s.buildings {
                 if !kinds.insert(sb.kind.as_str()) {
-                    problems.push(format!("settlement `{}` lists building `{}` twice; raise its level instead", s.id, sb.kind));
+                    problems.push(format!("settlement `{}` lists building `{}` twice; raise its count or level instead", s.id, sb.kind));
+                }
+                if sb.count == 0 {
+                    problems.push(format!("settlement `{}` has 0 `{}`; leave it out instead", s.id, sb.kind));
                 }
                 let Some(b) = buildings_by_id.get(sb.kind.as_str()) else {
                     problems.push(format!("settlement `{}` has unknown building `{}`", s.id, sb.kind));
                     continue;
                 };
-                let Some(m) = b.multipliers(sb.level) else {
+                let Some(m) = b.multipliers(sb.level).map(|m| m.times(sb.count)) else {
                     problems.push(format!(
                         "settlement `{}` has `{}` at level {}; it goes from 1 to {}",
                         s.id, sb.kind, sb.level, b.max_level()
@@ -691,7 +723,7 @@ impl DataDef {
                     match b.capacity.map(|c| scale(c, m.capacity)) {
                         None => problems.push(format!("{what}: only storage buildings (with `capacity`) hold a stockpile")),
                         Some(holds) if stocked > holds => {
-                            problems.push(format!("{what} has {stocked} goods, but the building holds only {holds} at level {}", sb.level))
+                            problems.push(format!("{what} has {stocked} goods, but {} of them hold only {holds} at level {}", sb.count, sb.level))
                         }
                         Some(_) => {}
                     }
@@ -889,7 +921,12 @@ impl DataDef {
             .iter()
             .map(|p| {
                 let entity = world
-                    .spawn((PopulationId(p.id.clone()), PopulationName(p.name.clone()), PopulationNeeds(amounts(&p.needs))))
+                    .spawn((
+                        PopulationId(p.id.clone()),
+                        PopulationName(p.name.clone()),
+                        PopulationNeeds(amounts(&p.needs)),
+                        PopulationWorkforce(p.workforce),
+                    ))
                     .id();
                 (p.id.as_str(), entity)
             })
@@ -929,7 +966,11 @@ impl DataDef {
                 ));
             }
             if b.administers {
-                kind.insert((BuildingKindAdministration, BuildingKindReserveDays(b.reserve_days.unwrap_or(1))));
+                kind.insert((
+                    BuildingKindAdministration,
+                    BuildingKindReserveDays(b.reserve_days.unwrap_or(1)),
+                    BuildingKindUnneededGoodsShare(b.unneeded_goods_share.unwrap_or(1.0)),
+                ));
             }
             if b.stewards {
                 kind.insert(BuildingKindStewardship);
@@ -972,6 +1013,13 @@ impl DataDef {
                     SettlementName(s.name.clone()),
                     SettlementPosition(s.position),
                     SettlementLocatedIn(land_entities[s.land.as_str()]),
+                    SettlementPopulation(
+                        s.population
+                            .iter()
+                            .map(|(class, &count)| PopulationGroup { population: population_entity[class.as_str()], count })
+                            .collect(),
+                    ),
+                    SettlementFed(1.0),
                 ))
                 .id();
             settlement_entities.insert(s.id.as_str(), entity);
@@ -980,6 +1028,8 @@ impl DataDef {
                     BuildingSettlement(entity),
                     BuildingOfKind(building_kind_entity[b.kind.as_str()]),
                     BuildingLevel(b.level),
+                    BuildingCount(b.count),
+                    BuildingStaff::default(),
                     BuildingStatus::Active,
                 ));
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);

@@ -3,16 +3,18 @@
 // land: the `id` of a land in map.ron
 // position: where the settlement is drawn; must lie inside its land.
 // name: must equal the name of its land in map.ron.
-// buildings: what it has built, each a `kind` from buildings.ron and a `level` (from 1). At most
-//            one of each kind; those that need ground may not together take more acres of a
-//            ground than the land holds. Every settlement has exactly one town administration
-//            (list it first); it feeds itself and then the rest in this order each day, so
-//            list farms next. Leave ground free to build on later.
+// population: how many people of each population class (populations.ron) live there. Everyone
+//             eats each day; a share of them (the class's `workforce`) work the buildings.
+// buildings: what it has built, each a `kind` from buildings.ron, a `level` (from 1) and a
+//            `count` (how many, 1 if left out). At most one entry per kind (raise its count or
+//            level instead); those that need ground may not together take more acres of a ground
+//            than the land holds. Leave ground free to build on later. Every settlement has
+//            exactly one town administration, and a kingdom's capital (kingdoms.ron) exactly one
+//            steward's office; no other settlement has one. Workers are sent in list order, so
+//            list the administration first, then what matters most (farms, then fuel).
 //            A storage building (one with `capacity`, like the storehouse) may have a `stockpile`:
-//            the goods it starts with, by resource `id`, which must fit in it at its level.
-//            Buildings' internal storage starts empty.
-//            A kingdom's capital (kingdoms.ron) has exactly one steward's office; no other
-//            settlement has one.
+//            the goods its whole count starts with, by resource `id`, which must fit. Here they
+//            start with 20 days of food and fuel. Buildings' internal storage starts empty.
 //
 // Every settlement is where it is for a reason the map shows: a harbour, a river crossing,
 // farmland, timber, ore. Keep it that way when moving or adding one.
@@ -24,12 +26,15 @@
         // Port and trade. A sheltered landing on the strait facing Fennmoor, on the mouth of
         // the Kingsflow, which brings Greyspire's ore and Ashwood's timber down to the sea.
         position: (588, 462),
+        // Port city: feeds most of itself, buys grain from Brightvale and wood from Ashwood.
+        population: { "peasant": 10000 },
         buildings: [
             (kind: "town_administration", level: 1),
             (kind: "stewards_office", level: 1),
-            (kind: "farm", level: 2),
-            (kind: "pasture", level: 1),
-            (kind: "storehouse", level: 2, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
+            (kind: "farm", level: 1, count: 240),
+            (kind: "logging_camp", level: 1, count: 20),
+            (kind: "pasture", level: 1, count: 10),
+            (kind: "storehouse", level: 1, count: 8, stockpile: { "crop": 200000, "wood": 200000, "stone": 1000 }),
         ],
     ),
     (
@@ -40,12 +45,14 @@
         // the Brightwater meets the sea, guarding the crossing to Emberfell. The marsh
         // around it gives salt pans, eels and peat.
         position: (152, 552),
+        // Fortress: grows its own grain; all its fuel comes from Emberfell's woods.
+        population: { "peasant": 1500 },
         buildings: [
             (kind: "town_administration", level: 1),
             (kind: "stewards_office", level: 1),
-            (kind: "farm", level: 1),
-            (kind: "pasture", level: 1),
-            (kind: "storehouse", level: 1, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
+            (kind: "farm", level: 1, count: 45),
+            (kind: "pasture", level: 1, count: 20),
+            (kind: "storehouse", level: 1, count: 2, stockpile: { "crop": 30000, "wood": 30000, "stone": 1000 }),
         ],
     ),
     (
@@ -56,13 +63,16 @@
         // Thornbeck leaves it, guarding the north-eastern neck below hills of sheep pasture
         // and stone quarries; fish from the lake.
         position: (750, 165),
+        // Alone in its kingdom, so it must feed and fuel itself.
+        population: { "peasant": 2000 },
         buildings: [
             (kind: "town_administration", level: 1),
             (kind: "stewards_office", level: 1),
-            (kind: "farm", level: 1),
-            (kind: "pasture", level: 3),
-            (kind: "quarry", level: 2),
-            (kind: "storehouse", level: 1, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
+            (kind: "farm", level: 1, count: 60),
+            (kind: "logging_camp", level: 1, count: 6),
+            (kind: "pasture", level: 1, count: 20),
+            (kind: "quarry", level: 1, count: 4),
+            (kind: "storehouse", level: 1, count: 2, stockpile: { "crop": 40000, "wood": 40000, "stone": 1000 }),
         ],
     ),
     (
@@ -72,11 +82,14 @@
         // Food. A ford where the Brightwater splits, on flood-rich farmland that grows the
         // grain and cattle feeding Kingsport.
         position: (395, 532),
+        // The breadbasket: its surplus grain feeds Kingsport and Greyspire.
+        population: { "peasant": 4000 },
         buildings: [
             (kind: "town_administration", level: 1),
-            (kind: "farm", level: 3),
-            (kind: "pasture", level: 2),
-            (kind: "storehouse", level: 2, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
+            (kind: "farm", level: 1, count: 230),
+            (kind: "logging_camp", level: 1, count: 11),
+            (kind: "pasture", level: 1, count: 40),
+            (kind: "storehouse", level: 1, count: 4, stockpile: { "crop": 80000, "wood": 80000, "stone": 1000 }),
         ],
     ),
     (
@@ -86,11 +99,13 @@
         // Timber. Woodcutters and charcoal burners on the Fernrill, which floats logs down
         // the Ashbrook to the coast; ship timber for Kingsport, charcoal for Greyspire's ore.
         position: (633, 285),
+        // Timber town: its surplus wood fuels Kingsport.
+        population: { "peasant": 1500 },
         buildings: [
             (kind: "town_administration", level: 1),
-            (kind: "farm", level: 1),
-            (kind: "logging_camp", level: 3),
-            (kind: "storehouse", level: 1, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
+            (kind: "farm", level: 1, count: 43),
+            (kind: "logging_camp", level: 1, count: 15),
+            (kind: "storehouse", level: 1, count: 2, stockpile: { "crop": 30000, "wood": 30000, "stone": 1000 }),
         ],
     ),
     (
@@ -100,11 +115,13 @@
         // Fishing and sulphur. A harbour on the north-east shore of the volcanic main island,
         // facing Westhold across the water.
         position: (112, 590),
+        // Island woods: fuels itself and Westhold across the water.
+        population: { "peasant": 500 },
         buildings: [
             (kind: "town_administration", level: 1),
-            (kind: "farm", level: 1),
-            (kind: "logging_camp", level: 1),
-            (kind: "storehouse", level: 1, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
+            (kind: "farm", level: 1, count: 15),
+            (kind: "logging_camp", level: 1, count: 6),
+            (kind: "storehouse", level: 1, stockpile: { "crop": 10000, "wood": 10000, "stone": 1000 }),
         ],
     ),
     (
@@ -114,12 +131,15 @@
         // Mining. Iron and silver among the peaks, on the upper Kingsflow, so ore goes
         // downriver to Kingsport.
         position: (527, 410),
+        // Mining town: little farmland, so most of its grain comes from Brightvale.
+        population: { "peasant": 2000 },
         buildings: [
             (kind: "town_administration", level: 1),
-            (kind: "farm", level: 1),
-            (kind: "iron_mine", level: 3),
-            (kind: "quarry", level: 2),
-            (kind: "storehouse", level: 2, stockpile: { "crop": 900, "wood": 300, "stone": 300 }),
+            (kind: "farm", level: 1, count: 15),
+            (kind: "logging_camp", level: 1, count: 6),
+            (kind: "iron_mine", level: 1, count: 10),
+            (kind: "quarry", level: 1, count: 5),
+            (kind: "storehouse", level: 1, count: 2, stockpile: { "crop": 40000, "wood": 40000, "stone": 1000 }),
         ],
     ),
 ]

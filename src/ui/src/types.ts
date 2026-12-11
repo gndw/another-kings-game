@@ -62,8 +62,10 @@ export interface BuildingView {
   groundId: string | null;
   /** From 1 up to `kind.maxLevel`. */
   level: number;
+  /** How many of them; every amount here is for all of them together. */
+  count: number;
   levelName: string;
-  /** Inactive when it couldn't get what it needs today; it then produces nothing. */
+  /** Inactive when it had no workers or couldn't get what it consumes today; it then produces nothing. */
   status: "active" | "inactive";
   /** Acres of its ground it takes at this level; null if it needs no ground. */
   acres: number | null;
@@ -81,9 +83,12 @@ export interface BuildingView {
   stewards: boolean;
   /** What it holds of its own (food for its workers, output not yet collected); empty if it has no internal storage. */
   internalStorage: InternalStorageView[];
-  /** Who works it at this level. */
+  /** Who works it at this level: how many of each class it needs. */
   workers: WorkersView[];
-  /** What it needs each day at this level to stay active: its own consumption plus its workers' needs. */
+  /** How many workers it got today, out of how many it needs. */
+  staffAssigned: number;
+  staffNeeded: number;
+  /** What it consumes each day at this level to stay active (its workers eat as part of the population). */
   consumes: ResourceAmountView[];
   /** Null at the highest level. */
   nextUpgrade: UpgradeView | null;
@@ -214,8 +219,22 @@ export interface SettlementRowView {
   /** The kingdom holding this settlement; null when unclaimed. */
   kingdom: KingdomRefView | null;
   isCapital: boolean;
+  /** Its people, by population class. */
+  population: PopulationGroupView[];
+  /** How well its people ate today, from 0 to 1. */
+  fed: number;
+  /** How many of its people could work today, and how many its buildings employ. */
+  workforce: number;
+  employed: number;
   buildings: BuildingView[];
   stockpile: StockpileView;
+}
+
+/** How many people of one population class live in a settlement. */
+export interface PopulationGroupView {
+  id: string;
+  name: string;
+  count: number;
 }
 
 /** A row of the Kingdoms screen (`get_kingdoms`). */
@@ -243,7 +262,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "delivered" | "shipped" | "received";
+export type ActionKind = "consumed" | "produced" | "eaten" | "delivered" | "shipped" | "received";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {

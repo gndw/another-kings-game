@@ -25,11 +25,15 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
           b.acres !== null && `${formatNumber(b.acres)} ac`,
         ].filter(Boolean);
         const holds = b.internalStorage.map((h) => `${formatNumber(h.amount)}/${formatNumber(h.capacity)} ${h.name}`).join(", ");
-        const workers = b.workers.map((w) => `${formatNumber(w.count)} ${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
+        const kinds = b.workers.map((w) => `${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
+        const workers = b.staffNeeded > 0 ? `${formatNumber(b.staffAssigned)}/${formatNumber(b.staffNeeded)} ${kinds}` : "";
         return (
           <li key={b.kind.id} className={inactive ? "text-muted-foreground" : ""}>
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-semibold">{b.kind.name}</span>
+              <span className="font-semibold">
+                {b.kind.name}
+                {b.count > 1 && <span className="ml-1 font-normal text-muted-foreground tabular-nums">×{formatNumber(b.count)}</span>}
+              </span>
               <span className="text-[10px] tracking-wider text-muted-foreground uppercase tabular-nums">
                 {inactive && <span className="mr-1.5 text-foreground">Inactive</span>}
                 Lv {b.level}/{b.kind.maxLevel}
@@ -40,7 +44,11 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
             {b.demands.length > 0 && <div className="text-[10px] tabular-nums">Wants: {amounts(b.demands)}</div>}
             {facts.length > 0 && <div className="text-muted-foreground tabular-nums">{facts.join(" · ")} / day</div>}
             {holds && <div className="text-[10px] text-muted-foreground tabular-nums">Holds: {holds}</div>}
-            {workers && <div className="text-[10px] text-muted-foreground tabular-nums">Workers: {workers}</div>}
+            {workers && (
+              <div className={`text-[10px] tabular-nums ${b.staffAssigned < b.staffNeeded ? "text-foreground" : "text-muted-foreground"}`}>
+                Workers: {workers}
+              </div>
+            )}
             {b.nextUpgrade && (
               <div className="text-[10px] text-muted-foreground tabular-nums">
                 Next {b.nextUpgrade.name}: {amounts(b.nextUpgrade.cost)}

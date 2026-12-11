@@ -22,6 +22,9 @@ pub enum Action {
     Consumed(Vec<ResourceAmount>),
     /// The building made these into its internal storage (`producing_resources`).
     Produced(Vec<ResourceAmount>),
+    /// The town's people ate these from the storehouses (`feeding_population`). Written on the
+    /// town administration.
+    Eaten(Vec<ResourceAmount>),
     /// The town administration carried these from the building to `to`: from a storehouse to a
     /// building's internal storage for its needs (`feeding_buildings`), or from a producer to a
     /// storehouse (`administering_production`).

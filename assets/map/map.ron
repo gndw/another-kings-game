@@ -22,7 +22,7 @@
         (
             id: "westreach",
             name: "Westhold",
-            grounds: { "open_land": 2400 },
+            grounds: { "open_land": 7200 },
             territory: [
                 (outer: [
                     (130, 545), (149, 519), (165, 515), (181, 512), (196, 510), (210, 511), (225, 515), (239, 517),
@@ -35,7 +35,7 @@
         (
             id: "brightvale",
             name: "Brightvale",
-            grounds: { "open_land": 17000, "forest": 1000 },
+            grounds: { "open_land": 51000, "forest": 3000 },
             territory: [
                 (outer: [
                     (300, 490), (311, 485), (321, 480), (332, 475), (341, 468), (349, 460), (359, 456), (369, 456),
@@ -48,7 +48,7 @@
         (
             id: "greyspire",
             name: "Greyspire",
-            grounds: { "open_land": 600, "forest": 600, "stone_deposit": 5400, "iron_deposit": 3600 },
+            grounds: { "open_land": 1800, "forest": 1800, "stone_deposit": 16200, "iron_deposit": 10800 },
             territory: [
                 (outer: [
                     (409, 410), (418, 408), (430, 409), (441, 409), (449, 405), (457, 400), (468, 398), (481, 398),
@@ -62,7 +62,7 @@
         (
             id: "kingsmouth",
             name: "Kingsport",
-            grounds: { "open_land": 10000, "forest": 700 },
+            grounds: { "open_land": 30000, "forest": 2100 },
             territory: [
                 (outer: [
                     (448, 472), (458, 464), (467, 462), (476, 457), (487, 454), (491, 444), (499, 441), (518, 444),
@@ -76,7 +76,7 @@
         (
             id: "ashwood",
             name: "Ashwood",
-            grounds: { "open_land": 2900, "forest": 13300 },
+            grounds: { "open_land": 8700, "forest": 39900 },
             territory: [
                 (outer: [
                     (538, 303), (545, 295), (554, 289), (560, 280), (563, 269), (567, 258), (574, 250), (583, 244),
@@ -89,7 +89,7 @@
         (
             id: "thornmark",
             name: "Graylake",
-            grounds: { "open_land": 6400, "forest": 2600, "stone_deposit": 2600 },
+            grounds: { "open_land": 19200, "forest": 7800, "stone_deposit": 7800 },
             territory: [
                 (outer: [
                     (659, 204), (669, 197), (676, 188), (682, 177), (688, 167), (696, 158), (704, 149), (714, 142),
@@ -108,7 +108,7 @@
         (
             id: "frostholm",
             name: "Frostholm",
-            grounds: { "open_land": 500, "forest": 3100, "stone_deposit": 2600, "iron_deposit": 2100 },
+            grounds: { "open_land": 1500, "forest": 9300, "stone_deposit": 7800, "iron_deposit": 6300 },
             territory: [
                 (outer: [
                     (965, 37), (971, 43), (978, 51), (972, 62), (961, 71), (953, 81), (941, 88), (929, 95),
@@ -122,7 +122,7 @@
         (
             id: "emberfell",
             name: "Emberfell",
-            grounds: { "open_land": 1000, "forest": 4800, "stone_deposit": 1000 },
+            grounds: { "open_land": 3000, "forest": 14400, "stone_deposit": 3000 },
             territory: [
                 (outer: [
                     (147, 644), (141, 656), (132, 666), (126, 680), (113, 684), (101, 684), (90, 679), (82, 671),
@@ -143,7 +143,7 @@
         (
             id: "fennmoor",
             name: "Fennmoor",
-            grounds: { "open_land": 500 },
+            grounds: { "open_land": 1500 },
             territory: [
                 (outer: [
                     (622, 606), (625, 611), (627, 618), (617, 626), (606, 633), (591, 638), (579, 643), (567, 649),

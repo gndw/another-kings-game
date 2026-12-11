@@ -1,14 +1,19 @@
-// Population classes: the kinds of people who work the buildings (buildings.ron → `workers`).
+// Population classes: the kinds of people who live in settlements (settlements.ron → `population`)
+// and work their buildings (buildings.ron → `workers`).
 // Add a class here and use it in buildings.ron; no code changes needed.
 //
 // id: what buildings.ron refers to.
 // name: shown in the UI.
-// needs: what one person of the class consumes each day, as (resource, amount). A building
-//        needs this times its number of workers, on top of its own `consumes`.
+// needs: what one person of the class consumes each day, as (resource, amount). 1 crop is about
+//        1 kg of grain (a day's food); 1 wood is about 1 kg of firewood (cooking and heat).
+//        Everyone in a settlement eats, working or not.
+// workforce: the share of the class (0 to 1) who can work the buildings, when fed; the rest
+//            are children, the old and those who keep house.
 [
     (
         id: "peasant",
         name: "Peasant",
-        needs: [(resource: "crop", amount: 1)],
+        needs: [(resource: "crop", amount: 1), (resource: "wood", amount: 1)],
+        workforce: 0.5,
     ),
 ]

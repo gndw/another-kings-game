@@ -23,7 +23,7 @@ pub fn stewarding_trade(
     capitals: Query<&SettlementCapitalOf>,
     kingdoms: Query<&KingdomSettlements>,
     settlements: Query<&SettlementBuildings>,
-    buildings: Query<(&BuildingOfKind, &BuildingLevel)>,
+    buildings: Query<(&BuildingOfKind, &BuildingLevel, &BuildingCount)>,
     kinds: Query<(&BuildingKindUpgrades, Option<&BuildingKindCapacity>, Has<BuildingKindAdministration>)>,
     mut stockpiles: Query<&mut BuildingStockpile>,
     mut administrations: Query<(&mut BuildingDemands, &BuildingReserves)>,
@@ -44,12 +44,12 @@ pub fn stewarding_trade(
                 let mut administration = None;
                 let mut stores = Vec::new();
                 for building in settlements.get(settlement).ok()?.iter() {
-                    let Ok((of_kind, level)) = buildings.get(building) else { continue };
+                    let Ok((of_kind, level, count)) = buildings.get(building) else { continue };
                     let Ok((upgrades, capacity, administers)) = kinds.get(of_kind.0) else { continue };
                     if administers {
                         administration.get_or_insert(building);
                     }
-                    if let (Some(c), Some(m)) = (capacity, upgrades.multipliers(level.0)) {
+                    if let (Some(c), Some(m)) = (capacity, upgrades.scaled(level.0, count.0)) {
                         stores.push((building, scale(c.0, m.capacity)));
                     }
                 }

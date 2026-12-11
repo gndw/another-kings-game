@@ -26,6 +26,8 @@ pub struct BuildingView {
     pub ground_id: Option<String>,
     /// From 1 up to `kind.max_level`.
     pub level: u32,
+    /// How many of them the settlement has; every amount here is for all of them together.
+    pub count: u32,
     pub level_name: String,
     pub status: BuildingStatusView,
     /// Acres of its ground it takes at this level; `None` if it needs no ground.
@@ -46,10 +48,13 @@ pub struct BuildingView {
     pub internal_storage: Vec<InternalStorageView>,
     /// What it produces each day at this level, while active.
     pub produces: Vec<ResourceAmountView>,
-    /// Who works it at this level.
+    /// Who works it at this level: how many of each class it needs.
     pub workers: Vec<WorkersView>,
-    /// What it needs each day at this level to stay active: its own consumption plus what its
-    /// workers need.
+    /// How many workers it got today, out of how many it needs.
+    pub staff_assigned: u32,
+    pub staff_needed: u32,
+    /// What it consumes each day at this level to stay active (its workers eat as part of the
+    /// population).
     pub consumes: Vec<ResourceAmountView>,
     /// The next level up and its cost; `None` at the highest level.
     pub next_upgrade: Option<UpgradeView>,
@@ -111,10 +116,12 @@ impl BuildingView {
     pub fn of(world: &World, building: Entity) -> Option<Self> {
         let b = world.get_entity(building).ok()?;
         let level = b.get::<BuildingLevel>()?.0;
+        let count = b.get::<BuildingCount>()?.0;
+        let staff = b.get::<BuildingStaff>().copied().unwrap_or_default();
         let kind_entity = b.get::<BuildingOfKind>()?.0;
         let kind = world.get_entity(kind_entity).ok()?;
         let upgrades = kind.get::<BuildingKindUpgrades>()?;
-        let m = upgrades.multipliers(level)?;
+        let m = upgrades.scaled(level, count)?;
         Some(BuildingView {
             kind: BuildingKindRefView::of(world, kind_entity)?,
             ground_id: kind
@@ -122,6 +129,7 @@ impl BuildingView {
                 .and_then(|g| world.get::<GroundId>(g.0))
                 .map(|id| id.0.clone()),
             level,
+            count,
             level_name: upgrades.level_name(level)?,
             status: match b.get::<BuildingStatus>().copied().unwrap_or_default() {
                 BuildingStatus::Active => BuildingStatusView::Active,
@@ -180,9 +188,9 @@ impl BuildingView {
                         .collect()
                 })
                 .unwrap_or_default(),
-            consumes: daily_needs(kind.get::<BuildingKindConsumes>(), kind.get::<BuildingKindWorkers>(), m, |p| {
-                world.get::<PopulationNeeds>(p).map(|n| n.0.as_slice())
-            })
+            staff_assigned: staff.assigned,
+            staff_needed: staff.needed,
+            consumes: daily_needs(kind.get::<BuildingKindConsumes>(), m)
             .into_iter()
             .filter_map(|(r, n)| ResourceAmountView::of(world, r, n))
             .collect(),

@@ -21,9 +21,31 @@ pub struct BuildingOfKind(pub Entity);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BuildingLevel(pub u32);
 
-/// Whether it worked today. Set on the first day of each day: a building whose internal
-/// storage held all it needs is `Active` and produces; one that didn't is `Inactive` and
-/// produces nothing. A storehouse holds its goods either way.
+/// How many of this kind the settlement has (all at the same level). Everything the kind does
+/// scales with it: acres, workers, output, consumption, storage. Use
+/// `BuildingKindUpgrades::scaled(level, count)` for the multipliers.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BuildingCount(pub u32);
+
+/// Its workers today: how many it got from the settlement's workforce (`staffing_buildings`),
+/// out of how many it needs. A building with none can't work; one short of workers makes that
+/// share of its output.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct BuildingStaff {
+    pub assigned: u32,
+    pub needed: u32,
+}
+
+impl BuildingStaff {
+    /// The share of its workers it has, from 0 to 1; 1 if it needs none.
+    pub fn share(&self) -> f32 {
+        if self.needed == 0 { 1.0 } else { self.assigned as f32 / self.needed as f32 }
+    }
+}
+
+/// Whether it worked today: a building with workers whose internal storage held all it
+/// consumes is `Active` and produces; one without is `Inactive` and produces nothing. A
+/// storehouse holds its goods either way.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BuildingStatus {
     #[default]

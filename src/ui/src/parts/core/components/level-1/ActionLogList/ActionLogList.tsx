@@ -17,6 +17,8 @@ const describe = (e: ActionLogEntryView): string => {
       return `${e.building} consumed ${goods}`;
     case "produced":
       return `${e.building} produced ${goods}`;
+    case "eaten":
+      return `People ate ${goods}`;
     case "delivered":
       return `Administration delivered ${goods} from ${e.building} to ${e.to ?? "?"}`;
     case "shipped":
