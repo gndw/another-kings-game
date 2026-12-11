@@ -23,8 +23,9 @@
     (
         from: "kingsport",
         to: "ashwood",
-        // North, keeping east of the Greyspire mountains.
-        path: [(577, 420), (583, 385), (598, 352), (607, 318)],
+        // North-east across the Kingsport plains, well clear of the Greyspire
+        // mountains, then up into the wood.
+        path: [(595, 430), (612, 400), (625, 370), (630, 330)],
     ),
     (
         from: "ashwood",
