@@ -2,7 +2,7 @@ import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/parts/core/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
-import type { ActionLogEntryView, LandView, SettlementRowView, SettlementView } from "@/types";
+import type { ActionLogEntryView, BuildingView, LandView, SettlementRowView, SettlementView } from "@/types";
 import SettlementCard from "../../level-1/SettlementCard/SettlementCard";
 import GroundList from "../../level-1/GroundList/GroundList";
 import BuildingList from "../../level-1/BuildingList/BuildingList";
@@ -26,6 +26,9 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   </section>
 );
 
+/** Where a building goes in the panel: the steward, the administration and storehouses first, then the rest in the settlement's order. */
+const rank = (b: BuildingView) => (b.stewards ? 0 : b.administers ? 1 : b.capacity !== null ? 2 : 3);
+
 const LandPanel = ({ land, settlement, settlementState, actionLog, onClose }: LandPanelProps) => {
 
   return (
@@ -47,12 +50,9 @@ const LandPanel = ({ land, settlement, settlementState, actionLog, onClose }: La
         )}
         {settlementState && (
           <Section title="Buildings">
-            <BuildingList buildings={settlementState.buildings} />
+            <BuildingList buildings={[...settlementState.buildings].sort((a, b) => rank(a) - rank(b))} />
           </Section>
         )}
-        <Section title="Grounds">
-          <GroundList grounds={land.grounds} />
-        </Section>
         {actionLog && (
           <Section title="Log">
             <div className="max-h-80 overflow-y-auto pr-1">
@@ -60,6 +60,9 @@ const LandPanel = ({ land, settlement, settlementState, actionLog, onClose }: La
             </div>
           </Section>
         )}
+        <Section title="Grounds">
+          <GroundList grounds={land.grounds} />
+        </Section>
       </CardContent>
     </Card>
   );
