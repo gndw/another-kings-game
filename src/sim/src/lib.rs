@@ -42,6 +42,13 @@ impl Simulation {
         world.add_schedule(on_day);
         // The town administration reacts to each building's production as it happens.
         world.add_observer(systems::administering_production);
+
+        // Before the first day, staff the buildings and work out each town's reserves, so the game
+        // opens with people at work and day 1's harvest is stored as goods the town needs.
+        let mut on_start = Schedule::default();
+        on_start.add_systems((systems::staffing_buildings, systems::assessing_demands).chain());
+        on_start.run(&mut world);
+
         let mut tick = Schedule::default();
         // Every action of the tick (from `OnDay` too) is recorded at its end.
         tick.add_systems((systems::advancing_date, systems::recording_actions).chain());
