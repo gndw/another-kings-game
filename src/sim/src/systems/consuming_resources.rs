@@ -3,10 +3,6 @@ use bevy_ecs::prelude::*;
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 
-/// Every building uses up what it consumes today, after [`feeding_buildings`](super::feeding_buildings)
-/// in [`OnDay`](super::OnDay), from its internal storage. A building with workers that holds all
-/// it consumes takes it and is `Active`; one with no workers, or short of what it consumes, takes
-/// nothing and is `Inactive` today. Writes `Consumed`.
 pub fn consuming_resources(
     mut log: MessageWriter<ActionMessage>,
     mut buildings: Query<(
@@ -21,10 +17,14 @@ pub fn consuming_resources(
     kinds: Query<(&BuildingKindUpgrades, Option<&BuildingKindConsumes>)>,
 ) {
     for (building, of_kind, level, count, staff, mut status, storage) in &mut buildings {
+        // What the building consumes today, at its level and count, and whether anyone works it.
         let Ok((upgrades, consumes)) = kinds.get(of_kind.0) else { continue };
         let Some(m) = upgrades.scaled(level.0, count.0) else { continue };
         let staffed = staff.needed == 0 || staff.assigned > 0;
         let needs = daily_needs(consumes, m);
+
+        // Use it up from the internal storage: all of it, or nothing if unstaffed or short.
+        // A building that consumes nothing only needs workers.
         let fed = match storage {
             _ if !staffed => false,
             _ if needs.is_empty() => true,
@@ -37,6 +37,8 @@ pub fn consuming_resources(
             }
             _ => false,
         };
+
+        // Only a building that got what it needs works today.
         *status = if fed { BuildingStatus::Active } else { BuildingStatus::Inactive };
     }
 }

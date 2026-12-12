@@ -4,14 +4,6 @@ use bevy_ecs::prelude::*;
 
 use crate::components::*;
 
-/// The town administration takes stock each day, after the day's production in
-/// [`OnDay`](super::OnDay): it adds up what its town needs a day (its people's needs and what
-/// its buildings consume), keeps
-/// `BuildingKindReserveDays` days of that as the town's reserve (`BuildingReserves`). When the
-/// storehouses hold less than half the reserve of a resource, it posts the whole shortfall as the
-/// town's demand (`BuildingDemands`), for the kingdom's steward
-/// ([`stewarding_trade`](super::stewarding_trade)) to fill: a town orders a full top-up once it
-/// runs low, rather than a little every day.
 pub fn assessing_demands(
     settlements: Query<(&SettlementBuildings, &SettlementPopulation)>,
     buildings: Query<(&BuildingOfKind, &BuildingLevel, &BuildingCount)>,
@@ -21,12 +13,16 @@ pub fn assessing_demands(
     mut administrations: Query<(&mut BuildingDemands, &mut BuildingReserves)>,
 ) {
     for (settlement_buildings, population) in &settlements {
+        // What the people need a day.
         let mut needs: BTreeMap<Entity, u32> = BTreeMap::new();
         for group in &population.0 {
             for need in populations.get(group.population).map(|n| n.0.as_slice()).unwrap_or_default() {
                 *needs.entry(need.resource).or_default() += need.amount * group.count;
             }
         }
+
+        // Go through the buildings: add what they consume a day to the needs, total what the
+        // storehouses hold, and find the administration with its reserve days.
         let mut held: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut administration = None;
         for building in settlement_buildings.iter() {
@@ -45,9 +41,16 @@ pub fn assessing_demands(
                 administration.get_or_insert((building, days.0));
             }
         }
+
+        // A town without an administration keeps no reserves and posts no demands.
         let Some((administration, days)) = administration else { continue };
         let Ok((mut demands, mut reserves)) = administrations.get_mut(administration) else { continue };
+
+        // The reserve is that many days of the town's needs.
         reserves.0 = needs.iter().map(|(&r, &n)| (r, n * days)).collect();
+
+        // Below half the reserve, demand the whole shortfall: one full top-up when stock runs low,
+        // rather than a little every day. The steward fills it.
         demands.0 = reserves
             .0
             .iter()

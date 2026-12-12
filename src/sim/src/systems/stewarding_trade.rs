@@ -11,12 +11,6 @@ struct Town {
     stores: Vec<(Entity, u32)>,
 }
 
-/// The steward's office of each kingdom's capital, last in [`OnDay`](super::OnDay), after
-/// [`assessing_demands`](super::assessing_demands): if it is active, it goes through the
-/// kingdom's towns in order and fills each one's demands from the others' surplus (what their
-/// storehouses hold above their own reserve), the largest surplus first, as far as the
-/// receiving storehouses have room. Goods arrive the same day. Each shipment writes `Shipped`
-/// on the sending town and `Received` on the receiving one, and lowers the demand it filled.
 pub fn stewarding_trade(
     stewards: Query<(&BuildingOfKind, &BuildingStatus, &BuildingSettlement)>,
     stewardship: Query<(), With<BuildingKindStewardship>>,
@@ -30,9 +24,12 @@ pub fn stewarding_trade(
     mut log: MessageWriter<ActionMessage>,
 ) {
     for (of_kind, status, located) in &stewards {
+        // Only an active steward's office trades.
         if !stewardship.contains(of_kind.0) || *status != BuildingStatus::Active {
             continue;
         }
+
+        // Its settlement is a capital: find the kingdom, and all its settlements.
         let Ok(capital_of) = capitals.get(located.0) else { continue };
         let Ok(kingdom_settlements) = kingdoms.get(capital_of.get()) else { continue };
 
@@ -57,6 +54,7 @@ pub fn stewarding_trade(
             })
             .collect();
 
+        // Go through the towns in order, and fill what each one demands.
         for to in 0..towns.len() {
             let Ok((demands, _)) = administrations.get(towns[to].administration) else { continue };
             let wants: Vec<(Entity, u32)> = demands.0.iter().map(|(&r, &n)| (r, n)).collect();
@@ -69,12 +67,15 @@ pub fn stewarding_trade(
                     .collect();
                 suppliers.sort_by(|a, b| b.1.cmp(&a.1));
 
+                // Ship from one supplier after another until the demand is filled or there is no room.
                 let mut left = want;
                 for (from, spare) in suppliers {
                     let amount = left.min(spare).min(room(&towns[to], &stockpiles));
                     if amount == 0 {
                         break;
                     }
+
+                    // Take the goods out of the supplier's storehouses, in order.
                     let mut owed = amount;
                     for &(store, _) in &towns[from].stores {
                         if let Ok(mut stockpile) = stockpiles.get_mut(store) {
@@ -82,6 +83,8 @@ pub fn stewarding_trade(
                         }
                     }
                     let sent = amount - owed;
+
+                    // Put them into the receiving town's storehouses the same day.
                     let mut unplaced = sent;
                     for &(store, capacity) in &towns[to].stores {
                         if let Ok(mut stockpile) = stockpiles.get_mut(store) {
@@ -89,6 +92,8 @@ pub fn stewarding_trade(
                         }
                     }
                     left -= sent;
+
+                    // Log the shipment on both towns.
                     let goods = [(resource, sent)];
                     log.write_batch(ActionMessage::of(towns[from].administration, goods, |goods| Action::Shipped {
                         to: towns[to].settlement,
@@ -99,6 +104,8 @@ pub fn stewarding_trade(
                         goods,
                     }));
                 }
+
+                // Lower the demand by what arrived, or clear it if it was filled.
                 if let Ok((mut demands, _)) = administrations.get_mut(towns[to].administration) {
                     match left {
                         0 => demands.0.remove(&resource),
@@ -110,20 +117,20 @@ pub fn stewarding_trade(
     }
 }
 
-/// What `town`'s storehouses hold of `resource` above the reserve its administration keeps.
 fn surplus(
     town: &Town,
     resource: Entity,
     stockpiles: &Query<&mut BuildingStockpile>,
     administrations: &Query<(&mut BuildingDemands, &BuildingReserves)>,
 ) -> u32 {
+    // What the storehouses hold above the reserve the administration keeps.
     let held: u32 = town.stores.iter().filter_map(|&(s, _)| stockpiles.get(s).ok()).map(|s| s.get(resource)).sum();
     let reserve = administrations.get(town.administration).ok().and_then(|(_, r)| r.0.get(&resource).copied()).unwrap_or(0);
     held.saturating_sub(reserve)
 }
 
-/// How much more `town`'s storehouses can take, all resources together.
 fn room(town: &Town, stockpiles: &Query<&mut BuildingStockpile>) -> u32 {
+    // The free room in every storehouse, all resources together.
     town.stores
         .iter()
         .filter_map(|&(s, capacity)| stockpiles.get(s).ok().map(|st| capacity.saturating_sub(st.total())))
