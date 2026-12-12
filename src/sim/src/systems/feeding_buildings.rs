@@ -5,9 +5,8 @@ use crate::messages::{Action, ActionMessage};
 
 pub fn feeding_buildings(
     settlements: Query<&SettlementBuildings>,
-    buildings: Query<(&BuildingOfKind, &BuildingLevel, &BuildingCount, &BuildingStaff)>,
+    buildings: Query<(&BuildingOfKind, &BuildingCount, &BuildingStaff)>,
     kinds: Query<(
-        &BuildingKindUpgrades,
         Option<&BuildingKindConsumes>,
         Option<&BuildingKindInternalStorage>,
         Has<BuildingKindAdministration>,
@@ -24,15 +23,14 @@ pub fn feeding_buildings(
         let mut needing = Vec::new();
         let mut working = false;
         for building in settlement_buildings.iter() {
-            let Ok((of_kind, level, count, staff)) = buildings.get(building) else { continue };
-            let Ok((upgrades, consumes, internal, administers)) = kinds.get(of_kind.0) else { continue };
-            let Some(m) = upgrades.scaled(level.0, count.0) else { continue };
+            let Ok((of_kind, count, staff)) = buildings.get(building) else { continue };
+            let Ok((consumes, internal, administers)) = kinds.get(of_kind.0) else { continue };
             if administers && staff.assigned > 0 {
                 working = true;
             }
-            let needs = daily_needs(consumes, m);
+            let needs = daily_needs(consumes, count.0);
             if let (false, Some(internal)) = (needs.is_empty(), internal) {
-                needing.push((building, needs, internal.clone(), m));
+                needing.push((building, needs, internal.clone(), count.0));
             }
         }
 
@@ -48,11 +46,11 @@ pub fn feeding_buildings(
     }
 }
 
-/// A building, what it consumes today, and its kind's internal storage with its multipliers.
-type Needing = (Entity, Vec<(Entity, u32)>, BuildingKindInternalStorage, LevelMultipliers);
+/// A building, what it consumes today, and its kind's internal storage with its count.
+type Needing = (Entity, Vec<(Entity, u32)>, BuildingKindInternalStorage, u32);
 
 fn deliver(
-    (building, needs, kind_storage, m): &Needing,
+    (building, needs, kind_storage, count): &Needing,
     stores: &[Entity],
     stockpiles: &mut Query<&mut BuildingStockpile>,
     internals: &mut Query<&mut BuildingInternalStorage>,
@@ -60,7 +58,7 @@ fn deliver(
 ) {
     let Ok(mut storage) = internals.get_mut(*building) else { return };
 
-    // What it lacks of each need (validation makes sure each need fits its internal storage).
+    // What it lacks of each need (its internal storage always has room for a day of them).
     let lacks: Vec<(Entity, u32)> =
         needs.iter().map(|&(r, n)| (r, n.saturating_sub(storage.get(r)))).filter(|&(_, n)| n > 0).collect();
 
@@ -83,7 +81,7 @@ fn deliver(
                 given[i].push((r, took));
             }
         }
-        storage.put(r, n - owed, kind_storage.capacity(r, *m));
+        storage.put(r, n - owed, kind_storage.capacity(r, *count));
     }
 
     // Log a delivery for each store that gave something.

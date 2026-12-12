@@ -8,20 +8,18 @@ pub fn consuming_resources(
     mut buildings: Query<(
         Entity,
         &BuildingOfKind,
-        &BuildingLevel,
         &BuildingCount,
         &BuildingStaff,
         &mut BuildingStatus,
         Option<&mut BuildingInternalStorage>,
     )>,
-    kinds: Query<(&BuildingKindUpgrades, Option<&BuildingKindConsumes>)>,
+    kinds: Query<Option<&BuildingKindConsumes>>,
 ) {
-    for (building, of_kind, level, count, staff, mut status, storage) in &mut buildings {
-        // What the building consumes today, at its level and count, and whether anyone works it.
-        let Ok((upgrades, consumes)) = kinds.get(of_kind.0) else { continue };
-        let Some(m) = upgrades.scaled(level.0, count.0) else { continue };
+    for (building, of_kind, count, staff, mut status, storage) in &mut buildings {
+        // What the building consumes today, and whether anyone works it.
+        let Ok(consumes) = kinds.get(of_kind.0) else { continue };
         let staffed = staff.needed == 0 || staff.assigned > 0;
-        let needs = daily_needs(consumes, m);
+        let needs = daily_needs(consumes, count.0);
 
         // Use it up from the internal storage: all of it, or nothing if unstaffed or short.
         // A building that consumes nothing only needs workers.

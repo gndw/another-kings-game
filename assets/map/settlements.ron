@@ -5,10 +5,9 @@
 // name: must equal the name of its land in map.ron.
 // population: how many people of each population class (populations.ron) live there. Everyone
 //             eats each day; a share of them (the class's `workforce`) work the buildings.
-// buildings: what it has built, each a `kind` from buildings.ron, a `level` (from 1) and a
-//            `count` (how many, 1 if left out). At most one entry per kind (raise its count or
-//            level instead); those that need ground may not together take more acres of a ground
-//            than the land holds. Leave ground free to build on later. Every settlement has
+// buildings: what it has built, each a `kind` from buildings.ron and a `count` (how many, 1 if
+//            left out). At most one entry per kind (raise its count instead); those that need
+//            ground may not together take more acres of a ground than the land holds. Leave ground free to build on later. Every settlement has
 //            exactly one town administration, and a kingdom's capital (kingdoms.ron) exactly one
 //            steward's office; no other settlement has one. Workers are sent in list order, so
 //            list the administration first, then what matters most (farms, then fuel).
@@ -30,12 +29,12 @@
         // from Ashwood.
         population: { "peasant": 10000 },
         buildings: [
-            (kind: "town_administration", level: 1),
-            (kind: "stewards_office", level: 1),
-            (kind: "farm", level: 1, count: 240),
-            (kind: "logging_camp", level: 1, count: 20),
-            (kind: "pasture", level: 1, count: 10),
-            (kind: "storehouse", level: 1, count: 8, stockpile: { "crop": 200000, "wood": 200000, "stone": 1000 }),
+            (kind: "town_administration"),
+            (kind: "stewards_office"),
+            (kind: "farm", count: 240),
+            (kind: "logging_camp", count: 20),
+            (kind: "pasture", count: 10),
+            (kind: "storehouse", count: 8, stockpile: { "crop": 200000, "wood": 200000, "stone": 1000 }),
         ],
     ),
     (
@@ -49,11 +48,11 @@
         // Fortress: grows its own grain; all its fuel comes from Emberfell's woods.
         population: { "peasant": 1500 },
         buildings: [
-            (kind: "town_administration", level: 1),
-            (kind: "stewards_office", level: 1),
-            (kind: "farm", level: 1, count: 45),
-            (kind: "pasture", level: 1, count: 20),
-            (kind: "storehouse", level: 1, count: 2, stockpile: { "crop": 30000, "wood": 30000, "stone": 1000 }),
+            (kind: "town_administration"),
+            (kind: "stewards_office"),
+            (kind: "farm", count: 45),
+            (kind: "pasture", count: 20),
+            (kind: "storehouse", count: 2, stockpile: { "crop": 30000, "wood": 30000, "stone": 1000 }),
         ],
     ),
     (
@@ -67,13 +66,13 @@
         // Alone in its kingdom, so it must feed and fuel itself.
         population: { "peasant": 2000 },
         buildings: [
-            (kind: "town_administration", level: 1),
-            (kind: "stewards_office", level: 1),
-            (kind: "farm", level: 1, count: 60),
-            (kind: "logging_camp", level: 1, count: 6),
-            (kind: "pasture", level: 1, count: 20),
-            (kind: "quarry", level: 1, count: 4),
-            (kind: "storehouse", level: 1, count: 2, stockpile: { "crop": 40000, "wood": 40000, "stone": 1000 }),
+            (kind: "town_administration"),
+            (kind: "stewards_office"),
+            (kind: "farm", count: 60),
+            (kind: "logging_camp", count: 6),
+            (kind: "pasture", count: 20),
+            (kind: "quarry", count: 4),
+            (kind: "storehouse", count: 2, stockpile: { "crop": 40000, "wood": 40000, "stone": 1000 }),
         ],
     ),
     (
@@ -86,11 +85,11 @@
         // The breadbasket: its surplus grain feeds Kingsport and Greyspire.
         population: { "peasant": 4000 },
         buildings: [
-            (kind: "town_administration", level: 1),
-            (kind: "farm", level: 1, count: 230),
-            (kind: "logging_camp", level: 1, count: 11),
-            (kind: "pasture", level: 1, count: 40),
-            (kind: "storehouse", level: 1, count: 4, stockpile: { "crop": 80000, "wood": 80000, "stone": 1000 }),
+            (kind: "town_administration"),
+            (kind: "farm", count: 230),
+            (kind: "logging_camp", count: 11),
+            (kind: "pasture", count: 40),
+            (kind: "storehouse", count: 4, stockpile: { "crop": 80000, "wood": 80000, "stone": 1000 }),
         ],
     ),
     (
@@ -103,10 +102,10 @@
         // Timber town: its surplus wood fuels Kingsport.
         population: { "peasant": 1500 },
         buildings: [
-            (kind: "town_administration", level: 1),
-            (kind: "farm", level: 1, count: 43),
-            (kind: "logging_camp", level: 1, count: 15),
-            (kind: "storehouse", level: 1, count: 2, stockpile: { "crop": 30000, "wood": 30000, "stone": 1000 }),
+            (kind: "town_administration"),
+            (kind: "farm", count: 43),
+            (kind: "logging_camp", count: 15),
+            (kind: "storehouse", count: 2, stockpile: { "crop": 30000, "wood": 30000, "stone": 1000 }),
         ],
     ),
     (
@@ -119,10 +118,10 @@
         // Island woods: fuels itself and Westhold across the water.
         population: { "peasant": 500 },
         buildings: [
-            (kind: "town_administration", level: 1),
-            (kind: "farm", level: 1, count: 15),
-            (kind: "logging_camp", level: 1, count: 6),
-            (kind: "storehouse", level: 1, stockpile: { "crop": 10000, "wood": 10000, "stone": 1000 }),
+            (kind: "town_administration"),
+            (kind: "farm", count: 15),
+            (kind: "logging_camp", count: 6),
+            (kind: "storehouse", stockpile: { "crop": 10000, "wood": 10000, "stone": 1000 }),
         ],
     ),
     (
@@ -135,12 +134,12 @@
         // Mining town: little farmland, so most of its grain comes from Brightvale.
         population: { "peasant": 2000 },
         buildings: [
-            (kind: "town_administration", level: 1),
-            (kind: "farm", level: 1, count: 15),
-            (kind: "logging_camp", level: 1, count: 6),
-            (kind: "iron_mine", level: 1, count: 10),
-            (kind: "quarry", level: 1, count: 5),
-            (kind: "storehouse", level: 1, count: 2, stockpile: { "crop": 40000, "wood": 40000, "stone": 1000 }),
+            (kind: "town_administration"),
+            (kind: "farm", count: 15),
+            (kind: "logging_camp", count: 6),
+            (kind: "iron_mine", count: 10),
+            (kind: "quarry", count: 5),
+            (kind: "storehouse", count: 2, stockpile: { "crop": 40000, "wood": 40000, "stone": 1000 }),
         ],
     ),
 ]

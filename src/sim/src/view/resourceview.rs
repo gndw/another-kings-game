@@ -34,9 +34,4 @@ impl ResourceAmountView {
         let r = ResourceRefView::of(world, resource)?;
         Some(ResourceAmountView { id: r.id, name: r.name, amount })
     }
-
-    /// The views of `amounts`, each scaled by `multiplier`.
-    pub fn scaled(world: &World, amounts: &[ResourceAmount], multiplier: f32) -> Vec<Self> {
-        amounts.iter().filter_map(|a| Self::of(world, a.resource, scale(a.amount, multiplier))).collect()
-    }
 }

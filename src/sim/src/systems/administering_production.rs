@@ -8,8 +8,8 @@ pub fn administering_production(
     produced: On<BuildingProduced>,
     owners: Query<&BuildingSettlement>,
     settlements: Query<&SettlementBuildings>,
-    buildings: Query<(&BuildingOfKind, &BuildingLevel, &BuildingCount, &BuildingStatus)>,
-    kinds: Query<(&BuildingKindUpgrades, Option<&BuildingKindCapacity>, Option<&BuildingKindUnneededGoodsShare>)>,
+    buildings: Query<(&BuildingOfKind, &BuildingCount, &BuildingStatus)>,
+    kinds: Query<(Option<&BuildingKindCapacity>, Option<&BuildingKindUnneededGoodsShare>)>,
     mut stockpiles: Query<&mut BuildingStockpile>,
     mut internals: Query<&mut BuildingInternalStorage>,
     reserves: Query<&BuildingReserves>,
@@ -27,15 +27,15 @@ pub fn administering_production(
     let mut unneeded_share = 1.0;
     let mut stores = Vec::new();
     for b in settlement_buildings.iter() {
-        let Ok((of_kind, level, count, status)) = buildings.get(b) else { continue };
-        let Ok((upgrades, capacity, unneeded)) = kinds.get(of_kind.0) else { continue };
+        let Ok((of_kind, count, status)) = buildings.get(b) else { continue };
+        let Ok((capacity, unneeded)) = kinds.get(of_kind.0) else { continue };
         if let (Some(unneeded), BuildingStatus::Active) = (unneeded, status) {
             active_administration = true;
             town_reserves = reserves.get(b).ok();
             unneeded_share = unneeded.0;
         }
-        if let (Some(c), Some(m)) = (capacity, upgrades.scaled(level.0, count.0)) {
-            stores.push((b, scale(c.0, m.capacity)));
+        if let Some(c) = capacity {
+            stores.push((b, c.0 * count.0));
         }
     }
 

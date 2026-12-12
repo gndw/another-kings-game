@@ -1,6 +1,6 @@
 //! A kind of building from `buildings.ron` (farm, storehouse…): what can be built, not a building
-//! that stands somewhere (those are `Building*`). Its base values are level 1; its upgrades
-//! (levels 2 and up) multiply them.
+//! that stands somewhere (those are `Building*`). Its values are for one building; a settlement's
+//! building has a `BuildingCount` of them, and everything scales with that.
 //!
 //! Which components a kind has says what it does, so systems pick kinds by querying for them:
 //! `BuildingKindGround` + `BuildingKindAcres` if it needs ground, `BuildingKindProduces` if it
@@ -26,20 +26,20 @@ pub struct BuildingKindName(pub String);
 #[relationship(relationship_target = GroundBuildingKinds)]
 pub struct BuildingKindGround(pub Entity);
 
-/// Acres of its ground it takes at level 1. Only on kinds that need ground.
+/// Acres of its ground it takes. Only on kinds that need ground.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindAcres(pub u32);
 
-/// What it produces each day at level 1. Only on kinds that produce; never empty.
+/// What it produces each day. Only on kinds that produce; never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindProduces(pub Vec<ResourceAmount>);
 
-/// What it consumes each day at level 1 (food for its workers). Only on kinds that consume;
+/// What it consumes each day to work. Only on kinds that consume;
 /// never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindConsumes(pub Vec<ResourceAmount>);
 
-/// Who works it at level 1: groups of a population class and how many, drawn each day from its
+/// Who works it: groups of a population class and how many, drawn each day from its
 /// settlement's workforce. Workers eat as part of the population, not as the building. Only on
 /// kinds that have workers; never empty.
 #[derive(Component, Debug, Clone)]
@@ -53,16 +53,17 @@ pub struct WorkerGroup {
     pub count: u32,
 }
 
-/// What it can hold of its own at level 1, as (resource, capacity): room for what it needs and
-/// what it produces in a day. Food is delivered into it and output is made into it; only the
-/// resources listed fit. Only on kinds that have internal storage; never empty.
+/// What it can hold of its own, as (resource, capacity): always room for a day of what it produces
+/// and of what it consumes (set from those when spawned, not listed in `buildings.ron`). Output is
+/// made into it and what it consumes is delivered into it; nothing else fits. Only on kinds that
+/// produce or consume; never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindInternalStorage(pub Vec<ResourceAmount>);
 
 impl BuildingKindInternalStorage {
-    /// How much of `resource` it holds at level multipliers `m`; 0 for resources not listed.
-    pub fn capacity(&self, resource: Entity, m: LevelMultipliers) -> u32 {
-        self.0.iter().find(|a| a.resource == resource).map_or(0, |a| scale(a.amount, m.internal_storage))
+    /// How much of `resource` `count` of them hold; 0 for resources it has no room for.
+    pub fn capacity(&self, resource: Entity, count: u32) -> u32 {
+        self.0.iter().find(|a| a.resource == resource).map_or(0, |a| a.amount * count)
     }
 }
 
@@ -90,106 +91,28 @@ pub struct BuildingKindUnneededGoodsShare(pub f32);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindStewardship;
 
-/// How much it can store at level 1, all resources together. Only on storage kinds.
+/// How much it can store, all resources together. Only on storage kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindCapacity(pub u32);
 
-/// What it costs to build (which gives level 1).
+/// What it costs to build.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingKindCost(pub Vec<ResourceAmount>);
 
-/// Its upgrades: levels 2 and up, in order. Empty if it cannot be upgraded.
-#[derive(Component, Debug, Clone, Default)]
-pub struct BuildingKindUpgrades(pub Vec<BuildingKindUpgrade>);
-
-/// One upgrade (one level from 2 up): how it scales the base values, and what it costs.
-#[derive(Debug, Clone)]
-pub struct BuildingKindUpgrade {
-    pub name: String,
-    pub multipliers: LevelMultipliers,
-    /// What it costs to reach this level from the one below.
-    pub cost: Vec<ResourceAmount>,
+/// What `count` buildings consume each day: their kind's `consumes`. Their workers eat as part of
+/// the settlement's population, not here.
+pub fn daily_needs(consumes: Option<&BuildingKindConsumes>, count: u32) -> Vec<(Entity, u32)> {
+    consumes.map(|c| c.0.iter().map(|a| (a.resource, a.amount * count)).collect()).unwrap_or_default()
 }
 
-/// How a level scales a kind's base values. Level 1 is [`LevelMultipliers::BASE`]. A multiplier
-/// a kind has no use for (acres for a storehouse) stays 1.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct LevelMultipliers {
-    pub acres: f32,
-    pub output: f32,
-    pub consumes: f32,
-    pub workers: f32,
-    pub internal_storage: f32,
-    pub capacity: f32,
+/// How many workers of each class `count` buildings need.
+pub fn workers_needed(workers: Option<&BuildingKindWorkers>, count: u32) -> Vec<(Entity, u32)> {
+    workers.map(|w| w.0.iter().map(|g| (g.population, g.count * count)).collect()).unwrap_or_default()
 }
 
-impl LevelMultipliers {
-    pub const BASE: LevelMultipliers = LevelMultipliers { acres: 1.0, output: 1.0, consumes: 1.0, workers: 1.0, internal_storage: 1.0, capacity: 1.0 };
-
-    /// These multipliers for `count` buildings: everything scales with how many there are.
-    pub fn times(self, count: u32) -> LevelMultipliers {
-        let n = count as f32;
-        LevelMultipliers {
-            acres: self.acres * n,
-            output: self.output * n,
-            consumes: self.consumes * n,
-            workers: self.workers * n,
-            internal_storage: self.internal_storage * n,
-            capacity: self.capacity * n,
-        }
-    }
-}
-
-/// What a building consumes each day at multipliers `m` (its level and count): its kind's
-/// `consumes`, scaled. Its workers eat as part of the settlement's population, not here.
-pub fn daily_needs(consumes: Option<&BuildingKindConsumes>, m: LevelMultipliers) -> Vec<(Entity, u32)> {
-    consumes
-        .map(|c| c.0.iter().map(|a| (a.resource, scale(a.amount, m.consumes))).filter(|&(_, n)| n > 0).collect())
-        .unwrap_or_default()
-}
-
-/// How many workers of each class a building needs at multipliers `m` (its level and count).
-pub fn workers_needed(workers: Option<&BuildingKindWorkers>, m: LevelMultipliers) -> Vec<(Entity, u32)> {
-    workers.map(|w| w.0.iter().map(|g| (g.population, scale(g.count, m.workers))).collect()).unwrap_or_default()
-}
-
-/// `amount` times `multiplier`, rounded to a whole number.
-pub fn scale(amount: u32, multiplier: f32) -> u32 {
-    (amount as f32 * multiplier).round() as u32
-}
-
-impl BuildingKindUpgrades {
-    /// The highest level: 1, plus one per upgrade.
-    pub fn max_level(&self) -> u32 {
-        1 + self.0.len() as u32
-    }
-
-    /// The upgrade that reached `level`; `None` for level 1 and for levels it doesn't have.
-    pub fn upgrade(&self, level: u32) -> Option<&BuildingKindUpgrade> {
-        self.0.get((level as usize).checked_sub(2)?)
-    }
-
-    /// The multipliers at `level` (from 1), or `None` past the highest level.
-    pub fn multipliers(&self, level: u32) -> Option<LevelMultipliers> {
-        match level {
-            0 => None,
-            1 => Some(LevelMultipliers::BASE),
-            _ => self.upgrade(level).map(|u| u.multipliers),
-        }
-    }
-
-    /// The multipliers for `count` buildings at `level`, or `None` past the highest level.
-    pub fn scaled(&self, level: u32, count: u32) -> Option<LevelMultipliers> {
-        self.multipliers(level).map(|m| m.times(count))
-    }
-
-    /// The name of `level`: "Level 1" for the base, else its upgrade's name.
-    pub fn level_name(&self, level: u32) -> Option<String> {
-        match level {
-            1 => Some("Level 1".to_string()),
-            _ => self.upgrade(level).map(|u| u.name.clone()),
-        }
-    }
+/// `amount` times `share`, rounded to a whole number.
+pub fn scale(amount: u32, share: f32) -> u32 {
+    (amount as f32 * share).round() as u32
 }
 
 /// Back-reference to every building of this kind.

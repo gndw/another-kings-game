@@ -23,12 +23,11 @@ export interface ResourceAmountView {
   amount: number;
 }
 
-/** A kind of building (`buildings.ron`): what it produces (empty for storage) and its highest level. */
+/** A kind of building (`buildings.ron`): what it produces (empty for storage). */
 export interface BuildingKindRefView {
   id: string;
   name: string;
   produces: ResourceRefView[];
-  maxLevel: number;
 }
 
 /** What a building holds of one resource in its internal storage, out of its room for it. */
@@ -48,32 +47,22 @@ export interface WorkersView {
   count: number;
 }
 
-/** The level a building can be upgraded to next, and what that costs. */
-export interface UpgradeView {
-  level: number;
-  name: string;
-  cost: ResourceAmountView[];
-}
-
 /** A building a settlement has built (`settlements.ron` → `buildings`). */
 export interface BuildingView {
   kind: BuildingKindRefView;
   /** The id of the ground it stands on; null if it needs none. */
   groundId: string | null;
-  /** From 1 up to `kind.maxLevel`. */
-  level: number;
   /** How many of them; every amount here is for all of them together. */
   count: number;
-  levelName: string;
   /** Inactive when it had no workers or couldn't get what it consumes today; it then produces nothing. */
   status: "active" | "inactive";
-  /** Acres of its ground it takes at this level; null if it needs no ground. */
+  /** Acres of its ground it takes; null if it needs no ground. */
   acres: number | null;
-  /** How much it stores at this level; null if it stores nothing. */
+  /** How much it stores; null if it stores nothing. */
   capacity: number | null;
   /** What it holds now, out of `capacity`; null if it stores nothing. */
   stockpile: StockpileView | null;
-  /** What it produces each day at this level, while active. */
+  /** What it produces each day, while active. */
   produces: ResourceAmountView[];
   /** Whether it is the town administration, which runs the settlement's logistics. */
   administers: boolean;
@@ -81,17 +70,15 @@ export interface BuildingView {
   demands: ResourceAmountView[];
   /** Whether it is the steward's office, which runs the kingdom's trade (only in a capital). */
   stewards: boolean;
-  /** What it holds of its own (food for its workers, output not yet collected); empty if it has no internal storage. */
+  /** What it holds of its own (output not yet collected, goods it will consume): room for a day of each. Empty if it neither produces nor consumes. */
   internalStorage: InternalStorageView[];
-  /** Who works it at this level: how many of each class it needs. */
+  /** Who works it: how many of each class it needs. */
   workers: WorkersView[];
   /** How many workers it got today, out of how many it needs. */
   staffAssigned: number;
   staffNeeded: number;
-  /** What it consumes each day at this level to stay active (its workers eat as part of the population). */
+  /** What it consumes each day to stay active (its workers eat as part of the population). */
   consumes: ResourceAmountView[];
-  /** Null at the highest level. */
-  nextUpgrade: UpgradeView | null;
 }
 
 /** Goods held: a storage building's, or a settlement's (all its storage buildings together). */

@@ -127,13 +127,6 @@ pub struct WorkersDef {
     pub count: u32,
 }
 
-/// Room for one resource in a building's internal storage, by `id`.
-#[derive(Debug, Clone, Deserialize)]
-pub struct InternalStorageDef {
-    pub resource: String,
-    pub capacity: u32,
-}
-
 /// An amount of a resource, by `id`: what a building produces, consumes or costs.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ResourceAmountDef {
@@ -151,10 +144,10 @@ pub struct BuildingDef {
     /// The `id` of the ground it stands on.
     #[serde(default)]
     pub ground: Option<String>,
-    /// Acres of its ground it takes at level 1.
+    /// Acres of its ground it takes.
     #[serde(default)]
     pub acres: Option<u32>,
-    /// How much it stores at level 1, all resources together; only storage buildings have it.
+    /// How much it stores, all resources together; only storage buildings have it.
     #[serde(default)]
     pub capacity: Option<u32>,
     /// Whether it is the town administration, which runs a settlement's logistics.
@@ -170,76 +163,18 @@ pub struct BuildingDef {
     /// Whether it is the steward's office, which runs a kingdom's trade between its towns.
     #[serde(default)]
     pub stewards: bool,
-    /// What it can hold of its own at level 1: room for a day of its needs and its output.
-    #[serde(default)]
-    pub internal_storage: Vec<InternalStorageDef>,
-    /// What it produces each day at level 1.
+    /// What it produces each day.
     #[serde(default)]
     pub produces: Vec<ResourceAmountDef>,
-    /// What it consumes each day at level 1, besides what its workers need.
+    /// What it consumes each day to work.
     #[serde(default)]
     pub consumes: Vec<ResourceAmountDef>,
-    /// Who works it at level 1; each worker needs what their population class needs.
+    /// Who works it, drawn from the settlement's workforce.
     #[serde(default)]
     pub workers: Vec<WorkersDef>,
-    /// What it costs to build (level 1).
+    /// What it costs to build.
     #[serde(default)]
     pub building_requirements: Vec<ResourceAmountDef>,
-    /// Levels 2 and up, in order.
-    #[serde(default)]
-    pub upgrades: Vec<UpgradeDef>,
-}
-
-/// One upgrade of a building. Each multiplier scales a base value, and is given exactly when the
-/// building has that value: `acres` if it needs ground, `output` if it produces, `consumes` if
-/// it consumes, `workers` if it has workers, `internal_storage` if it has internal storage,
-/// `capacity` if it stores.
-#[derive(Debug, Clone, Deserialize)]
-pub struct UpgradeDef {
-    pub name: String,
-    #[serde(default)]
-    pub acres_multiplier: Option<f32>,
-    #[serde(default)]
-    pub output_multiplier: Option<f32>,
-    #[serde(default)]
-    pub consumes_multiplier: Option<f32>,
-    #[serde(default)]
-    pub workers_multiplier: Option<f32>,
-    #[serde(default)]
-    pub internal_storage_multiplier: Option<f32>,
-    #[serde(default)]
-    pub capacity_multiplier: Option<f32>,
-    /// What it costs to reach this level from the one below.
-    #[serde(default)]
-    pub upgrade_requirements: Vec<ResourceAmountDef>,
-}
-
-impl UpgradeDef {
-    pub fn multipliers(&self) -> LevelMultipliers {
-        LevelMultipliers {
-            acres: self.acres_multiplier.unwrap_or(1.0),
-            output: self.output_multiplier.unwrap_or(1.0),
-            consumes: self.consumes_multiplier.unwrap_or(1.0),
-            workers: self.workers_multiplier.unwrap_or(1.0),
-            internal_storage: self.internal_storage_multiplier.unwrap_or(1.0),
-            capacity: self.capacity_multiplier.unwrap_or(1.0),
-        }
-    }
-}
-
-impl BuildingDef {
-    /// The multipliers at `level` (from 1), or `None` past the highest level.
-    pub fn multipliers(&self, level: u32) -> Option<LevelMultipliers> {
-        match level {
-            0 => None,
-            1 => Some(LevelMultipliers::BASE),
-            _ => self.upgrades.get(level as usize - 2).map(UpgradeDef::multipliers),
-        }
-    }
-
-    pub fn max_level(&self) -> u32 {
-        1 + self.upgrades.len() as u32
-    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -271,9 +206,7 @@ pub struct SettlementDef {
 pub struct SettlementBuildingDef {
     /// The `id` of a building in `buildings.ron`.
     pub kind: String,
-    /// From 1 up to its kind's highest level (1 plus its number of upgrades).
-    pub level: u32,
-    /// How many of them, all at `level`; 1 if left out.
+    /// How many of them; 1 if left out.
     #[serde(default = "one")]
     pub count: u32,
     /// The goods it starts with, by resource `id`; only storage buildings (with `capacity`) have
@@ -544,41 +477,6 @@ impl DataDef {
                 (false, Some(_)) => problems.push(format!("building `{}` has `unneeded_goods_share`, but only the town administration stores goods", b.id)),
                 _ => {}
             }
-            // Internal storage: known resources, each once, with room for what it produces and,
-            // at every level, for a day of what it needs.
-            let mut stored = HashSet::new();
-            for s in &b.internal_storage {
-                if !resource_ids.contains(s.resource.as_str()) {
-                    problems.push(format!("building `{}` internal storage has unknown resource `{}`", b.id, s.resource));
-                }
-                if !stored.insert(s.resource.as_str()) {
-                    problems.push(format!("building `{}` internal storage lists `{}` twice", b.id, s.resource));
-                }
-                if s.capacity == 0 {
-                    problems.push(format!("building `{}` internal storage has 0 room for `{}`; leave it out instead", b.id, s.resource));
-                }
-            }
-            for a in &b.produces {
-                if !stored.contains(a.resource.as_str()) {
-                    problems.push(format!("building `{}` produces `{}`, but has no internal storage for it", b.id, a.resource));
-                }
-            }
-            for level in 1..=b.max_level() {
-                let Some(m) = b.multipliers(level) else { continue };
-                let mut needs: BTreeMap<&str, u32> = BTreeMap::new();
-                for a in &b.consumes {
-                    *needs.entry(a.resource.as_str()).or_default() += scale(a.amount, m.consumes);
-                }
-                for (resource, need) in needs {
-                    let room = b.internal_storage.iter().find(|s| s.resource == resource).map_or(0, |s| scale(s.capacity, m.internal_storage));
-                    if room < need {
-                        problems.push(format!(
-                            "building `{}` needs {need} `{resource}` a day at level {level}, but its internal storage holds only {room}",
-                            b.id
-                        ));
-                    }
-                }
-            }
             check_amounts(&mut problems, &format!("building `{}` `produces`", b.id), &b.produces);
             check_amounts(&mut problems, &format!("building `{}` `consumes`", b.id), &b.consumes);
             check_amounts(&mut problems, &format!("building `{}` `building_requirements`", b.id), &b.building_requirements);
@@ -589,26 +487,6 @@ impl DataDef {
                 if w.count == 0 {
                     problems.push(format!("building `{}` has 0 `{}` workers; leave them out instead", b.id, w.population));
                 }
-            }
-            for (i, u) in b.upgrades.iter().enumerate() {
-                let what = format!("building `{}` upgrade {} (`{}`, level {})", b.id, i + 1, u.name, i + 2);
-                // Each multiplier is given exactly when the building has the value it scales.
-                for (field, value, needed) in [
-                    ("acres_multiplier", u.acres_multiplier, b.is_need_ground),
-                    ("output_multiplier", u.output_multiplier, !b.produces.is_empty()),
-                    ("consumes_multiplier", u.consumes_multiplier, !b.consumes.is_empty()),
-                    ("workers_multiplier", u.workers_multiplier, !b.workers.is_empty()),
-                    ("internal_storage_multiplier", u.internal_storage_multiplier, !b.internal_storage.is_empty()),
-                    ("capacity_multiplier", u.capacity_multiplier, b.capacity.is_some()),
-                ] {
-                    match (value, needed) {
-                        (Some(m), true) if !(m > 0.0) => problems.push(format!("{what} has {field} {m}; it must be above 0")),
-                        (None, true) => problems.push(format!("{what} needs `{field}`")),
-                        (Some(_), false) => problems.push(format!("{what} has `{field}`, but the building has nothing for it to scale")),
-                        _ => {}
-                    }
-                }
-                check_amounts(&mut problems, &format!("{what} `upgrade_requirements`"), &u.upgrade_requirements);
             }
         }
 
@@ -693,20 +571,13 @@ impl DataDef {
             let mut kinds = HashSet::new();
             for sb in &s.buildings {
                 if !kinds.insert(sb.kind.as_str()) {
-                    problems.push(format!("settlement `{}` lists building `{}` twice; raise its count or level instead", s.id, sb.kind));
+                    problems.push(format!("settlement `{}` lists building `{}` twice; raise its count instead", s.id, sb.kind));
                 }
                 if sb.count == 0 {
                     problems.push(format!("settlement `{}` has 0 `{}`; leave it out instead", s.id, sb.kind));
                 }
                 let Some(b) = buildings_by_id.get(sb.kind.as_str()) else {
                     problems.push(format!("settlement `{}` has unknown building `{}`", s.id, sb.kind));
-                    continue;
-                };
-                let Some(m) = b.multipliers(sb.level).map(|m| m.times(sb.count)) else {
-                    problems.push(format!(
-                        "settlement `{}` has `{}` at level {}; it goes from 1 to {}",
-                        s.id, sb.kind, sb.level, b.max_level()
-                    ));
                     continue;
                 };
                 if !sb.stockpile.is_empty() {
@@ -720,10 +591,10 @@ impl DataDef {
                         }
                     }
                     let stocked: u32 = sb.stockpile.values().sum();
-                    match b.capacity.map(|c| scale(c, m.capacity)) {
+                    match b.capacity.map(|c| c * sb.count) {
                         None => problems.push(format!("{what}: only storage buildings (with `capacity`) hold a stockpile")),
                         Some(holds) if stocked > holds => {
-                            problems.push(format!("{what} has {stocked} goods, but {} of them hold only {holds} at level {}", sb.count, sb.level))
+                            problems.push(format!("{what} has {stocked} goods, but {} of them hold only {holds}", sb.count))
                         }
                         Some(_) => {}
                     }
@@ -736,7 +607,7 @@ impl DataDef {
                     ));
                     continue;
                 }
-                *used.entry(ground.as_str()).or_default() += scale(acres, m.acres);
+                *used.entry(ground.as_str()).or_default() += acres * sb.count;
             }
             for (ground, acres) in used {
                 let held = land.grounds[ground];
@@ -937,16 +808,6 @@ impl DataDef {
                 BuildingKindId(b.id.clone()),
                 BuildingKindName(b.name.clone()),
                 BuildingKindCost(amounts(&b.building_requirements)),
-                BuildingKindUpgrades(
-                    b.upgrades
-                        .iter()
-                        .map(|u| BuildingKindUpgrade {
-                            name: u.name.clone(),
-                            multipliers: u.multipliers(),
-                            cost: amounts(&u.upgrade_requirements),
-                        })
-                        .collect(),
-                ),
             ));
             if let (Some(ground), Some(acres)) = (&b.ground, b.acres) {
                 kind.insert((BuildingKindGround(ground_entity[ground.as_str()]), BuildingKindAcres(acres)));
@@ -957,13 +818,16 @@ impl DataDef {
             if !b.consumes.is_empty() {
                 kind.insert(BuildingKindConsumes(amounts(&b.consumes)));
             }
-            if !b.internal_storage.is_empty() {
-                kind.insert(BuildingKindInternalStorage(
-                    b.internal_storage
-                        .iter()
-                        .map(|s| ResourceAmount { resource: resource_entity[s.resource.as_str()], amount: s.capacity })
-                        .collect(),
-                ));
+            // Internal storage holds exactly a day of what it produces and consumes.
+            let mut storage: Vec<ResourceAmount> = Vec::new();
+            for a in amounts(&b.produces).into_iter().chain(amounts(&b.consumes)) {
+                match storage.iter_mut().find(|s| s.resource == a.resource) {
+                    Some(s) => s.amount += a.amount,
+                    None => storage.push(a),
+                }
+            }
+            if !storage.is_empty() {
+                kind.insert(BuildingKindInternalStorage(storage));
             }
             if b.administers {
                 kind.insert((
@@ -1027,7 +891,6 @@ impl DataDef {
                 let mut building = world.spawn((
                     BuildingSettlement(entity),
                     BuildingOfKind(building_kind_entity[b.kind.as_str()]),
-                    BuildingLevel(b.level),
                     BuildingCount(b.count),
                     BuildingStaff::default(),
                     BuildingStatus::Active,
@@ -1038,7 +901,7 @@ impl DataDef {
                     building.insert((BuildingDemands::default(), BuildingReserves::default()));
                 }
                 // Internal storage starts empty.
-                if kind.is_some_and(|k| !k.internal_storage.is_empty()) {
+                if kind.is_some_and(|k| !k.produces.is_empty() || !k.consumes.is_empty()) {
                     building.insert(BuildingInternalStorage::default());
                 }
                 // Storage buildings hold goods, starting from their `stockpile`.

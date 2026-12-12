@@ -54,7 +54,7 @@ const SettlementTable = ({ settlements }: SettlementTableProps) => {
               <TableCell className="text-right tabular-nums">{formatNumber(s.population.reduce((n, p) => n + p.count, 0))}</TableCell>
               <TableCell className="text-right tabular-nums">{Math.round(s.fed * 100)}%</TableCell>
               <TableCell className={s.buildings.length ? "text-xs" : "text-muted-foreground"}>
-                {s.buildings.length ? s.buildings.map((b) => `${b.kind.name}${b.count > 1 ? ` ×${formatNumber(b.count)}` : ""} ${b.level}${b.status === "inactive" ? " (inactive)" : ""}`).join(" · ") : "—"}
+                {s.buildings.length ? s.buildings.map((b) => `${b.kind.name}${b.count > 1 ? ` ×${formatNumber(b.count)}` : ""}${b.status === "inactive" ? " (inactive)" : ""}`).join(" · ") : "—"}
               </TableCell>
               <TableCell className="text-right text-xs tabular-nums" title={s.stockpile.goods.map((g) => `${g.name} ${formatNumber(g.amount)}`).join(", ")}>
                 {formatNumber(s.stockpile.used)} / {formatNumber(s.stockpile.capacity)}

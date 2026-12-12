@@ -1,5 +1,5 @@
 //! A building a settlement has built (`settlements.ron` → `buildings`). What it is (ground,
-//! production, storage, upgrades) comes from its kind, `BuildingKind*`.
+//! production, storage) comes from its kind, `BuildingKind*`.
 
 use std::collections::BTreeMap;
 
@@ -17,13 +17,8 @@ pub struct BuildingSettlement(pub Entity);
 #[relationship(relationship_target = BuildingKindBuildings)]
 pub struct BuildingOfKind(pub Entity);
 
-/// Its level, from 1 up to its kind's highest level.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BuildingLevel(pub u32);
-
-/// How many of this kind the settlement has (all at the same level). Everything the kind does
-/// scales with it: acres, workers, output, consumption, storage. Use
-/// `BuildingKindUpgrades::scaled(level, count)` for the multipliers.
+/// How many of this kind the settlement has. Everything the kind does scales with it: acres,
+/// workers, output, consumption, storage.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BuildingCount(pub u32);
 
@@ -98,9 +93,9 @@ pub struct BuildingDemands(pub BTreeMap<Entity, u32>);
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingReserves(pub BTreeMap<Entity, u32>);
 
-/// What a building holds of its own, amount by resource entity: food delivered for its workers
-/// and its output, until the administration collects it. Each resource up to its kind's
-/// `BuildingKindInternalStorage` capacity at its level. Only on buildings whose kind has one;
+/// What a building holds of its own, amount by resource entity: what was delivered for it
+/// to consume, and its output, until the administration collects it. Each resource up to its kind's
+/// `BuildingKindInternalStorage` capacity times its count. Only on buildings whose kind has one;
 /// starts empty.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingInternalStorage(pub BTreeMap<Entity, u32>);

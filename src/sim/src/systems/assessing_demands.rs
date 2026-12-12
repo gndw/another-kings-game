@@ -6,8 +6,8 @@ use crate::components::*;
 
 pub fn assessing_demands(
     settlements: Query<(&SettlementBuildings, &SettlementPopulation)>,
-    buildings: Query<(&BuildingOfKind, &BuildingLevel, &BuildingCount)>,
-    kinds: Query<(&BuildingKindUpgrades, Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
+    buildings: Query<(&BuildingOfKind, &BuildingCount)>,
+    kinds: Query<(Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
     populations: Query<&PopulationNeeds>,
     stockpiles: Query<&BuildingStockpile>,
     mut administrations: Query<(&mut BuildingDemands, &mut BuildingReserves)>,
@@ -26,10 +26,9 @@ pub fn assessing_demands(
         let mut held: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut administration = None;
         for building in settlement_buildings.iter() {
-            let Ok((of_kind, level, count)) = buildings.get(building) else { continue };
-            let Ok((upgrades, consumes, reserve_days)) = kinds.get(of_kind.0) else { continue };
-            let Some(m) = upgrades.scaled(level.0, count.0) else { continue };
-            for (r, n) in daily_needs(consumes, m) {
+            let Ok((of_kind, count)) = buildings.get(building) else { continue };
+            let Ok((consumes, reserve_days)) = kinds.get(of_kind.0) else { continue };
+            for (r, n) in daily_needs(consumes, count.0) {
                 *needs.entry(r).or_default() += n;
             }
             if let Ok(stockpile) = stockpiles.get(building) {

@@ -6,8 +6,8 @@ use crate::components::*;
 
 pub fn staffing_buildings(
     settlements: Query<(&SettlementBuildings, &SettlementPopulation, &SettlementFed)>,
-    mut buildings: Query<(&BuildingOfKind, &BuildingLevel, &BuildingCount, &mut BuildingStaff)>,
-    kinds: Query<(&BuildingKindUpgrades, Option<&BuildingKindWorkers>)>,
+    mut buildings: Query<(&BuildingOfKind, &BuildingCount, &mut BuildingStaff)>,
+    kinds: Query<Option<&BuildingKindWorkers>>,
     workforce: Query<&PopulationWorkforce>,
 ) {
     for (settlement_buildings, population, fed) in &settlements {
@@ -23,14 +23,13 @@ pub fn staffing_buildings(
 
         // Fill the jobs in list order, so the first buildings listed get workers first.
         for building in settlement_buildings.iter() {
-            let Ok((of_kind, level, count, mut staff)) = buildings.get_mut(building) else { continue };
-            let Ok((upgrades, workers)) = kinds.get(of_kind.0) else { continue };
-            let Some(m) = upgrades.scaled(level.0, count.0) else { continue };
+            let Ok((of_kind, count, mut staff)) = buildings.get_mut(building) else { continue };
+            let Ok(workers) = kinds.get(of_kind.0) else { continue };
 
             // Give the building as many of the workers it needs as are still free.
             let mut assigned = 0;
             let mut needed = 0;
-            for (class, n) in workers_needed(workers, m) {
+            for (class, n) in workers_needed(workers, count.0) {
                 let available = free.entry(class).or_default();
                 let take = n.min(*available);
                 *available -= take;

@@ -10,21 +10,19 @@ pub fn producing_resources(
     mut buildings: Query<(
         Entity,
         &BuildingOfKind,
-        &BuildingLevel,
         &BuildingCount,
         &BuildingStaff,
         &BuildingStatus,
         &mut BuildingInternalStorage,
     )>,
-    kinds: Query<(&BuildingKindUpgrades, &BuildingKindProduces, &BuildingKindInternalStorage)>,
+    kinds: Query<(&BuildingKindProduces, &BuildingKindInternalStorage)>,
 ) {
-    for (building, of_kind, level, count, staff, status, mut storage) in &mut buildings {
+    for (building, of_kind, count, staff, status, mut storage) in &mut buildings {
         // Only buildings that work today produce.
         if *status != BuildingStatus::Active {
             continue;
         }
-        let Ok((upgrades, produces, kind_storage)) = kinds.get(of_kind.0) else { continue };
-        let Some(m) = upgrades.scaled(level.0, count.0) else { continue };
+        let Ok((produces, kind_storage)) = kinds.get(of_kind.0) else { continue };
 
         // Make the day's output, in the share of its workers it has, into the internal storage.
         // What doesn't fit is lost.
@@ -34,7 +32,7 @@ pub fn producing_resources(
             .iter()
             .map(|a| ResourceAmount {
                 resource: a.resource,
-                amount: storage.put(a.resource, scale(a.amount, m.output * share), kind_storage.capacity(a.resource, m)),
+                amount: storage.put(a.resource, scale(a.amount * count.0, share), kind_storage.capacity(a.resource, count.0)),
             })
             .collect();
 

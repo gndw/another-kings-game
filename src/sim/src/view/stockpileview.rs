@@ -47,10 +47,9 @@ impl StockpileView {
     }
 }
 
-/// How much a storage building holds at its level and count; `None` if it stores nothing.
+/// How much a storage building holds, for its whole count; `None` if it stores nothing.
 pub fn storage_capacity(world: &World, building: Entity) -> Option<u32> {
     let b = world.get_entity(building).ok()?;
     let kind = world.get_entity(b.get::<BuildingOfKind>()?.0).ok()?;
-    let m = kind.get::<BuildingKindUpgrades>()?.scaled(b.get::<BuildingLevel>()?.0, b.get::<BuildingCount>()?.0)?;
-    Some(scale(kind.get::<BuildingKindCapacity>()?.0, m.capacity))
+    Some(kind.get::<BuildingKindCapacity>()?.0 * b.get::<BuildingCount>()?.0)
 }
