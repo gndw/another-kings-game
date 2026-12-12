@@ -24,9 +24,10 @@
         name: "Kingsport",
         land: "kingsmouth",
         // Port and trade. A sheltered landing on the strait facing Fennmoor, on the mouth of
-        // the Kingsflow, which brings Greyspire's ore and Ashwood's timber down to the sea.
+        // the Kingsflow, which brings Greyspire's ore down to the sea; Ashwood's timber comes by road.
         position: (588, 462),
-        // Port city: feeds most of itself, buys grain from Brightvale and wood from Ashwood.
+        // Port city: feeds most of itself; the rest of its grain comes from Brightvale and its wood
+        // from Ashwood.
         population: { "peasant": 10000 },
         buildings: [
             (kind: "town_administration", level: 1),
@@ -43,7 +44,7 @@
         land: "westreach",
         // Fortress, salt and fish. A stronghold on the one dry rise at the western tip, where
         // the Brightwater meets the sea, guarding the crossing to Emberfell. The marsh
-        // around it gives salt pans, eels and peat.
+        // around it gives salt pans and eels.
         position: (152, 552),
         // Fortress: grows its own grain; all its fuel comes from Emberfell's woods.
         population: { "peasant": 1500 },
@@ -80,7 +81,7 @@
         name: "Brightvale",
         land: "brightvale",
         // Food. A ford where the Brightwater splits, on flood-rich farmland that grows the
-        // grain and cattle feeding Kingsport.
+        // grain feeding Kingsport, with cattle on its pastures.
         position: (395, 532),
         // The breadbasket: its surplus grain feeds Kingsport and Greyspire.
         population: { "peasant": 4000 },

@@ -283,8 +283,9 @@
     // width:    the width of its base, in map units.
     // height:   from foot to peak, in map units.
     //
-    // Keep them where the land is high: thick across Greyspire, a few in Frostholm, and one above
-    // the source of each river.
+    // Keep them where the land is high: thick across Greyspire, a few in Frostholm, the volcano on
+    // Emberfell, and one above the source of each river that rises in the mountains (lowland
+    // streams rise below a hill instead; see `hills`).
     mountains: [
         // Greyspire, west to east. Those marked with a river sit just above its source.
         (position: (428, 416), width: 12, height: 9),     // Coldrill
@@ -516,8 +517,9 @@
         ),
     ],
 
-    // Roads: the trade routes between settlements, hand-drawn, by land or by sea. Roads are
-    // two-way; list each pair once.
+    // Roads: the routes between settlements, hand-drawn, by land or by sea. Roads are two-way;
+    // list each pair once. Drawn only, for now: trade doesn't use them, and stays within a kingdom
+    // while roads also cross borders.
     //
     // from, to: `id`s of settlements in settlements.ron; the road starts and ends on them.
     // path: the points the road runs through between them, in map units, in order from
@@ -526,9 +528,9 @@
     //       them, dashed and earthy over land and blue over water; a road with no points is a
     //       straight line.
     //
-    // Roads follow trade: the grain road from Westhold through Brightvale to Kingsport, the ore
-    // road down the Kingsflow from Greyspire, the timber road north to Ashwood and Graylake, and
-    // the sea route from Westhold to Emberfell.
+    // Within Varrow: the grain road from Brightvale to Kingsport, the ore road down the Kingsflow
+    // from Greyspire and the timber road from Ashwood. Within Westreach: the sea route that brings
+    // Emberfell's wood to Westhold. Across borders: Westhold to Brightvale, and Ashwood to Graylake.
     roads: [
         (
             from: "westhold",

@@ -1,7 +1,8 @@
-// Resources: what buildings produce (buildings.ron → `produces`).
+// Resources: the goods buildings produce, consume, store and cost (buildings.ron), and people need
+// (populations.ron).
 // Add a resource here and use it in buildings.ron; no code changes needed.
 //
-// id: what buildings.ron refers to.
+// id: what buildings.ron, populations.ron and settlements.ron (`stockpile`) refer to.
 // name: shown in the UI.
 [
     (id: "crop", name: "Crop"),

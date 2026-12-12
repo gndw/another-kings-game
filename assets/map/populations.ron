@@ -1,8 +1,8 @@
 // Population classes: the kinds of people who live in settlements (settlements.ron → `population`)
 // and work their buildings (buildings.ron → `workers`).
-// Add a class here and use it in buildings.ron; no code changes needed.
+// Add a class here and use it in settlements.ron and buildings.ron; no code changes needed.
 //
-// id: what buildings.ron refers to.
+// id: what settlements.ron and buildings.ron refer to.
 // name: shown in the UI.
 // needs: what one person of the class consumes each day, as (resource, amount). 1 crop is about
 //        1 kg of grain (a day's food); 1 wood is about 1 kg of firewood (cooking and heat).
