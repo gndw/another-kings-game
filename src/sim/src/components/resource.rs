@@ -19,6 +19,11 @@ pub struct ResourceOrder(pub usize);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ResourcePrice(pub u64);
 
+/// The share of a stock of it, from 0 to 1, that rots in a year in storehouses with all their workers at
+/// efficiency 1 (`rotting_stockpiles`). Only on resources that rot.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct ResourceRot(pub f32);
+
 /// An amount of one resource: what a building produces, consumes or costs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ResourceAmount {

@@ -6,6 +6,7 @@ use serde::Serialize;
 
 use crate::components::*;
 use crate::resources::{Calendar, GameDate};
+use crate::systems::rot_speed;
 use super::{CoinsView, ResourceAmountView, ResourceRefView, StockpileView};
 
 /// A short reference to a kind of building, with what it produces.
@@ -32,6 +33,9 @@ pub struct BuildingView {
     pub capacity: Option<u32>,
     /// What it holds now, out of `capacity`; `None` if it stores nothing.
     pub stockpile: Option<StockpileView>,
+    /// How many times as fast goods rot in it as they would with all its workers at efficiency 1; `None` if it
+    /// stores nothing.
+    pub rot_speed: Option<f32>,
     /// What it carted today; `None` without carts.
     pub carts: Option<CartsView>,
     /// For the storage building that keeps its town's reserves: what the town wants from the rest of the
@@ -233,6 +237,7 @@ impl BuildingView {
             stockpile: kind.get::<BuildingKindCapacity>().zip(b.get::<BuildingStockpile>()).map(|(c, s)| {
                 StockpileView::new(world, c.0 * count, &s.0)
             }),
+            rot_speed: b.contains::<BuildingRot>().then(|| rot_speed(work)),
             carts: b.get::<BuildingErrands>().zip(b.get::<BuildingLogistics>()).map(|(errands, logistics)| CartsView {
                 count: staff.assigned + extra.filled,
                 extra_filled: extra.filled,

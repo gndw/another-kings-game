@@ -13,6 +13,8 @@ const describe = (e: ActionLogEntryView): { tag: string; subject: string } => {
       return { tag: "Used", subject: e.building };
     case "produced":
       return { tag: "Made", subject: e.building };
+    case "rotted":
+      return { tag: "Rotted", subject: e.building };
     case "paid":
       return { tag: "Paid", subject: "Wages" };
     case "relieved":

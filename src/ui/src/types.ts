@@ -112,6 +112,8 @@ export interface BuildingView {
   stockpile: StockpileView | null;
   /** What it is producing; null if it produces nothing. */
   production: ProductionView | null;
+  /** How many times as fast goods rot in it as they would with all its workers at full efficiency; null if it stores nothing. */
+  rotSpeed: number | null;
   /** What its carts did today; null without carts. */
   carts: CartsView | null;
   /** For the storehouses that keep the town's reserves: what the town wants from the rest of the kingdom. */
@@ -143,10 +145,12 @@ export interface BuildingStatsView {
   kindId: string;
   /** How many days these cover: those asked for, or fewer if its history is shorter. */
   days: number;
-  /** How well its workers worked, 1 being a full day's work, on average; null where it makes no difference (storehouses). */
+  /** How well its workers worked, 1 being a full day's work, on average; null where it has none. */
   efficiency: number | null;
   produced: ResourceAmountView[];
   consumed: ResourceAmountView[];
+  /** What rotted in it; empty if it stores nothing. */
+  rotted: ResourceAmountView[];
   /** What it sold, for `earned`: the market to households, the steward's office to other kingdoms, the port overseas. */
   sold: ResourceAmountView[];
   earned: CoinsView[];
@@ -396,7 +400,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "paid" | "relieved" | "hired" | "letGo" | "retailed" | "delivered" | "shipped" | "received" | "sold" | "bought";
+export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "relieved" | "hired" | "letGo" | "retailed" | "delivered" | "shipped" | "received" | "sold" | "bought";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {

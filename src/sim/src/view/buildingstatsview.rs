@@ -16,11 +16,12 @@ pub struct BuildingStatsView {
     pub kind_id: String,
     /// How many days these cover: those asked for, or fewer if its history is shorter.
     pub days: u32,
-    /// How well its workers worked, 1 being a full day's work, on average; `None` where it makes no
-    /// difference (storehouses).
+    /// How well its workers worked, 1 being a full day's work, on average; `None` where it has none.
     pub efficiency: Option<f32>,
     pub produced: Vec<ResourceAmountView>,
     pub consumed: Vec<ResourceAmountView>,
+    /// What rotted in it; empty if it stores nothing.
+    pub rotted: Vec<ResourceAmountView>,
     /// What it sold, for `earned`: the market to households, the steward's office to other kingdoms,
     /// the port overseas.
     pub sold: Vec<ResourceAmountView>,
@@ -95,6 +96,7 @@ impl BuildingStatsView {
             efficiency,
             produced: total(|d| &d.produced),
             consumed: total(|d| &d.consumed),
+            rotted: total(|d| &d.rotted),
             sold: total(|d| &d.sold),
             earned: CoinsView::of_sum(world, recent.clone().map(|d| d.earned).sum()),
             bought: total(|d| &d.bought),

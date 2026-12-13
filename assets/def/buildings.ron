@@ -199,7 +199,8 @@
     ),
     (
         // A granary and woodyard. After harvest a town holds over a year of grain, so it needs about
-        // one for every 65 households (200 people).
+        // one for every 65 households (200 people). Its workers keep the goods dry and the mice away: the
+        // less work they do, the faster goods rot (resources.ron).
         id: "storehouse",
         name: "Storehouse",
         is_need_ground: false,

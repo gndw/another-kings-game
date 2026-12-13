@@ -37,6 +37,7 @@ impl Simulation {
                 systems::staffing_buildings,
                 systems::measuring_efficiency,
                 systems::renewing_logistics,
+                systems::rotting_stockpiles,
                 systems::stocking_markets,
                 systems::feeding_buildings,
                 systems::consuming_resources,
