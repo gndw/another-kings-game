@@ -5,16 +5,13 @@ use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 
 pub fn stewarding_trade(
-    stewards: Query<(&BuildingStatus, &BuildingSettlement), With<BuildingTreasury>>,
+    mut stewards: Query<(&mut BuildingLogistics, &BuildingSettlement), With<BuildingTreasury>>,
     capitals: Query<&SettlementCapitalOf>,
     mut stores: KingdomStores,
     mut log: MessageWriter<ActionMessage>,
 ) {
-    for (status, located) in &stewards {
-        // Only an active steward's office trades. Its settlement is a capital: find the kingdom's towns.
-        if *status != BuildingStatus::Active {
-            continue;
-        }
+    for (mut logistics, located) in &mut stewards {
+        // The steward's office stands in a capital: find the kingdom's towns.
         let Ok(capital_of) = capitals.get(located.0) else { continue };
         let towns = stores.towns(capital_of.get());
 
@@ -29,17 +26,18 @@ pub fn stewarding_trade(
                     .collect();
                 suppliers.sort_by(|a, b| b.1.cmp(&a.1));
 
-                // Ship from one supplier after another until the demand is filled or there is no room.
-                // Goods arrive the same day.
+                // Ship from one supplier after another until the demand is filled, there is no
+                // room, or the office can move no more today. Goods arrive the same day.
                 let mut left = want;
                 for (from, spare) in suppliers {
-                    let amount = left.min(spare).min(stores.room(&towns[to]));
+                    let amount = left.min(spare).min(stores.room(&towns[to])).min(logistics.left());
                     if amount == 0 {
                         break;
                     }
                     let sent = stores.take(&towns[from], resource, amount);
                     stores.put(&towns[to], resource, sent);
                     left -= sent;
+                    logistics.used += sent;
 
                     // Log the shipment on both towns.
                     let goods = [(resource, sent)];

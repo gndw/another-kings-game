@@ -33,6 +33,7 @@ impl Simulation {
                 systems::feeding_households,
                 systems::staffing_buildings,
                 systems::measuring_efficiency,
+                systems::renewing_logistics,
                 systems::feeding_buildings,
                 systems::consuming_resources,
                 systems::producing_resources,
@@ -54,7 +55,14 @@ impl Simulation {
         // opens with people at work and day 1's harvest is stored as goods the town needs.
         let mut on_start = Schedule::default();
         on_start.add_systems(
-            (systems::staffing_buildings, systems::measuring_efficiency, systems::assessing_demands, systems::listing_offers).chain(),
+            (
+                systems::staffing_buildings,
+                systems::measuring_efficiency,
+                systems::renewing_logistics,
+                systems::assessing_demands,
+                systems::listing_offers,
+            )
+                .chain(),
         );
         on_start.run(&mut world);
 

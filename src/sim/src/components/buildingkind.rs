@@ -102,10 +102,15 @@ pub struct BuildingKindAdministration;
 
 /// How many days of its town's needs the administration keeps in the storehouses, on top of the days
 /// until the next harvest for a resource that comes by season. Below half of that, the
-/// shortfall is its town's demand (`BuildingDemands`); above it, the rest is surplus the kingdom's
+/// shortfall is its town's demand (`BuildingDemands`) until it is filled; above it, the rest is surplus the kingdom's
 /// steward may ship elsewhere. Only on `BuildingKindAdministration` kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindReserveDays(pub u32);
+
+/// How many goods one can move a day, with all its workers at efficiency 1. Only on
+/// `BuildingKindAdministration` and `BuildingKindStewardship` kinds.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BuildingKindLogistics(pub u32);
 
 /// The most of its town's storehouse capacity (0 to 1) the administration lets goods the town
 /// keeps no reserve of (stone, ore, livestock, while nothing uses them) fill, so they never crowd
@@ -128,7 +133,7 @@ pub struct BuildingKindMarketplace;
 /// and buying above it makes neighbours the better partners, and keeps reselling from paying forever.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindPort {
-    /// How many goods one port can ship a day, in and out together, with all its workers.
+    /// How many goods one port can ship a day, in and out together, with all its workers at efficiency 1.
     pub cargo_per_day: u32,
     pub sells_at: f64,
     pub buys_at: f64,
@@ -137,9 +142,9 @@ pub struct BuildingKindPort {
 }
 
 impl BuildingKindPort {
-    /// The goods `count` ports can ship today with `staffed` (0 to 1) of their workers.
-    pub fn cargo(&self, count: u32, staffed: f32) -> u32 {
-        scale(self.cargo_per_day * count, staffed)
+    /// The goods `count` ports can ship today, for the share of a full day's `work` they get done.
+    pub fn cargo(&self, count: u32, work: f32) -> u32 {
+        scale(self.cargo_per_day * count, work)
     }
 }
 

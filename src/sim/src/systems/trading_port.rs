@@ -13,10 +13,11 @@ pub fn trading_port(
     capitals: Query<&SettlementCapitalOf>,
     kingdom_of: Query<&SettlementKingdom>,
     port_kinds: Query<&BuildingKindPort>,
-    ports: Query<(Entity, &BuildingOfKind, &BuildingCount, &BuildingStaff, &BuildingStatus, &BuildingSettlement)>,
+    ports: Query<(Entity, &BuildingOfKind, &BuildingCount, &BuildingStaff, &BuildingEfficiency, &BuildingSettlement)>,
     offices: Query<(Entity, &BuildingSettlement), With<BuildingTreasury>>,
     mut treasuries: Query<&mut BuildingTreasury>,
     mut markets: Query<&mut BuildingMarket>,
+    mut logistics: Query<&mut BuildingLogistics>,
     mut stores: KingdomStores,
     mut log: MessageWriter<ActionMessage>,
 ) {
@@ -37,7 +38,7 @@ pub fn trading_port(
     // offered.
     let mut sold_today: BTreeMap<(Entity, Entity), u32> = BTreeMap::new();
     let mut shipments = Shipments::default();
-    for (port, of_kind, count, staff, status, located) in &ports {
+    for (port, of_kind, count, staff, efficiency, located) in &ports {
         let Ok(kind) = port_kinds.get(of_kind.0) else { continue };
         let Ok(kingdom) = kingdom_of.get(located.0) else { continue };
         let Some((office, _, towns)) = stewards.iter().find(|(_, k, _)| *k == kingdom.0) else { continue };
@@ -47,11 +48,8 @@ pub fn trading_port(
         if let Ok(mut port_market) = markets.get_mut(port) {
             *port_market = BuildingMarket { resale: 0, ..market.clone() };
         }
-        if *status != BuildingStatus::Active {
-            continue;
-        }
         let Ok(mut money) = treasuries.get(*office).map(|t| coinage.worth(&t.0)) else { continue };
-        let mut cargo = kind.cargo(count.0, staff.share());
+        let mut cargo = kind.cargo(count.0, staff.share() * efficiency.0);
 
         // Buy what the kingdom demands, the most urgent first, as far as there is cargo room, storage
         // room and money.
@@ -84,20 +82,23 @@ pub fn trading_port(
         }
 
         // Fill the cargo room that is left with other kingdoms' supply: buy it and sell it on the same
-        // day, so it never enters the storehouses and needs no money up front.
+        // day, so it never enters the storehouses and needs no money up front. Each seller's steward's office
+        // brings its own goods, so only as many as it can still move today.
         let mut dues = Vec::new();
         let mut spare = cargo.min(market.resale);
         for (seller, seller_kingdom, seller_towns) in stewards.iter().filter(|(_, k, _)| *k != kingdom.0) {
             let Ok(supply) = markets.get(*seller).map(|m| m.supply.clone()) else { continue };
+            let Ok(mut logistics) = logistics.get_mut(*seller) else { continue };
             let mut resold = Vec::new();
             let mut paid = 0;
             for &(resource, price) in &by_price {
                 let already = sold_today.entry((*seller, resource)).or_default();
                 let offered = supply.get(&resource).copied().unwrap_or(0).saturating_sub(*already);
-                let amount = offered.min(spare).min(stores.exportable(seller_towns, resource));
+                let amount = offered.min(spare).min(logistics.left()).min(stores.exportable(seller_towns, resource));
                 stores.export(seller_towns, resource, amount, located.0, &mut shipments);
                 *already += amount;
                 spare -= amount;
+                logistics.used += amount;
                 paid += cost(amount, price * kind.resale_at);
                 earned += cost(amount, price * kind.sells_at);
                 *sold.entry(resource).or_default() += amount;

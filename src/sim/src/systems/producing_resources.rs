@@ -16,7 +16,6 @@ pub fn producing_resources(
         &BuildingEfficiency,
         &BuildingCount,
         &BuildingStaff,
-        &BuildingStatus,
         Option<&mut BuildingCycle>,
         Option<&mut BuildingCrop>,
         &mut BuildingInternalStorage,
@@ -27,14 +26,11 @@ pub fn producing_resources(
         Option<&BuildingKindSeason>,
     )>,
 ) {
-    for (building, of_kind, efficiency, count, staff, status, cycle, crop, mut storage) in &mut buildings {
+    for (building, of_kind, efficiency, count, staff, cycle, crop, mut storage) in &mut buildings {
         let Ok((produces, kind_storage, season)) = kinds.get(of_kind.0) else { continue };
 
         // Today's work: the share of its workers it has, as efficient as they are on average.
-        let work = match status {
-            BuildingStatus::Active => staff.share() * efficiency.0,
-            BuildingStatus::Inactive => 0.0,
-        };
+        let work = staff.share() * efficiency.0;
 
         // What is ready today: how many of the buildings bring in their output, and the share of it
         // they yield, which is the share of the full work that was done.

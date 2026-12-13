@@ -8,11 +8,11 @@ pub fn administering_production(
     produced: On<BuildingProduced>,
     owners: Query<&BuildingSettlement>,
     settlements: Query<&SettlementBuildings>,
-    buildings: Query<(&BuildingOfKind, &BuildingCount, &BuildingStatus)>,
+    buildings: Query<(&BuildingOfKind, &BuildingCount)>,
     kinds: Query<(Option<&BuildingKindCapacity>, Option<&BuildingKindUnneededGoodsShare>)>,
     mut stockpiles: Query<&mut BuildingStockpile>,
     mut internals: Query<&mut BuildingInternalStorage>,
-    reserves: Query<&BuildingReserves>,
+    mut administrations: Query<(&BuildingReserves, &mut BuildingLogistics)>,
     mut log: MessageWriter<ActionMessage>,
 ) {
     // Find the building that produced, and the other buildings of its settlement.
@@ -20,18 +20,15 @@ pub fn administering_production(
     let Ok(owner) = owners.get(building) else { return };
     let Ok(settlement_buildings) = settlements.get(owner.0) else { return };
 
-    // Look through the town for its active administration (with its reserves and limit on
-    // unneeded goods) and its storehouses (with their capacity).
-    let mut active_administration = false;
-    let mut town_reserves = None;
+    // Look through the town for its administration (with its limit on unneeded goods) and its storehouses (with their capacity).
+    let mut administration = None;
     let mut unneeded_share = 1.0;
     let mut stores = Vec::new();
     for b in settlement_buildings.iter() {
-        let Ok((of_kind, count, status)) = buildings.get(b) else { continue };
+        let Ok((of_kind, count)) = buildings.get(b) else { continue };
         let Ok((capacity, unneeded)) = kinds.get(of_kind.0) else { continue };
-        if let (Some(unneeded), BuildingStatus::Active) = (unneeded, status) {
-            active_administration = true;
-            town_reserves = reserves.get(b).ok();
+        if let Some(unneeded) = unneeded {
+            administration = Some(b);
             unneeded_share = unneeded.0;
         }
         if let Some(c) = capacity {
@@ -39,8 +36,10 @@ pub fn administering_production(
         }
     }
 
-    // Nobody to collect the goods: they wait in the building.
-    if !active_administration {
+    // What it keeps in reserve, and how many goods it can still move today. Nobody to collect the
+    // goods, or nothing left: they wait in the building.
+    let Some((town_reserves, mut logistics)) = administration.and_then(|a| administrations.get_mut(a).ok()) else { return };
+    if logistics.left() == 0 {
         return;
     }
 
@@ -58,42 +57,40 @@ pub fn administering_production(
         }
 
         // The room owed to the reserves of other resources stays free.
-        let owed: u32 = town_reserves.map_or(0, |reserves| {
-            reserves
-                .0
-                .iter()
-                .filter(|&(&r, _)| r != good.resource)
-                .map(|(&r, &reserve)| {
-                    let have: u32 = stores.iter().filter_map(|&(s, _)| stockpiles.get(s).ok()).map(|s| s.get(r)).sum();
-                    reserve.saturating_sub(have)
-                })
-                .sum()
-        });
+        let owed: u32 = town_reserves
+            .0
+            .iter()
+            .filter(|&(&r, _)| r != good.resource)
+            .map(|(&r, &reserve)| {
+                let have: u32 = stores.iter().filter_map(|&(s, _)| stockpiles.get(s).ok()).map(|s| s.get(r)).sum();
+                reserve.saturating_sub(have)
+            })
+            .sum();
 
-        // Move what fits in the free room, less the room owed.
+        // Move what fits in the free room, less the room owed, as far as logistics go.
         let room: u32 = stores
             .iter()
             .filter_map(|&(s, capacity)| stockpiles.get(s).ok().map(|st| capacity.saturating_sub(st.total())))
             .sum();
-        let mut left = held.min(room.saturating_sub(owed));
+        let mut left = held.min(room.saturating_sub(owed)).min(logistics.left());
 
         // Goods the town needs may fill their own reserve and an equal share of the room beyond all
         // the reserves, so a surplus of one (grain) never leaves no room for another (wood).
-        if let Some((reserves, &reserve)) = town_reserves.and_then(|r| Some((r, r.0.get(&good.resource)?))) {
+        if let Some(&reserve) = town_reserves.0.get(&good.resource) {
             let capacity: u32 = stores.iter().map(|&(_, c)| c).sum();
-            let spare = capacity.saturating_sub(reserves.0.values().sum());
+            let spare = capacity.saturating_sub(town_reserves.0.values().sum());
             let have: u32 = stores.iter().filter_map(|&(s, _)| stockpiles.get(s).ok()).map(|s| s.get(good.resource)).sum();
-            left = left.min((reserve + spare / reserves.0.len() as u32).saturating_sub(have));
+            left = left.min((reserve + spare / town_reserves.0.len() as u32).saturating_sub(have));
         }
 
         // Goods the town keeps no reserve of stay within their share of the capacity.
-        if town_reserves.is_some_and(|r| !r.0.contains_key(&good.resource)) {
+        if !town_reserves.0.contains_key(&good.resource) {
             let capacity: u32 = stores.iter().map(|&(_, c)| c).sum();
             let unneeded_held: u32 = stores
                 .iter()
                 .filter_map(|&(s, _)| stockpiles.get(s).ok())
                 .flat_map(|s| s.0.iter())
-                .filter(|(r, _)| town_reserves.is_some_and(|t| !t.0.contains_key(r)))
+                .filter(|(r, _)| !town_reserves.0.contains_key(r))
                 .map(|(_, &n)| n)
                 .sum();
             left = left.min(((capacity as f32 * unneeded_share) as u32).saturating_sub(unneeded_held));
@@ -110,6 +107,7 @@ pub fn administering_production(
             }
         }
         storage.take(good.resource, moving - left);
+        logistics.used += moving - left;
     }
 
     // Log a delivery for each storehouse that got something.

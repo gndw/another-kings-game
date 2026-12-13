@@ -9,7 +9,7 @@ pub fn paying_wages(
     coinage: Res<Coinage>,
     date: Res<GameDate>,
     settlements: Query<(Entity, &SettlementBuildings, &SettlementHouseholds)>,
-    buildings: Query<(&BuildingOfKind, &BuildingStatus)>,
+    buildings: Query<(&BuildingOfKind, &BuildingStaff)>,
     administrations: Query<(), With<BuildingKindAdministration>>,
     kinds: Query<&BuildingKindWorkers>,
     mut households: Query<(&HouseholdClass, &HouseholdJob, &mut HouseholdCoins)>,
@@ -19,7 +19,7 @@ pub fn paying_wages(
     for (settlement, settlement_buildings, settlement_households) in &settlements {
         // The town administration hands out the wages; without workers in it, nobody is paid today.
         let administration = settlement_buildings.iter().find(|&b| {
-            buildings.get(b).is_ok_and(|(kind, status)| administrations.contains(kind.0) && *status == BuildingStatus::Active)
+            buildings.get(b).is_ok_and(|(kind, staff)| administrations.contains(kind.0) && staff.share() > 0.0)
         });
         let Some(administration) = administration else { continue };
 

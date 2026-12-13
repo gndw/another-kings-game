@@ -26,7 +26,6 @@ pub struct BuildingView {
     pub ground_id: Option<String>,
     /// How many of them the settlement has; every amount here is for all of them together.
     pub count: u32,
-    pub status: BuildingStatusView,
     /// Acres of its ground it takes; `None` if it needs no ground.
     pub acres: Option<u32>,
     /// How much it stores; `None` if it stores nothing.
@@ -38,13 +37,16 @@ pub struct BuildingView {
     /// For the town administration: what its town wants from the rest of the kingdom (how far
     /// its storehouses are below its reserve). Empty otherwise.
     pub demands: Vec<ResourceAmountView>,
+    /// For the town administration and the steward's office: the goods they can move today; `None`
+    /// elsewhere.
+    pub logistics: Option<LogisticsView>,
     /// Whether it is the market, where the town's households buy what they need.
     pub retails: bool,
     /// Whether it is the steward's office, which runs the kingdom's trade.
     pub stewards: bool,
     /// The coins the kingdom holds, in the steward's office; `None` elsewhere.
     pub treasury: Option<Vec<CoinsView>>,
-    /// How many goods it can ship overseas a day with the workers it has; `None` if it is no port.
+    /// How many goods it can ship overseas a day with the work it gets done; `None` if it is no port.
     pub cargo_per_day: Option<u32>,
     /// What the kingdom offers and wants today; only on the steward's office and ports.
     pub market: Option<MarketView>,
@@ -58,18 +60,19 @@ pub struct BuildingView {
     /// How many workers it got today, out of how many it needs.
     pub staff_assigned: u32,
     pub staff_needed: u32,
-    /// How well its workers work, 1 being a full day's work, on average; `None` if it produces nothing.
+    /// How well its workers work, 1 being a full day's work, on average, less if it is short of what it
+    /// consumes; `None` where it makes no difference (storehouses, markets).
     pub efficiency: Option<f32>,
-    /// What it consumes each day to stay active (its workers live on
-    /// their wages).
+    /// What it consumes each day (its workers live on their wages).
     pub consumes: Vec<ResourceAmountView>,
 }
 
+/// How many goods a building can move today, and how many it has.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub enum BuildingStatusView {
-    Active,
-    Inactive,
+pub struct LogisticsView {
+    pub used: u32,
+    pub capacity: u32,
 }
 
 /// What a building is producing, and what comes in next.
@@ -205,10 +208,6 @@ impl BuildingView {
                 .and_then(|g| world.get::<GroundId>(g.0))
                 .map(|id| id.0.clone()),
             count,
-            status: match b.get::<BuildingStatus>().copied().unwrap_or_default() {
-                BuildingStatus::Active => BuildingStatusView::Active,
-                BuildingStatus::Inactive => BuildingStatusView::Inactive,
-            },
             acres: kind.get::<BuildingKindAcres>().map(|a| a.0 * count),
             capacity: kind.get::<BuildingKindCapacity>().map(|c| c.0 * count),
             stockpile: kind.get::<BuildingKindCapacity>().zip(b.get::<BuildingStockpile>()).map(|(c, s)| {
@@ -216,10 +215,11 @@ impl BuildingView {
             }),
             administers: kind.contains::<BuildingKindAdministration>(),
             demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
+            logistics: b.get::<BuildingLogistics>().map(|l| LogisticsView { used: l.used, capacity: l.capacity }),
             retails: kind.contains::<BuildingKindMarketplace>(),
             stewards: kind.contains::<BuildingKindStewardship>(),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
-            cargo_per_day: kind.get::<BuildingKindPort>().map(|p| p.cargo(count, staff.share())),
+            cargo_per_day: kind.get::<BuildingKindPort>().map(|p| p.cargo(count, work)),
             market: b.get::<BuildingMarket>().map(|m| MarketView {
                 supply: ResourceAmountView::listed(world, &m.supply),
                 demand: ResourceAmountView::listed(world, &m.demand),

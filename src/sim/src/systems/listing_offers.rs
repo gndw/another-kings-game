@@ -8,19 +8,19 @@ pub fn listing_offers(
     capitals: Query<&SettlementCapitalOf>,
     kingdom_of: Query<&SettlementKingdom>,
     port_kinds: Query<&BuildingKindPort>,
-    mut stewards: Query<(&BuildingStatus, &BuildingSettlement, &mut BuildingMarket), With<BuildingTreasury>>,
+    mut stewards: Query<(&BuildingStaff, &BuildingSettlement, &mut BuildingMarket), With<BuildingTreasury>>,
     mut ports: Query<
-        (&BuildingOfKind, &BuildingCount, &BuildingStaff, &BuildingStatus, &BuildingSettlement, &mut BuildingMarket),
+        (&BuildingOfKind, &BuildingCount, &BuildingStaff, &BuildingEfficiency, &BuildingSettlement, &mut BuildingMarket),
         Without<BuildingTreasury>,
     >,
     stores: KingdomStores,
 ) {
-    for (status, located, mut market) in &mut stewards {
+    for (staff, located, mut market) in &mut stewards {
         // Start from empty lists every day. Without workers in the steward's office they stay empty.
         *market = BuildingMarket::default();
         let Ok(capital_of) = capitals.get(located.0) else { continue };
         let kingdom = capital_of.get();
-        let working = *status == BuildingStatus::Active;
+        let working = staff.share() > 0.0;
 
         // Look at the kingdom as a whole, after its towns have traded with each other: one town's
         // surplus may be what another eats in spring.
@@ -49,14 +49,14 @@ pub fn listing_offers(
         // Pass the lists on to the kingdom's ports. Cargo room they leave unused is offered to other
         // kingdoms, to resell their goods overseas.
         let own: u32 = market.supply.values().chain(market.demand.values()).sum();
-        for (of_kind, count, staff, port_status, port_located, mut port_market) in &mut ports {
+        for (of_kind, count, port_staff, efficiency, port_located, mut port_market) in &mut ports {
             if kingdom_of.get(port_located.0).map(|k| k.0) != Ok(kingdom) {
                 continue;
             }
             *port_market = BuildingMarket { resale: 0, ..market.clone() };
             let Ok(port) = port_kinds.get(of_kind.0) else { continue };
-            if working && *port_status == BuildingStatus::Active {
-                market.resale += port.cargo(count.0, staff.share()).saturating_sub(own);
+            if working {
+                market.resale += port.cargo(count.0, port_staff.share() * efficiency.0).saturating_sub(own);
             }
         }
     }

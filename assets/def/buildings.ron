@@ -23,8 +23,15 @@
 // reserve_days: for the town administration, how many days of what its town needs (what its households
 //               can buy with their wages and what its buildings consume) it keeps in the storehouses; for a resource that comes by season, on
 //               top of the days until its next harvest (or, during one, until it is all in). Below half of that, the shortfall
-//               is the town's demand, which the kingdom's steward fills from other towns; above it
+//               is the town's demand until it is filled, by the kingdom's steward, from other towns; above it
 //               is surplus the steward may ship away.
+// logistics_per_day: for the town administration and the steward's office, how many goods one can move a
+//                    day, with all its workers at full efficiency (populations.ron); with fewer or
+//                    poorer workers, that much less. For the administration it is everything carried
+//                    between the storehouses and other buildings (not what households buy); what it can't
+//                    collect waits in the building that made it. For the steward's office it is
+//                    everything shipped between its kingdom's towns, and bought from or sold to other
+//                    kingdoms. What its own port trades overseas goes by `cargo_per_day` instead.
 // unneeded_goods_share: for the town administration, the most of the storehouses' capacity (0 to 1)
 //                       that goods its town keeps no reserve of (ore and livestock, which
 //                       nothing uses yet, and stone in a town without a port) may fill, so they never crowd out food and fuel.
@@ -35,7 +42,7 @@
 //           capital has one, and every capital does.
 // port: for a port, which trades its kingdom's goods overseas, for money, as the steward lists them:
 //       `cargo_per_day` is how many goods one ships a day, in and out together, with all its
-//       workers. The rest are shares of a resource's `price` (resources.ron): `sells_at` and
+//       workers at full efficiency. The rest are shares of a resource's `price` (resources.ron): `sells_at` and
 //       `buys_at` overseas, and `resale_at`, what it pays other kingdoms for goods it sells on with
 //       the cargo room it has to spare. Only build one in a town by the sea.
 // market: true for the market, where the town's households buy what they need, at the full price, from
@@ -58,12 +65,12 @@
 //           (populations.ron). Otherwise it counts as the share of workers times their average
 //           efficiency.
 // consumes: what one uses up each day to work (not its workers' food: they buy it
-//           with their wages). If its internal storage doesn't hold it, it goes inactive that day.
+//           with their wages). The less of it its internal storage holds, the less well
+//           it works that day; without any, not at all.
 // workers: who works one, as (population, count, wage): `population` is the `id` of a class in
 //          populations.ron. Each is one household's worker, who keeps the job from day to day; free
 //          households fill empty places in the order the settlement lists its buildings. A building
-//          short of workers does that share of
-//          the day's work, and one with none is inactive.
+//          short of workers does that share of the day's work; one with none does nothing.
 //          `wage` is what each is paid a day, in coins (currencies.ron), from the kingdom's treasury. Here
 //          it is exactly what a peasant household of 2 needs to live modestly for a day (2 crop and 1
 //          wood), so smaller ones have some to spare and bigger ones live poorly.
@@ -81,6 +88,7 @@
         name: "Town Administration",
         is_need_ground: false,
         administers: true,
+        logistics_per_day: 100000,
         reserve_days: 30,
         unneeded_goods_share: 0.1,
         workers: [(population: "peasant", count: 20, wage: { "gold": 1, "silver": 1, "copper": 5 })],
@@ -93,6 +101,7 @@
         name: "Steward's Office",
         is_need_ground: false,
         stewards: true,
+        logistics_per_day: 30000,
         workers: [(population: "peasant", count: 10, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 200), (resource: "stone", amount: 200)],
     ),
@@ -101,7 +110,7 @@
         id: "port",
         name: "Port",
         is_need_ground: false,
-        port: (cargo_per_day: 20000, sells_at: 0.8, buys_at: 1.2, resale_at: 0.7),
+        port: (cargo_per_day: 22000, sells_at: 0.8, buys_at: 1.2, resale_at: 0.7),
         // Stone to mend the quays and ballast the ships; wood to repair them.
         consumes: [(resource: "stone", amount: 500), (resource: "wood", amount: 500)],
         workers: [(population: "peasant", count: 50, wage: { "gold": 1, "silver": 1, "copper": 5 })],

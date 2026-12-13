@@ -195,6 +195,9 @@ pub struct BuildingDef {
     /// For the town administration: how many days of its town's needs it keeps in reserve.
     #[serde(default)]
     pub reserve_days: Option<u32>,
+    /// For the town administration and the steward's office: how many goods one can move a day, with all
+    /// its workers at efficiency 1.
+    pub logistics_per_day: Option<u32>,
     /// For the town administration: the most of the storehouses' capacity (0 to 1) that goods
     /// its town keeps no reserve of may fill.
     #[serde(default)]
@@ -676,6 +679,15 @@ impl DataDef {
                 (true, None) => problems.push(format!("building `{}` administers, so it needs `reserve_days`", b.id)),
                 (true, Some(0)) => problems.push(format!("building `{}` keeps 0 `reserve_days`; it must be above 0", b.id)),
                 (false, Some(_)) => problems.push(format!("building `{}` has `reserve_days`, but only the town administration keeps a reserve", b.id)),
+                _ => {}
+            }
+            match (b.administers || b.stewards, b.logistics_per_day) {
+                (true, None) => problems.push(format!("building `{}` administers or stewards, so it needs `logistics_per_day`", b.id)),
+                (true, Some(0)) => problems.push(format!("building `{}` moves 0 `logistics_per_day`; it must be above 0", b.id)),
+                (false, Some(_)) => problems.push(format!(
+                    "building `{}` has `logistics_per_day`, but only the town administration and the steward's office move goods",
+                    b.id
+                )),
                 _ => {}
             }
             match (b.administers, b.unneeded_goods_share) {
@@ -1170,6 +1182,9 @@ impl DataDef {
                     BuildingKindUnneededGoodsShare(b.unneeded_goods_share.unwrap_or(1.0)),
                 ));
             }
+            if let Some(goods) = b.logistics_per_day {
+                kind.insert(BuildingKindLogistics(goods));
+            }
             if b.market {
                 kind.insert(BuildingKindMarketplace);
             }
@@ -1232,7 +1247,6 @@ impl DataDef {
                     BuildingOfKind(building_kind_entity[b.kind.as_str()]),
                     BuildingCount(b.count),
                     BuildingStaff::default(),
-                    BuildingStatus::Active,
                 ));
                 building_entities.insert((s.id.as_str(), b.kind.as_str()), building.id());
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
@@ -1247,8 +1261,12 @@ impl DataDef {
                 if kind.is_some_and(|k| k.port.is_some()) {
                     building.insert(BuildingMarket::default());
                 }
-                // How efficient the workers of one that produces are is worked out each day.
-                if kind.is_some_and(|k| !k.produces.is_empty()) {
+                // How many goods the administration and the steward's office can move is renewed each day.
+                if kind.is_some_and(|k| k.logistics_per_day.is_some()) {
+                    building.insert(BuildingLogistics::default());
+                }
+                // How efficient the workers are is worked out each day, where it makes a difference.
+                if kind.is_some_and(|k| !k.produces.is_empty() || k.logistics_per_day.is_some() || k.port.is_some()) {
                     building.insert(BuildingEfficiency(1.0));
                 }
                 // Batches are already under way; a crop is as far along as its `worked_days` say.

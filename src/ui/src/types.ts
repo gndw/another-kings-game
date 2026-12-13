@@ -90,8 +90,6 @@ export interface BuildingView {
   groundId: string | null;
   /** How many of them; every amount here is for all of them together. */
   count: number;
-  /** Inactive when it had no workers or couldn't get what it consumes today; it then produces nothing. */
-  status: "active" | "inactive";
   /** Acres of its ground it takes; null if it needs no ground. */
   acres: number | null;
   /** How much it stores; null if it stores nothing. */
@@ -106,6 +104,8 @@ export interface BuildingView {
   demands: ResourceAmountView[];
   /** Whether it is the steward's office, which runs the kingdom's trade (only in a capital). */
   stewards: boolean;
+  /** For the town administration and the steward's office: the goods they have moved today, out of how many they can; null elsewhere. */
+  logistics: { used: number; capacity: number } | null;
   /** Whether it is the market, where the town's households buy what they need. */
   retails: boolean;
   /** The coins the kingdom holds, in the steward's office; null elsewhere. */
@@ -123,7 +123,7 @@ export interface BuildingView {
   staffNeeded: number;
   /** How well its workers work, 1 being a full day's work, on average; null if it produces nothing. */
   efficiency: number | null;
-  /** What it consumes each day to stay active (its workers live on their wages). */
+  /** What it consumes each day (its workers live on their wages). */
   consumes: ResourceAmountView[];
 }
 
@@ -266,10 +266,6 @@ export interface HouseholdsView {
   lifestyles: HouseholdLifestyleView[];
   /** Everyone in them, working or not. */
   people: number;
-  /** How well they lived today, from 0 to 1, on average. */
-  fed: number;
-  /** How many had less than they need today. */
-  hungry: number;
   /** How many have a job. */
   employed: number;
   /** What they own, all together. */

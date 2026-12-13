@@ -10,7 +10,7 @@ pub fn trading_kingdoms(
     prices: Query<&ResourcePrice>,
     capitals: Query<&SettlementCapitalOf>,
     offices: Query<(Entity, &BuildingSettlement), With<BuildingTreasury>>,
-    mut markets: Query<(&mut BuildingMarket, &mut BuildingTreasury)>,
+    mut markets: Query<(&mut BuildingMarket, &mut BuildingTreasury, &mut BuildingLogistics)>,
     mut stores: KingdomStores,
     mut log: MessageWriter<ActionMessage>,
 ) {
@@ -26,7 +26,7 @@ pub fn trading_kingdoms(
     let mut shipments = Shipments::default();
     for (buyer, buyer_capital, buyer_kingdom, buyer_towns) in &stewards {
         // Each steward goes through what its kingdom demands, the most urgent first.
-        let Ok(demand) = markets.get(*buyer).map(|(market, _)| market.demand.clone()) else { continue };
+        let Ok(demand) = markets.get(*buyer).map(|(market, _, _)| market.demand.clone()) else { continue };
         for (resource, want) in stores.most_urgent_first(buyer_towns, &demand) {
             let Ok(price) = prices.get(resource).map(|p| p.0 as f64) else { continue };
 
@@ -40,18 +40,23 @@ pub fn trading_kingdoms(
             let mut left = want;
             for (i, supply) in sellers {
                 let (seller, seller_capital, seller_kingdom, seller_towns) = &stewards[i];
-                let Ok([(mut buyer_market, mut buyer_treasury), (mut seller_market, mut seller_treasury)]) =
-                    markets.get_many_mut([*buyer, *seller])
+                let Ok([
+                    (mut buyer_market, mut buyer_treasury, mut buyer_logistics),
+                    (mut seller_market, mut seller_treasury, mut seller_logistics),
+                ]) = markets.get_many_mut([*buyer, *seller])
                 else {
                     continue;
                 };
 
-                // Buy as much as is offered, there is room for and the treasury can pay.
+                // Buy as much as is offered, there is room for, the treasury can pay and both offices can
+                // still move today.
                 let amount = left
                     .min(supply)
                     .min(stores.exportable(seller_towns, resource))
                     .min(stores.importable(buyer_towns, resource))
-                    .min(affordable(coinage.worth(&buyer_treasury.0), price));
+                    .min(affordable(coinage.worth(&buyer_treasury.0), price))
+                    .min(buyer_logistics.left())
+                    .min(seller_logistics.left());
                 if amount == 0 {
                     continue;
                 }
@@ -67,6 +72,8 @@ pub fn trading_kingdoms(
                 buyer_market.traded(resource, amount);
                 seller_market.traded(resource, amount);
                 left -= amount;
+                buyer_logistics.used += amount;
+                seller_logistics.used += amount;
 
                 // Log the trade on both steward's offices.
                 let goods = [(resource, amount)];

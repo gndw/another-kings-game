@@ -51,17 +51,27 @@ impl BuildingStaff {
 }
 
 /// How well its workers work today, 1 being a full day's work: the average of their `HouseholdEfficiency`
-/// (`measuring_efficiency`). It scales what the building produces. Only on buildings that produce.
+/// (`measuring_efficiency`). It scales what the building produces, moves
+/// or ships in a day. One short of what it consumes works that much less well (`consuming_resources`).
+/// Only on buildings that produce, town administrations, steward's offices and ports.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct BuildingEfficiency(pub f32);
 
-/// Whether it worked today: a building with workers whose internal storage held all it
-/// consumes is `Active`; one without is `Inactive` and gets no work done. A storehouse holds its goods either way.
+/// How many goods it can move today, and how many it has: a town administration between the town's
+/// buildings, a steward's office between its kingdom's towns and to and from other kingdoms. Only on
+/// those two; renewed each day (`renewing_logistics`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum BuildingStatus {
-    #[default]
-    Active,
-    Inactive,
+pub struct BuildingLogistics {
+    /// Its kind's `BuildingKindLogistics` times its count, its share of workers and their efficiency.
+    pub capacity: u32,
+    pub used: u32,
+}
+
+impl BuildingLogistics {
+    /// How many goods it can still move today.
+    pub fn left(&self) -> u32 {
+        self.capacity.saturating_sub(self.used)
+    }
 }
 
 /// Where the crop of a seasonal building stands. Only on buildings whose kind has a season.

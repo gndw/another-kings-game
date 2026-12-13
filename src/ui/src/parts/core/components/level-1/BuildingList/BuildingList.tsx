@@ -31,19 +31,17 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
   return (
     <ul className="flex flex-col gap-2">
       {buildings.map((b) => {
-        const inactive = b.status === "inactive";
         const holds = b.internalStorage.filter((h) => h.amount > 0).map((h) => `${formatNumber(h.amount)}/${formatNumber(h.capacity)} ${h.name}`).join(", ");
         const kinds = b.workers.map((w) => `${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
         const workers = b.staffNeeded > 0 ? `${formatNumber(b.staffAssigned)}/${formatNumber(b.staffNeeded)} ${kinds}` : "";
         return (
-          <li key={b.kind.id} className={inactive ? "text-muted-foreground" : ""}>
+          <li key={b.kind.id}>
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-semibold">
                 {b.kind.name}
                 {b.count > 1 && <span className="ml-1 font-normal text-muted-foreground tabular-nums">×{formatNumber(b.count)}</span>}
               </span>
               <span className="text-right text-[10px] tabular-nums">
-                {inactive && <span className="mr-1.5 tracking-wider text-foreground uppercase">Inactive</span>}
                 <span className={b.staffAssigned < b.staffNeeded ? "text-foreground" : "text-muted-foreground"}>{workers}</span>
               </span>
             </div>
@@ -58,6 +56,9 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
                 <div>Demand: {amounts(b.market.demand) || "nothing"}</div>
                 {b.market.resale > 0 && <div>Resells up to {formatNumber(b.market.resale)} goods for other kingdoms</div>}
               </div>
+            )}
+            {b.logistics !== null && (
+              <div className="text-muted-foreground tabular-nums">Logistics: {formatNumber(b.logistics.used)}/{formatNumber(b.logistics.capacity)} goods moved today</div>
             )}
             {b.demands.length > 0 && <div className="text-[10px] tabular-nums">Wants: {amounts(b.demands)}</div>}
             {b.efficiency !== null && (

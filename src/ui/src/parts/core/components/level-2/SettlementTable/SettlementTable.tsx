@@ -29,7 +29,6 @@ const SettlementTable = ({ settlements }: SettlementTableProps) => {
             <TableHead className={HEAD}>Kingdom</TableHead>
             <TableHead className={`text-right ${HEAD}`}>Households</TableHead>
             <TableHead className={`text-right ${HEAD}`}>People</TableHead>
-            <TableHead className={`text-right ${HEAD}`}>Fed</TableHead>
             <TableHead className={HEAD}>Buildings</TableHead>
             <TableHead className={`text-right ${HEAD}`}>Stockpile</TableHead>
             <TableHead className={HEAD}>Id</TableHead>
@@ -38,7 +37,7 @@ const SettlementTable = ({ settlements }: SettlementTableProps) => {
         <TableBody>
           {settlements.length === 0 && (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={10} className="py-6 text-center text-muted-foreground">No settlements.</TableCell>
+              <TableCell colSpan={9} className="py-6 text-center text-muted-foreground">No settlements.</TableCell>
             </TableRow>
           )}
           {settlements.map((s, i) => (
@@ -54,9 +53,8 @@ const SettlementTable = ({ settlements }: SettlementTableProps) => {
               <TableCell className={s.kingdom ? "" : "text-muted-foreground"}>{s.kingdom?.name ?? "Unclaimed"}</TableCell>
               <TableCell className="text-right tabular-nums">{formatNumber(s.households.count)}</TableCell>
               <TableCell className="text-right tabular-nums">{formatNumber(s.households.people)}</TableCell>
-              <TableCell className="text-right tabular-nums">{Math.round(s.households.fed * 100)}%</TableCell>
               <TableCell className={s.buildings.length ? "text-xs" : "text-muted-foreground"}>
-                {s.buildings.length ? s.buildings.map((b) => `${b.kind.name}${b.count > 1 ? ` ×${formatNumber(b.count)}` : ""}${b.status === "inactive" ? " (inactive)" : ""}`).join(" · ") : "—"}
+                {s.buildings.length ? s.buildings.map((b) => `${b.kind.name}${b.count > 1 ? ` ×${formatNumber(b.count)}` : ""}`).join(" · ") : "—"}
               </TableCell>
               <TableCell className="text-right text-xs tabular-nums" title={s.stockpile.goods.map((g) => `${g.name} ${formatNumber(g.amount)}`).join(", ")}>
                 {formatNumber(s.stockpile.used)} / {formatNumber(s.stockpile.capacity)}

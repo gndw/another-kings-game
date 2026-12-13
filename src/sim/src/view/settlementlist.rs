@@ -37,10 +37,6 @@ pub struct HouseholdsView {
     pub lifestyles: Vec<HouseholdLifestyleView>,
     /// Everyone in them, working or not.
     pub people: u32,
-    /// How well they lived today, from 0 to 1, on average.
-    pub fed: f32,
-    /// How many had less than they need today.
-    pub hungry: u32,
     /// How many have a job.
     pub employed: u32,
     /// What they own, all together, in `resources.ron` order.
@@ -73,20 +69,16 @@ pub struct HouseholdLifestyleView {
 
 impl HouseholdsView {
     pub fn of_settlement(world: &World, settlement: Entity) -> Self {
-        let mut view = HouseholdsView { count: 0, classes: Vec::new(), lifestyles: Vec::new(), people: 0, fed: 1.0, hungry: 0, employed: 0, goods: Vec::new(), coins: Vec::new() };
+        let mut view = HouseholdsView { count: 0, classes: Vec::new(), lifestyles: Vec::new(), people: 0, employed: 0, goods: Vec::new(), coins: Vec::new() };
         let mut classes: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut lifestyles: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut goods: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut coins = Coins::new();
-        let mut fed_total = 0.0;
         for household in world.get::<SettlementHouseholds>(settlement).into_iter().flat_map(|h| h.iter()) {
             let h = world.entity(household);
-            let fed = h.get::<HouseholdFed>().map_or(1.0, |f| f.0);
             view.count += 1;
             view.people += h.get::<HouseholdSize>().map_or(0, |s| s.0);
-            view.hungry += (fed < 1.0) as u32;
             view.employed += h.contains::<HouseholdJob>() as u32;
-            fed_total += fed;
             if let Some(class) = h.get::<HouseholdClass>() {
                 *classes.entry(class.0).or_default() += 1;
             }
@@ -99,9 +91,6 @@ impl HouseholdsView {
             for (&r, &n) in h.get::<HouseholdInventory>().into_iter().flat_map(|i| &i.0) {
                 *goods.entry(r).or_default() += n;
             }
-        }
-        if view.count > 0 {
-            view.fed = fed_total / view.count as f32;
         }
         view.classes = classes
             .into_iter()

@@ -98,14 +98,18 @@ pub fn assessing_demands(
         provisions.0 = lasting(&until_next_harvest);
 
         // Below half the reserve, demand the whole shortfall: one full top-up when stock runs low,
-        // rather than a little every day. The steward fills it.
-        demands.0 = reserves
+        // rather than a little every day. The steward fills it, and as it can ship only so much a day,
+        // the demand stands until the reserve is full.
+        let wanted: BTreeMap<Entity, u32> = reserves
             .0
             .iter()
             .filter_map(|(&r, &reserve)| {
                 let have = held.get(&r).copied().unwrap_or(0);
-                (have < reserve / 2).then(|| (r, reserve - have))
+                let runs_low = have < reserve / 2;
+                let filling = demands.0.contains_key(&r) && have < reserve;
+                (runs_low || filling).then(|| (r, reserve - have))
             })
             .collect();
+        demands.0 = wanted;
     }
 }

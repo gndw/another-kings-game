@@ -11,7 +11,7 @@ pub fn shopping_households(
     coinage: Res<Coinage>,
     date: Res<GameDate>,
     settlements: Query<(Entity, &SettlementBuildings, &SettlementHouseholds)>,
-    buildings: Query<(&BuildingOfKind, &BuildingStatus)>,
+    buildings: Query<(&BuildingOfKind, &BuildingStaff)>,
     markets: Query<(), With<BuildingKindMarketplace>>,
     prices: Query<&ResourcePrice>,
     populations: Query<&PopulationLifestyles>,
@@ -25,7 +25,7 @@ pub fn shopping_households(
         // The town's market, if it has one with workers, and the kingdom's treasury, which gets the money.
         let market = settlement_buildings
             .iter()
-            .find(|&b| buildings.get(b).is_ok_and(|(kind, status)| markets.contains(kind.0) && *status == BuildingStatus::Active));
+            .find(|&b| buildings.get(b).is_ok_and(|(kind, staff)| markets.contains(kind.0) && staff.share() > 0.0));
         let mut treasury = treasuries.of(settlement);
 
         // What it has for sale: everything in the storehouses. Nothing if there is nowhere to buy.

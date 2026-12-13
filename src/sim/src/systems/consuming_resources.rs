@@ -10,33 +10,32 @@ pub fn consuming_resources(
         &BuildingOfKind,
         &BuildingCount,
         &BuildingStaff,
-        &mut BuildingStatus,
-        Option<&mut BuildingInternalStorage>,
+        &mut BuildingInternalStorage,
+        Option<&mut BuildingEfficiency>,
     )>,
-    kinds: Query<Option<&BuildingKindConsumes>>,
+    kinds: Query<&BuildingKindConsumes>,
 ) {
-    for (building, of_kind, count, staff, mut status, storage) in &mut buildings {
-        // What the building consumes today, and whether anyone works it.
+    for (building, of_kind, count, staff, mut storage, efficiency) in &mut buildings {
+        // Without workers it uses up nothing.
         let Ok(consumes) = kinds.get(of_kind.0) else { continue };
-        let staffed = staff.needed == 0 || staff.assigned > 0;
-        let needs = daily_needs(consumes, count.0);
+        if staff.share() == 0.0 {
+            continue;
+        }
 
-        // Use it up from the internal storage: all of it, or nothing if unstaffed or short.
-        // A building that consumes nothing only needs workers.
-        let fed = match storage {
-            _ if !staffed => false,
-            _ if needs.is_empty() => true,
-            Some(mut storage) if storage.holds(&needs) => {
-                for &(r, n) in &needs {
-                    storage.take(r, n);
-                }
-                log.write_batch(ActionMessage::of(building, needs.iter().copied(), Action::Consumed));
-                true
-            }
-            _ => false,
-        };
+        // Use up what it consumes today from its internal storage, as far as it holds it, and keep the
+        // smallest share it had of any need.
+        let mut share = 1.0f32;
+        let mut used = Vec::new();
+        for (r, n) in daily_needs(Some(consumes), count.0) {
+            let got = storage.take(r, n);
+            share = share.min(got as f32 / n as f32);
+            used.push((r, got));
+        }
+        log.write_batch(ActionMessage::of(building, used, Action::Consumed));
 
-        // Only a building that got what it needs works today.
-        *status = if fed { BuildingStatus::Active } else { BuildingStatus::Inactive };
+        // Short of any of it, its workers get that much less done today.
+        if let Some(mut efficiency) = efficiency {
+            efficiency.0 *= share;
+        }
     }
 }
