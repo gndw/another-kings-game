@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 use bevy_ecs::system::SystemParam;
 
-use super::{KingdomStores, Town};
+use crate::systems::{KingdomStores, Town};
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 use crate::resources::{ConvoysSent, Routes};

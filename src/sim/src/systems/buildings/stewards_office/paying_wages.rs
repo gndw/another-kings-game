@@ -1,6 +1,6 @@
 use bevy_ecs::prelude::*;
 
-use super::basket_cost;
+use crate::systems::basket_cost;
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 use crate::resources::{Coinage, GameDate};

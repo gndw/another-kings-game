@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 
-use super::{Carters, KingdomStores, Town, Trip, affordable, cost, is_urgent};
+use crate::systems::{Carters, KingdomStores, Town, Trip, affordable, cost, is_urgent};
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 use crate::resources::Coinage;

@@ -1,6 +1,6 @@
 use bevy_ecs::prelude::*;
 
-use super::{Carters, KingdomStores, Trip, is_urgent};
+use crate::systems::{Carters, KingdomStores, Trip, is_urgent};
 use crate::components::*;
 
 pub fn stewarding_trade(

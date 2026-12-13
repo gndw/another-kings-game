@@ -1,6 +1,6 @@
 use bevy_ecs::prelude::*;
 
-use super::KingdomStores;
+use crate::systems::KingdomStores;
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 

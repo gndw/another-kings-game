@@ -1,6 +1,6 @@
 use bevy_ecs::prelude::*;
 
-use super::KingdomStores;
+use crate::systems::KingdomStores;
 use crate::components::*;
 
 /// A kingdom sells only what it has beyond this many times its provisions, so it doesn't sell today what it buys
