@@ -121,6 +121,8 @@ pub struct GroundDef {
 pub struct CurrencyDef {
     pub id: String,
     pub name: String,
+    /// The colour of its icon in the UI, as `#rrggbb`.
+    pub color: String,
     /// What one coin is worth, in the smallest coin.
     pub value: u64,
 }
@@ -149,6 +151,8 @@ pub struct PopulationDef {
 pub struct LifestyleDef {
     pub id: String,
     pub name: String,
+    /// What the UI shows it in, as `#rrggbb`.
+    pub color: String,
     /// How well a worker works when its household has all it needs: 1 is a full day's work.
     pub efficiency: f32,
     /// Every size a household can have, with what one that size needs each day.
@@ -682,6 +686,9 @@ impl DataDef {
             if !currency_ids.insert(c.id.as_str()) {
                 problems.push(format!("duplicate currency id `{}`", c.id));
             }
+            if !is_color(&c.color) {
+                problems.push(format!("currency `{}` has color `{}`; write it as `#rrggbb`", c.id, c.color));
+            }
             if c.value == 0 {
                 problems.push(format!("currency `{}` has value 0; it must be above 0", c.id));
             }
@@ -726,6 +733,9 @@ impl DataDef {
                 let what = format!("population `{}` lifestyle `{}`", p.id, l.id);
                 if !lifestyle_ids.insert(l.id.as_str()) {
                     problems.push(format!("{what} is listed twice"));
+                }
+                if !is_color(&l.color) {
+                    problems.push(format!("{what} has color `{}`; write it as `#rrggbb`", l.color));
                 }
                 if !(0.0..=2.0).contains(&l.efficiency) {
                     problems.push(format!("{what} has efficiency {}; it goes from 0 to 2", l.efficiency));
@@ -1345,7 +1355,7 @@ impl DataDef {
         let currency_entity: HashMap<_, _> = self
             .currencies
             .iter()
-            .map(|c| (c.id.as_str(), world.spawn((CurrencyId(c.id.clone()), CurrencyName(c.name.clone()), CurrencyValue(c.value))).id()))
+            .map(|c| (c.id.as_str(), world.spawn((CurrencyId(c.id.clone()), CurrencyName(c.name.clone()), CurrencyColor(c.color.clone()), CurrencyValue(c.value))).id()))
             .collect();
         let coins = |of: &BTreeMap<String, u64>| -> Coins { of.iter().map(|(id, &n)| (currency_entity[id.as_str()], n)).collect() };
         // The most valuable coin first.
@@ -1380,6 +1390,7 @@ impl DataDef {
                     .spawn((
                         LifestyleId(l.id.clone()),
                         LifestyleName(l.name.clone()),
+                        LifestyleColor(l.color.clone()),
                         LifestyleEfficiency(l.efficiency),
                         LifestyleNeeds(sizes),
                     ))
@@ -1684,6 +1695,11 @@ impl DataDef {
             world.spawn((FieldId(f.id.clone()), FieldPlots(f.plots.clone())));
         }
     }
+}
+
+/// Whether it is a colour written as `#rrggbb`.
+fn is_color(text: &str) -> bool {
+    text.strip_prefix('#').is_some_and(|hex| hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
 /// Even-odd point-in-polygon test, honouring holes.

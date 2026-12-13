@@ -27,6 +27,8 @@ export interface ResourceAmountView {
 export interface CoinsView {
   id: string;
   name: string;
+  /** The colour of its icon, as `#rrggbb`. */
+  color: string;
   amount: number;
 }
 
@@ -360,6 +362,8 @@ export interface HouseholdClassView {
 export interface HouseholdLifestyleView {
   id: string;
   name: string;
+  /** The colour to show it in, as `#rrggbb`. */
+  color: string;
   /** How well it lets one work, 1 being a full day's work. */
   efficiency: number;
   count: number;

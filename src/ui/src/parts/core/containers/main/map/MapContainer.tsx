@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { useDay } from "@/hooks/useDay";
-import { useBuildingStats } from "@/hooks/useBuildingStats";
-import { DEFAULT_TIME_RANGE } from "@/constants/timeRanges";
-import { getConvoys, getMap, getSettlements } from "@/services/sim-service";
+import { getConvoys, getMap, getSettlements, getWeekStats } from "@/services/sim-service";
+import { settlementWarnings } from "@/utils/settlement";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
 import MapView from "../../../components/level-2/MapView/MapView";
 import LandPanel from "../../../components/level-2/LandPanel/LandPanel";
@@ -21,12 +20,16 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
   // from the small settlements and convoys calls, reloaded as days pass.
   const day = useDay();
   const { data: settlementRows } = useLoad(getSettlements, day);
-  const convoys = useLoad(getConvoys, day).data ?? [];
+  const { data: convoys } = useLoad(getConvoys, day);
   const [selectedLandId, setSelectedLandId] = useState<string | null>(null);
-  // What the selected land's buildings did over the chosen time range, reloaded as days pass.
-  const [timeRange, setTimeRange] = useState(DEFAULT_TIME_RANGE);
   const selectedSettlementId = map?.lands.find((l) => l.id === selectedLandId)?.settlementId ?? null;
-  const buildingStats = useBuildingStats(selectedSettlementId, timeRange.days);
+  // Towns are judged by their last week; other time ranges are on the settlement's page.
+  const { data: weekStats } = useLoad(getWeekStats, day);
+  const warnings = useMemo<Record<string, string[]>>(() => {
+    // Without what is on the road and the stats, towns would seem worse off than they are.
+    if (!settlementRows || !weekStats || !convoys) return {};
+    return Object.fromEntries(settlementRows.map((s) => [s.id, settlementWarnings(s, weekStats[s.id] ?? null, convoys)]));
+  }, [settlementRows, weekStats, convoys]);
 
   if (!map) {
     return <LoadStatusContainer what="map" error={error} />;
@@ -37,16 +40,14 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
 
   return (
     <MapLayout
-      map={<MapView map={map} selectedLandId={selectedLandId} onSelectLand={setSelectedLandId} />}
+      map={<MapView map={map} warnings={warnings} selectedLandId={selectedLandId} onSelectLand={setSelectedLandId} />}
       right={
         land && (
           <LandPanel
             land={land}
             settlement={settlement}
-            buildingStats={buildingStats}
-            convoys={convoys}
-            timeRange={timeRange}
-            onTimeRangeChange={setTimeRange}
+            buildingStats={(settlement && weekStats?.[settlement.id]) ?? null}
+            warnings={(settlement && warnings[settlement.id]) ?? []}
             onOpenSettlement={onOpenSettlement}
             onClose={() => setSelectedLandId(null)}
           />

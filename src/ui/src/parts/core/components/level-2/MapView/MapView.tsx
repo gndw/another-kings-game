@@ -6,10 +6,13 @@ import {
   territoryPath, treePaths, type Box,
 } from "@/utils/geometry";
 import SettlementIcon from "../../level-1/SettlementIcon/SettlementIcon";
+import WarningMark from "../../level-1/WarningMark/WarningMark";
 import "./MapView.css";
 
 interface MapViewProps {
   map: MapData;
+  /** What is wrong in each settlement, by its id; those with anything get a warning sign. */
+  warnings: Record<string, string[]>;
   selectedLandId: string | null;
   onSelectLand: (id: string | null) => void;
 }
@@ -17,7 +20,7 @@ interface MapViewProps {
 const MIN_ZOOM_W = 150;
 const DRAG_THRESHOLD_PX = 4;
 
-const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
+const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const home = useMemo(() => bounds(map.lands.flatMap((l) => l.territory), 120), [map]);
   const [view, setView] = useState<Box>(home);
@@ -243,6 +246,7 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
             <circle r={10} className="map-view-settlement-hit" />
             <circle r={4} className="map-view-settlement-dot" />
             <text y={19} className="map-view-settlement-label">{s.name}</text>
+            {warnings[s.id]?.length > 0 && <g transform="translate(11 -8)"><WarningMark warnings={warnings[s.id]} /></g>}
           </g>
         ))}
       </g>
@@ -258,6 +262,7 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
           >
             <SettlementIcon />
             <text y={30} className="map-view-settlement-label">{s.name}</text>
+            {warnings[s.id]?.length > 0 && <g transform="translate(15 -13)"><WarningMark warnings={warnings[s.id]} /></g>}
           </g>
         ))}
       </g>

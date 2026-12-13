@@ -7,7 +7,8 @@ import {
   TableRow,
 } from "@/parts/core/components/ui/table";
 import type { KingdomRowView } from "@/types";
-import { formatAmounts, formatCoins } from "@/utils/format";
+import { formatAmounts } from "@/utils/format";
+import CoinAmounts from "../../level-1/CoinAmounts/CoinAmounts";
 
 interface KingdomTableProps {
   kingdoms: KingdomRowView[];
@@ -46,7 +47,7 @@ const KingdomTable = ({ kingdoms }: KingdomTableProps) => {
               <TableCell>{k.capitalName}</TableCell>
               <TableCell className="text-right tabular-nums">{k.landCount}</TableCell>
               <TableCell className="text-right tabular-nums">{k.settlementCount}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatCoins(k.treasury)}</TableCell>
+              <TableCell className="text-right"><CoinAmounts coins={k.treasury} /></TableCell>
               <TableCell className="text-xs whitespace-normal tabular-nums">{k.market ? formatAmounts(k.market.supply) : "—"}</TableCell>
               <TableCell className="text-xs whitespace-normal tabular-nums">{k.market ? formatAmounts(k.market.demand) : "—"}</TableCell>
               <TableCell className="text-xs text-muted-foreground">{k.id}</TableCell>

@@ -27,6 +27,7 @@
   --border: #d4d4d4;
   --input: #d4d4d4;
   --ring: #737373;
+  --warning: #f2c230;
   --radius: 0.125rem;
 
   --map-sea-inner: #dde8ef;
@@ -63,6 +64,7 @@
   --font-heading: var(--mono);
   --font-mono: var(--mono);
   --color-ring: var(--ring);
+  --color-warning: var(--warning);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);

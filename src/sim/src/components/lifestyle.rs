@@ -12,6 +12,10 @@ pub struct LifestyleId(pub String);
 #[derive(Component, Debug, Clone)]
 pub struct LifestyleName(pub String);
 
+/// The colour the UI shows it in, as `#rrggbb`.
+#[derive(Component, Debug, Clone)]
+pub struct LifestyleColor(pub String);
+
 /// How well a worker works when its household has everything this lifestyle needs: 1 is a full day's
 /// work.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]

@@ -1,0 +1,13 @@
+.warning-mark-sign {
+  fill: var(--warning);
+  stroke: var(--map-badge-stroke);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.warning-mark-bang {
+  fill: none;
+  stroke: var(--map-glyph);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}

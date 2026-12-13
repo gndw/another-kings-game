@@ -4,10 +4,11 @@
 //
 // id: what the other files refer to.
 // name: shown in the UI.
+// color: of its icon in the UI, as "#rrggbb".
 // value: what one is worth, in the smallest coin. Every value is different, and one coin has value 1, so
 //        any sum can be paid exactly. Coins always change into each other at these values.
 [
-    (id: "gold", name: "Gold", value: 100),
-    (id: "silver", name: "Silver", value: 10),
-    (id: "copper", name: "Copper", value: 1),
+    (id: "gold", name: "Gold", color: "#d4a73a", value: 100),
+    (id: "silver", name: "Silver", color: "#b4bac2", value: 10),
+    (id: "copper", name: "Copper", color: "#b3703f", value: 1),
 ]

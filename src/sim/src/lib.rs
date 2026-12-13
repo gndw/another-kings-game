@@ -5,6 +5,8 @@ pub mod resources;
 pub mod systems;
 pub mod view;
 
+use std::collections::BTreeMap;
+
 use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources, StateFiles};
@@ -126,6 +128,12 @@ impl Simulation {
     /// What each building of a settlement did over the last `days` days, at most a year.
     pub fn building_stats(&mut self, settlement_id: &str, days: u32) -> Vec<BuildingStatsView> {
         BuildingStatsView::of_settlement(&mut self.world, settlement_id, days)
+    }
+
+    /// The same for every settlement, by its id.
+    pub fn all_building_stats(&mut self, days: u32) -> BTreeMap<String, Vec<BuildingStatsView>> {
+        let ids: Vec<String> = self.world.query::<&components::SettlementId>().iter(&self.world).map(|id| id.0.clone()).collect();
+        ids.into_iter().map(|id| (id.clone(), self.building_stats(&id, days))).collect()
     }
 
     /// The carts on the road between towns.

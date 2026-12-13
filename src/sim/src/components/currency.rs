@@ -12,6 +12,10 @@ pub struct CurrencyId(pub String);
 #[derive(Component, Debug, Clone)]
 pub struct CurrencyName(pub String);
 
+/// The colour of its icon in the UI, as `#rrggbb`.
+#[derive(Component, Debug, Clone)]
+pub struct CurrencyColor(pub String);
+
 /// What one coin is worth, in the smallest coin. Every sum of money is a whole number of those.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CurrencyValue(pub u64);

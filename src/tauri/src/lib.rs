@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -118,6 +119,12 @@ fn get_building_stats(state: tauri::State<'_, GameState>, settlement_id: String,
     state.0.lock().expect("simulation lock poisoned").building_stats(&settlement_id, days)
 }
 
+/// The same for every settlement, by its id.
+#[tauri::command]
+fn get_all_building_stats(state: tauri::State<'_, GameState>, days: u32) -> BTreeMap<String, Vec<BuildingStatsView>> {
+    state.0.lock().expect("simulation lock poisoned").all_building_stats(days)
+}
+
 #[tauri::command]
 fn get_kingdoms(state: tauri::State<'_, GameState>) -> Vec<KingdomRowView> {
     state.0.lock().expect("simulation lock poisoned").kingdom_rows()
@@ -190,6 +197,7 @@ pub fn run() {
             get_kingdoms,
             get_action_log,
             get_building_stats,
+            get_all_building_stats,
             get_clock,
             set_speed,
             toggle_pause

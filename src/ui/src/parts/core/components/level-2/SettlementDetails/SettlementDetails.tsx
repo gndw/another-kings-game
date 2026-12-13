@@ -35,11 +35,16 @@ const COLUMN = "flex min-w-0 flex-col gap-4 rounded-sm border bg-card p-4 [&>sec
 const SettlementDetails = ({ settlement, grounds, buildingStats, convoys, actionLog }: SettlementDetailsProps) => {
 
   const period = formatPeriod(buildingStats);
+  const warnings = settlementWarnings(settlement, buildingStats, convoys);
 
   return (
     <div className="grid items-start gap-4 text-xs lg:grid-cols-3">
       <div className={COLUMN}>
-        <WarningList warnings={settlementWarnings(settlement, buildingStats, convoys)} />
+        {warnings.length > 0 && (
+          <Section title="Notice">
+            <WarningList warnings={warnings} />
+          </Section>
+        )}
         <Section title="Households">
           <HouseholdCard households={settlement.households} />
         </Section>

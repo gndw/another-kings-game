@@ -1,28 +1,22 @@
 import { ArrowRightIcon, XIcon } from "lucide-react";
 import { Button } from "@/parts/core/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
-import type { TimeRange } from "@/constants/timeRanges";
-import type { BuildingStatsView, ConvoyView, LandView, SettlementRowView } from "@/types";
-import { formatCoins, formatPeriod } from "@/utils/format";
-import { settlementWarnings } from "@/utils/settlement";
+import type { BuildingStatsView, LandView, SettlementRowView } from "@/types";
 import BuildingSummary from "../../level-1/BuildingSummary/BuildingSummary";
-import GroundSummary from "../../level-1/GroundSummary/GroundSummary";
+import CoinAmounts from "../../level-1/CoinAmounts/CoinAmounts";
 import HouseholdSummary from "../../level-1/HouseholdSummary/HouseholdSummary";
 import Section from "../../level-1/Section/Section";
 import SupplyList from "../../level-1/SupplyList/SupplyList";
-import TimeRangeFilter from "../../level-1/TimeRangeFilter/TimeRangeFilter";
 import WarningList from "../../level-1/WarningList/WarningList";
 
 interface LandPanelProps {
   land: LandView;
   /** Its settlement, kept current day by day; null without one or while loading. */
   settlement: SettlementRowView | null;
-  /** What its buildings did over `timeRange`; null while loading. */
+  /** What its buildings did over the last week; null while loading. */
   buildingStats: BuildingStatsView[] | null;
-  /** The carts on the road between towns: warnings leave out goods that are on their way. */
-  convoys: ConvoyView[];
-  timeRange: TimeRange;
-  onTimeRangeChange: (range: TimeRange) => void;
+  /** What is wrong in the settlement, most pressing first (`settlementWarnings`). */
+  warnings: string[];
   onOpenSettlement: (settlementId: string) => void;
   onClose: () => void;
 }
@@ -31,17 +25,15 @@ interface LandPanelProps {
  * A land at a glance: is its town doing well, and if not, why? Everything else is on the settlement's
  * page (`SettlementDetails`).
  */
-const LandPanel = ({ land, settlement, buildingStats, convoys, timeRange, onTimeRangeChange, onOpenSettlement, onClose }: LandPanelProps) => {
+const LandPanel = ({ land, settlement, buildingStats, warnings, onOpenSettlement, onClose }: LandPanelProps) => {
 
-  const period = formatPeriod(buildingStats);
   const treasury = settlement?.buildings.find((b) => b.treasury !== null)?.treasury ?? null;
 
   return (
     <Card className="max-h-[calc(100vh-7rem)] w-[440px] gap-2 overflow-y-auto rounded-sm border bg-card py-3 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-0">
       <CardHeader className="px-3">
-        <CardTitle className="flex items-center gap-3 text-sm font-semibold tracking-wider uppercase">
+        <CardTitle className="text-sm font-semibold tracking-wider uppercase">
           {land.name}
-          {land.settlementId && <TimeRangeFilter value={timeRange} onChange={onTimeRangeChange} />}
         </CardTitle>
         <CardDescription className="text-xs">
           {land.kingdom?.name ?? "Unclaimed"}
@@ -54,30 +46,27 @@ const LandPanel = ({ land, settlement, buildingStats, convoys, timeRange, onTime
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="flex flex-col gap-2.5 px-3">
-        {settlement && (
-          <>
-            <WarningList warnings={settlementWarnings(settlement, buildingStats, convoys)} />
-            <HouseholdSummary households={settlement.households} />
-            {treasury && <div className="tabular-nums"><span className="font-semibold">Treasury</span> {formatCoins(treasury)}</div>}
-            <Section title="Supply · a day">
-              <SupplyList supply={settlement.supply} />
+      {settlement && (
+        <CardContent className="flex flex-col gap-2.5 px-3">
+          <HouseholdSummary households={settlement.households} />
+          {treasury && <div className="flex gap-2"><span className="font-semibold">Treasury</span><CoinAmounts coins={treasury} isShort /></div>}
+          <Section title="Supply">
+            <SupplyList supply={settlement.supply} />
+          </Section>
+          <Section title="Buildings">
+            <BuildingSummary settlement={settlement} stats={buildingStats} />
+          </Section>
+          {warnings.length > 0 && (
+            <Section title="Notice">
+              <WarningList warnings={warnings} />
             </Section>
-            <Section title={`Buildings · ${period}`}>
-              <BuildingSummary buildings={settlement.buildings} stats={buildingStats} />
-            </Section>
-          </>
-        )}
-        <Section title="Land">
-          <GroundSummary grounds={land.grounds} />
-        </Section>
-        {settlement && (
+          )}
           <Button variant="ghost" size="sm" className="self-end text-xs" onClick={() => onOpenSettlement(settlement.id)}>
             Full details
             <ArrowRightIcon />
           </Button>
-        )}
-      </CardContent>
+        </CardContent>
+      )}
     </Card>
   );
 };

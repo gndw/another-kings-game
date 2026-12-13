@@ -64,6 +64,8 @@ pub struct HouseholdLifestyleView {
     /// The lifestyle's id and name.
     pub id: String,
     pub name: String,
+    /// The colour to show it in, as `#rrggbb`.
+    pub color: String,
     /// How well it lets one work, 1 being a full day's work.
     pub efficiency: f32,
     pub count: u32,
@@ -109,6 +111,7 @@ impl HouseholdsView {
                 Some(HouseholdLifestyleView {
                     id: l.get::<LifestyleId>()?.0.clone(),
                     name: l.get::<LifestyleName>()?.0.clone(),
+                    color: l.get::<LifestyleColor>()?.0.clone(),
                     efficiency: l.get::<LifestyleEfficiency>()?.0,
                     count,
                 })

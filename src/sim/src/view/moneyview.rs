@@ -13,6 +13,8 @@ pub struct CoinsView {
     /// The currency's id and name.
     pub id: String,
     pub name: String,
+    /// The colour of its icon, as `#rrggbb`.
+    pub color: String,
     pub amount: u64,
 }
 
@@ -26,7 +28,12 @@ impl CoinsView {
             .filter_map(|(currency, _)| {
                 let amount = coins.get(currency).copied().filter(|&n| n > 0)?;
                 let c = world.get_entity(*currency).ok()?;
-                Some(CoinsView { id: c.get::<CurrencyId>()?.0.clone(), name: c.get::<CurrencyName>()?.0.clone(), amount })
+                Some(CoinsView {
+                    id: c.get::<CurrencyId>()?.0.clone(),
+                    name: c.get::<CurrencyName>()?.0.clone(),
+                    color: c.get::<CurrencyColor>()?.0.clone(),
+                    amount,
+                })
             })
             .collect()
     }

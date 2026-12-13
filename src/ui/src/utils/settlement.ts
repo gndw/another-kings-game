@@ -139,6 +139,83 @@ export const cartage = (settlement: SettlementRowView): Cartage | null => {
   };
 };
 
+/** How much of what it can a building moved, sold, shipped or directed, from 0 to 1. */
+const shareUsed = (s: BuildingStatsView | null): number => (s?.moved && s.moved.capacity > 0 ? s.moved.used / s.moved.capacity : 0);
+
+/** The goods a market is nearly out of. */
+const bareShelves = (market: BuildingView) => market.internalStorage.filter((g) => g.amount < g.capacity * NEARLY_BARE);
+
+/** What to notice about a building, and whether something is wrong with it. */
+export interface BuildingStatus {
+  text: string;
+  isProblem: boolean;
+}
+
+/** The one thing about a building that matters most: what holds it back, or else how it is doing at what its kind does. `stats` covers the last days. */
+export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, stats: BuildingStatsView | null): BuildingStatus => {
+  const problem = (text: string): BuildingStatus => ({ text, isProblem: true });
+  const fine = (text: string): BuildingStatus => ({ text, isProblem: false });
+  const percent = (share: number) => `${Math.floor(share * 100)}%`;
+  const inDays = (n: number) => (n === 1 ? "tomorrow" : `in ${formatNumber(n)} days`);
+
+  // Any building: too few workers, or too little of what it consumes.
+  const empty = b.staffNeeded - b.staffAssigned;
+  if (empty > 0) return problem(`${formatNumber(empty)} job${empty === 1 ? "" : "s"} empty`);
+  if (b.supplied !== null && b.supplied < 1) return problem(`only ${percent(b.supplied)} of its supplies`);
+
+  const carts = cartage(settlement);
+
+  // The yard: whether it has the carts to collect everything. A harvest takes a while; that is no problem unless it takes too long.
+  if (b.carts && carts) {
+    const [most] = carts.waiting.filter((w) => w.days !== null).sort((x, y) => Number(y.isSlow) - Number(x.isSlow) || y.amount - x.amount);
+    if (!most) return fine(`enough carts · ${formatNumber(carts.idle)} of ${formatNumber(carts.count)} idle`);
+    const what = `${formatNumber(most.amount)} ${most.good.toLowerCase()} waiting`;
+    const text = most.days !== null && Number.isFinite(most.days) ? `${what}, ${formatNumber(most.days)} day${most.days === 1 ? "" : "s"} to clear` : what;
+    return most.isSlow ? problem(text) : fine(text);
+  }
+
+  // A building whose output finds no room in the storehouses, though there are carts for it.
+  const stuck = carts?.waiting.find((w) => w.days === null && w.building === b.kind.name);
+  if (stuck) return problem(`no room in stores for ${formatNumber(stuck.amount)} ${stuck.good.toLowerCase()}`);
+
+  // The market: whether it has goods to sell, and enough workers to sell them.
+  if (b.retails) {
+    const bare = bareShelves(b).map((g) => g.name.toLowerCase());
+    if (bare.length > 0) return problem(`nearly out of ${bare.join(" and ")}`);
+    if (shareUsed(stats) >= NEARLY_ALL) return problem("too few sellers");
+    return fine(`well stocked · sellers ${percent(shareUsed(stats))} busy`);
+  }
+
+  // The steward's office and ports: how much more they can take on.
+  if (b.directs) {
+    const text = `directs ${formatNumber(b.directs.used)} of ${formatNumber(b.directs.capacity)} carts`;
+    return b.directs.used >= b.directs.capacity * NEARLY_ALL ? problem(`${text}, no more`) : fine(text);
+  }
+  if (b.market) {
+    return shareUsed(stats) >= NEARLY_ALL ? problem("no cargo room left") : fine(`${percent(shareUsed(stats))} of cargo room used`);
+  }
+
+  // Storehouses: whether there is room, whether goods keep, and what runs out first.
+  if (b.stockpile) {
+    const full = b.stockpile.capacity > 0 ? b.stockpile.used / b.stockpile.capacity : 0;
+    if (b.rotSpeed !== null && b.rotSpeed >= FAST_ROT) return problem(`goods rot ${b.rotSpeed.toFixed(1)} times as fast`);
+    if (full >= NEARLY_ALL) return problem(`${percent(full)} full`);
+    const [first] = storeRows(settlement, null).flatMap((r) => (r.daysLeft === null ? [] : [{ name: r.name.toLowerCase(), days: r.daysLeft }])).sort((x, y) => x.days - y.days);
+    if (!first) return fine(`${percent(full)} full`);
+    const text = `${percent(full)} full · ${first.name} for ${formatNumber(first.days)} day${first.days === 1 ? "" : "s"}`;
+    return first.days < FEW_DAYS ? problem(text) : fine(text);
+  }
+
+  // The rest make something: when the crop comes in, or how much they make in a week.
+  if (b.production && b.production.perDays === null) {
+    if (b.production.ready === 0) return fine(`sows ${inDays(b.production.daysLeft)}`);
+    if (b.production.harvestDaysLeft === null) return fine(`harvest ${inDays(b.production.daysLeft)}`);
+  }
+  if (!stats || stats.days === 0) return fine("");
+  const made = stats.produced.map((g) => `+${formatNumber(Math.round((g.amount * 7) / stats.days))} ${g.name.toLowerCase()}`);
+  return made.length > 0 ? fine(`${made.join(", ")} a week`) : problem("nothing made");
+};
+
 /** What is wrong in a town, most pressing first; empty if all is well. */
 export const settlementWarnings = (settlement: SettlementRowView, stats: BuildingStatsView[] | null, convoys: ConvoyView[]): string[] => {
   const { buildings, stockpile } = settlement;
@@ -169,21 +246,16 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
       warnings.push(`Not enough carts: ${formatNumber(w.amount)} ${w.good.toLowerCase()} waiting${days}`);
     }
   }
-  for (const shelf of buildings.filter((b) => b.retails).flatMap((b) => b.internalStorage)) {
-    const isInStore = stockpile.goods.some((g) => g.id === shelf.id);
-    if (isInStore && shelf.amount < shelf.capacity * NEARLY_BARE) {
+  for (const shelf of buildings.filter((b) => b.retails).flatMap(bareShelves)) {
+    if (stockpile.goods.some((g) => g.id === shelf.id)) {
       warnings.push(`Market nearly out of ${shelf.name.toLowerCase()}: not enough carts to bring more`);
     }
   }
 
-  // Whether the steward's office directs, or the market sells, all it can.
-  const isAtLimit = (b: BuildingView) => {
-    const moved = stats?.find((s) => s.kindId === b.kind.id)?.moved;
-    return (b.stewards || b.retails) && !!moved && moved.capacity > 0 && moved.used >= moved.capacity * NEARLY_ALL;
-  };
-
   // Goods that neither its buildings nor trade bring in enough of. Not while its market is at its limit:
   // then the town brings in less because its people can't buy more.
+  const statsOf = (b: BuildingView) => stats?.find((s) => s.kindId === b.kind.id) ?? null;
+  const isAtLimit = (b: BuildingView) => (b.stewards || b.retails) && shareUsed(statsOf(b)) >= NEARLY_ALL;
   const marketAtLimit = buildings.some((b) => b.retails && isAtLimit(b));
   for (const s of settlement.supply.filter((s) => !marketAtLimit && supplyVerdict(s) === "short")) {
     warnings.push(`Short of ${s.name.toLowerCase()}: gets only ${Math.floor(((s.makes + broughtIn(s)) / s.uses) * 100)}% of what it uses`);

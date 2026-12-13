@@ -1,5 +1,6 @@
 import type { BuildingStatsView, BuildingView, ProductionView } from "@/types";
 import { formatAmounts as amounts, formatChange, formatCoins, formatNumber } from "@/utils/format";
+import CoinAmounts from "../CoinAmounts/CoinAmounts";
 import StockpileCard from "../StockpileCard/StockpileCard";
 
 interface BuildingListProps {
@@ -68,7 +69,7 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
             ))}
             {b.production && <div className="text-muted-foreground tabular-nums">{describeNext(b.production)}</div>}
             {b.directs && <div className="tabular-nums">Directs: {formatNumber(b.directs.used)}/{formatNumber(b.directs.capacity)} carts on the road</div>}
-            {b.treasury !== null && <div className="text-muted-foreground tabular-nums">Treasury: {formatCoins(b.treasury)}</div>}
+            {b.treasury !== null && <div className="text-muted-foreground">Treasury: <CoinAmounts coins={b.treasury} /></div>}
             {b.market && (
               <div className="text-[10px] text-muted-foreground tabular-nums">
                 <div>Supply: {amounts(b.market.supply)}</div>

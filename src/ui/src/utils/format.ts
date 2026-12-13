@@ -7,6 +7,14 @@ export const formatNumber = (n: number): string => n.toLocaleString("en-US");
 export const formatCoins = (coins: CoinsView[]): string =>
   coins.map((c) => `${formatNumber(c.amount)} ${c.name.toLowerCase()}`).join(", ") || "nothing";
 
+/** A whole number cut to about three digits, e.g. `1.23m`, `4.3k` or `422k`. Rounded down, so it never shows more than there is. */
+export const formatShort = (n: number): string => {
+  const [unit, suffix] = n >= 1e6 ? [1e6, "m"] : n >= 1e3 ? [1e3, "k"] : [1, ""];
+  const digits = n >= unit * 100 ? 0 : n >= unit * 10 ? 1 : 2;
+  const step = unit / 10 ** digits;
+  return unit === 1 ? formatNumber(n) : `${formatNumber(Math.floor(n / step) / 10 ** digits)}${suffix}`;
+};
+
 /** A game date as `1 January 1100`. */
 export const formatDate = (year: number, monthName: string, day: number): string => `${day} ${monthName} ${year}`;
 

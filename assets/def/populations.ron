@@ -14,6 +14,7 @@
 // lifestyles: the ways a household of the class can live:
 //   id: what households.ron refers to.
 //   name: shown in the UI.
+//   color: what the UI shows it in, as "#rrggbb": from dark green for the best to red for the worst.
 //   efficiency: how well its worker works when the household has all it needs: 1 is a full day's
 //               work. Households want the lifestyle with the highest, and live
 //               the one with the lowest when they can't afford any. The less of its needs one has,
@@ -31,6 +32,7 @@
                 // More bread than it takes and a fire all day.
                 id: "comfortable",
                 name: "Comfortable",
+                color: "#3f7048",
                 efficiency: 1.05,
                 households: [
                     (size: 1, needs: [(resource: "crop", amount: 2), (resource: "wood", amount: 2)]),
@@ -44,6 +46,7 @@
                 // Enough bread and a warm hearth.
                 id: "modest",
                 name: "Modest",
+                color: "#7cab6b",
                 efficiency: 1.0,
                 households: [
                     (size: 1, needs: [(resource: "crop", amount: 1), (resource: "wood", amount: 1)]),
@@ -57,6 +60,7 @@
                 // About half of what a modest household has: thin porridge and a small fire.
                 id: "poor",
                 name: "Poor",
+                color: "#bfc65a",
                 efficiency: 0.75,
                 households: [
                     (size: 1, needs: [(resource: "crop", amount: 1)]),
@@ -70,6 +74,7 @@
                 // The worst there is: living on scraps and what it can beg or gather.
                 id: "wretched",
                 name: "Wretched",
+                color: "#c14f45",
                 efficiency: 0.25,
                 households: [
                     (size: 1, needs: []),
