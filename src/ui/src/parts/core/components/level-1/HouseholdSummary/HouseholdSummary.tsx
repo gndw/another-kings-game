@@ -14,6 +14,9 @@ const HouseholdSummary = ({ households }: HouseholdSummaryProps) => {
         {formatNumber(households.count)} households · {formatNumber(households.people)} people
       </div>
       <div className="text-muted-foreground">
+        {formatNumber(households.employed)} working · {formatNumber(households.count - households.employed)} without a job
+      </div>
+      <div className="text-muted-foreground">
         {households.lifestyles.map((l) => `${formatNumber(l.count)} ${l.name.toLowerCase()}`).join(" · ")}
       </div>
     </div>

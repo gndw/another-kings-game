@@ -17,6 +17,7 @@ const CartSummary = ({ cartage }: CartSummaryProps) => {
     <div className="flex flex-col gap-0.5 tabular-nums">
       <div className="font-semibold">
         {formatNumber(cartage.count)} cart{cartage.count === 1 ? "" : "s"} · {formatNumber(cartage.idle)} idle
+        {cartage.hired > 0 && <span className="font-normal"> · {formatNumber(cartage.hired)} hired for now</span>}
       </div>
       <div className="text-muted-foreground">
         {cartage.errands.map((e) => `${formatNumber(e.carts)} ${e.name}`).join(" · ") || "Nothing to carry"}

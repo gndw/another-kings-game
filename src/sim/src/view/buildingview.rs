@@ -63,8 +63,11 @@ pub struct BuildingView {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CartsView {
-    /// How many carts it has a driver for.
+    /// How many carts it has a driver for, extra workers too.
     pub count: u32,
+    /// How many of them extra workers drive, out of how many it has work for.
+    pub extra_filled: u32,
+    pub extra_open: u32,
     /// How many goods they can move a day together.
     pub capacity: u32,
     /// What they brought to the market, brought to buildings that consume it, and collected from the
@@ -200,6 +203,7 @@ impl BuildingView {
         let b = world.get_entity(building).ok()?;
         let count = b.get::<BuildingCount>()?.0;
         let staff = b.get::<BuildingStaff>().copied().unwrap_or_default();
+        let extra = b.get::<BuildingExtraJobs>().copied().unwrap_or_default();
         let kind_entity = b.get::<BuildingOfKind>()?.0;
         let kind = world.get_entity(kind_entity).ok()?;
         // The work it gets done a day, out of a full day's.
@@ -217,7 +221,9 @@ impl BuildingView {
                 StockpileView::new(world, c.0 * count, &s.0)
             }),
             carts: b.get::<BuildingErrands>().zip(b.get::<BuildingLogistics>()).map(|(errands, logistics)| CartsView {
-                count: staff.assigned,
+                count: staff.assigned + extra.filled,
+                extra_filled: extra.filled,
+                extra_open: extra.open,
                 capacity: logistics.capacity,
                 market: errands.market,
                 supplies: errands.supplies,

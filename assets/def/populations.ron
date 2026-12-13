@@ -6,11 +6,14 @@
 // those who keep house. It lives on what it owns: each day it uses up what its lifestyle needs. Every
 // evening it is paid its wage, if it has a job (buildings.ron → `workers`), and then buys what it lacks
 // at the market, for the best lifestyle it can pay for the next day. What it doesn't spend it keeps, and
-// lives off when it has no job.
+// lives off, with the steward's relief, when it has no job.
 // The households themselves are part of each state (households.ron).
 //
 // id: what households.ron and buildings.ron refer to.
 // name: shown in the UI.
+// relief: the `id` of the lifestyle that households without a job are kept in: each day the kingdom's steward
+//         pays them what a day of it costs, so they don't starve while they wait for work. Left out, they
+//         get nothing, and live on their savings while they last.
 // lifestyles: the ways a household of the class can live:
 //   id: what households.ron refers to.
 //   name: shown in the UI.
@@ -26,6 +29,7 @@
     (
         id: "peasant",
         name: "Peasant",
+        relief: "poor",
         lifestyles: [
             (
                 // More bread than it takes and a fire all day.

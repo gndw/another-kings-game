@@ -30,6 +30,7 @@ impl Simulation {
             (
                 systems::sowing_fields,
                 systems::feeding_households,
+                systems::opening_extra_jobs,
                 systems::staffing_buildings,
                 systems::measuring_efficiency,
                 systems::renewing_logistics,

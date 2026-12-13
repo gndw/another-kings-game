@@ -71,6 +71,11 @@ impl BuildingKindWorkers {
     pub fn wage(&self, population: Entity) -> u64 {
         self.0.iter().find(|g| g.population == population).map_or(0, |g| g.wage)
     }
+
+    /// How many more workers `count` buildings may take on for a while (`BuildingExtraJobs`).
+    pub fn extra(&self, count: u32) -> u32 {
+        self.0.iter().map(|g| g.extra * count).sum()
+    }
 }
 
 /// Some workers of one population class, one from each household.
@@ -81,6 +86,8 @@ pub struct WorkerGroup {
     /// The population class entity.
     pub population: Entity,
     pub count: u32,
+    /// How many more it may take on for a while when there is too much to do.
+    pub extra: u32,
 }
 
 /// What it can hold of its own, as (resource, capacity): always room for one batch or harvest
@@ -104,6 +111,11 @@ pub struct BuildingKindCarts {
     pub load: u32,
     /// How many times a day one goes back and forth within its town.
     pub trips_per_day: u32,
+    /// When its own carts would need longer than this to collect what waits, it takes on extra workers, each
+    /// with a cart.
+    pub clear_within_days: u32,
+    /// For how many days it keeps them at least.
+    pub hire_for_days: u32,
 }
 
 /// How many days of its town's needs are kept in the storehouses, on top of the days until the
