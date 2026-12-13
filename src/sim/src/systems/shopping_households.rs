@@ -28,7 +28,7 @@ pub fn shopping_households(
     populations: Query<&PopulationLifestyles>,
     lifestyles: Query<&LifestyleNeeds>,
     mut households: Query<(&HouseholdClass, &HouseholdSize, &mut HouseholdLifestyle, &mut HouseholdInventory, &mut HouseholdCoins)>,
-    mut stockpiles: Query<&mut BuildingStockpile>,
+    mut shelves: Query<&mut BuildingInternalStorage>,
     mut logistics: Query<&mut BuildingLogistics>,
     employees: Query<&BuildingHouseholds>,
     mut treasuries: KingdomTreasuries,
@@ -41,16 +41,9 @@ pub fn shopping_households(
             .find(|&b| buildings.get(b).is_ok_and(|(kind, staff)| markets.contains(kind.0) && staff.share() > 0.0));
         let mut treasury = treasuries.of(settlement);
 
-        // What it has for sale: everything in the storehouses. Nothing if there is nowhere to buy.
-        let stores: Vec<Entity> = settlement_buildings.iter().filter(|&b| stockpiles.contains(b)).collect();
-        let mut stock: BTreeMap<Entity, u32> = BTreeMap::new();
-        if market.is_some() && treasury.is_some() {
-            for stockpile in stores.iter().filter_map(|&s| stockpiles.get(s).ok()) {
-                for (&r, &n) in &stockpile.0 {
-                    *stock.entry(r).or_default() += n;
-                }
-            }
-        }
+        // What it has for sale: everything on its shelves. Nothing if there is nowhere to buy.
+        let mut stock: BTreeMap<Entity, u32> =
+            market.filter(|_| treasury.is_some()).and_then(|m| shelves.get(m).ok()).map(|s| s.0.clone()).unwrap_or_default();
 
         // How many goods the market can still sell today, as far as its workers get.
         let mut left = market.and_then(|m| logistics.get(m).ok()).map_or(0, |l| l.left());
@@ -148,13 +141,10 @@ pub fn shopping_households(
             logistics.used += sold.values().sum::<u32>();
         }
 
-        // Take what was sold out of the storehouses, in order.
-        for (&r, &n) in &sold {
-            let mut left = n;
-            for &store in &stores {
-                if let Ok(mut stockpile) = stockpiles.get_mut(store) {
-                    left -= stockpile.take(r, left);
-                }
+        // Take what was sold off the shelves.
+        if let Some(mut shelves) = market.and_then(|m| shelves.get_mut(m).ok()) {
+            for (&r, &n) in &sold {
+                shelves.take(r, n);
             }
         }
 

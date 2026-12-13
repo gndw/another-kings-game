@@ -53,25 +53,39 @@ impl BuildingStaff {
 /// How well its workers work today, 1 being a full day's work: the average of their `HouseholdEfficiency`
 /// (`measuring_efficiency`). It scales what the building produces, moves
 /// or ships in a day. One short of what it consumes works that much less well (`consuming_resources`).
-/// Only on buildings that produce, town administrations, steward's offices, markets and ports.
+/// Only on buildings that produce, carters' yards, steward's offices, markets and ports.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct BuildingEfficiency(pub f32);
 
-/// How many goods it can move today, and how many it has: a town administration between the town's
-/// buildings, a steward's office between its kingdom's towns and to and from other kingdoms, a market by
-/// selling to the town's households. Only on those three; renewed each day (`renewing_logistics`).
+/// How many goods it can handle today, and how many it has: a carters' yard by carting them between the
+/// town's buildings, a market by selling them to the town's households, a steward's office by trading them
+/// between its kingdom's towns and with other kingdoms. Only on those three; renewed each day
+/// (`renewing_logistics`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BuildingLogistics {
-    /// Its kind's `BuildingKindLogistics` times its count, its share of workers and their efficiency.
+    /// Its kind's `BuildingKindLogistics` times its count, its share of workers and their efficiency; for a
+    /// carters' yard, what its carts move in a day (`BuildingKindCarts`).
     pub capacity: u32,
     pub used: u32,
 }
 
 impl BuildingLogistics {
-    /// How many goods it can still move today.
+    /// How many goods it can still handle today.
     pub fn left(&self) -> u32 {
         self.capacity.saturating_sub(self.used)
     }
+}
+
+/// What the carts moved today, by errand, in goods; together what its `BuildingLogistics` has used. Only on
+/// carters' yards.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct BuildingErrands {
+    /// From the storehouses to the market's shelves (`stocking_markets`).
+    pub market: u32,
+    /// From the storehouses to buildings that consume something (`feeding_buildings`).
+    pub supplies: u32,
+    /// From the buildings that made them to the storehouses (`collecting_production`).
+    pub collecting: u32,
 }
 
 /// How much of what it consumes it had today, from 0 to 1: the smallest share of any need
@@ -168,26 +182,41 @@ impl BuildingStockpile {
 }
 
 /// What its town wants, amount by resource entity: how far its storehouses are below the
-/// reserve its administration keeps (`BuildingReserves`). Only on administration buildings;
+/// reserve it keeps (`BuildingReserves`). Only on the storage building that keeps its town's reserves;
 /// worked out each day by `assessing_demands` and lowered as the steward ships goods in.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingDemands(pub BTreeMap<Entity, u32>);
 
-/// What its town uses up each day, amount by resource entity: what its working households can buy with
-/// their wages, and what its buildings consume. Only on administration buildings; set by
-/// `assessing_demands`.
+/// What its town uses up each day, amounts by resource entity. Only on the storage building that keeps its
+/// town's reserves; set by `assessing_demands`.
 #[derive(Component, Debug, Clone, Default)]
-pub struct BuildingNeeds(pub BTreeMap<Entity, u32>);
+pub struct BuildingNeeds {
+    /// What its working households can buy with their wages.
+    pub households: BTreeMap<Entity, u32>,
+    /// What its buildings consume.
+    pub buildings: BTreeMap<Entity, u32>,
+}
+
+impl BuildingNeeds {
+    /// Both together.
+    pub fn total(&self) -> BTreeMap<Entity, u32> {
+        let mut total = self.households.clone();
+        for (&r, &n) in &self.buildings {
+            *total.entry(r).or_default() += n;
+        }
+        total
+    }
+}
 
 /// What its town keeps in reserve, amount by resource entity: `BuildingKindReserveDays` days of
-/// what its buildings need each day. Only on administration buildings; set by
+/// what it uses each day. Only on the storage building that keeps them for its town; set by
 /// `assessing_demands`. What the storehouses hold above it is surplus.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingReserves(pub BTreeMap<Entity, u32>);
 
 /// What its town must keep before the kingdom sells any of it, amount by resource entity: like
 /// `BuildingReserves`, but always enough to last until the next harvest, even while this one is
-/// still coming in. Only on administration buildings; set by `assessing_demands`.
+/// still coming in. Only next to `BuildingReserves`; set by `assessing_demands`.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingProvisions(pub BTreeMap<Entity, u32>);
 
@@ -218,9 +247,9 @@ impl BuildingMarket {
 }
 
 /// What a building holds of its own, amount by resource entity: what was delivered for it
-/// to consume, and its output, until the administration collects it. Each resource up to its kind's
-/// `BuildingKindInternalStorage` capacity times its count. Only on buildings whose kind has one;
-/// starts empty.
+/// to consume, and its output, until the carts collect it. Each resource up to its kind's
+/// `BuildingKindInternalStorage` capacity times its count. A market's are its shelves, up to
+/// `BuildingKindMarketplace::shelves_for`. Only on buildings that produce, consume or sell; starts empty.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingInternalStorage(pub BTreeMap<Entity, u32>);
 
@@ -251,7 +280,7 @@ impl BuildingInternalStorage {
 }
 
 /// What reached its town's storehouses from elsewhere today, and what left them for other towns, kingdoms
-/// or overseas, amounts by resource entity. Only on administration buildings. Filled in as goods move
+/// or overseas, amounts by resource entity. Only next to `BuildingReserves`. Filled in as goods move
 /// (`KingdomStores`); `recording_history` empties it into the history at the end of the day.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingDeliveries {
@@ -325,14 +354,14 @@ pub struct BuildingDay {
     /// The money for what it sold and bought, in the smallest coin.
     pub earned: u64,
     pub spent: u64,
-    /// The goods it moved out of how many it could: an office's or a market's logistics or a port's cargo.
+    /// The goods it handled out of how many it could: its `BuildingLogistics`, or a port's cargo.
     pub moved: BuildingLogistics,
     /// Its `BuildingEfficiency`, if it has one.
     pub efficiency: Option<f32>,
     /// How much more of each resource it held at its end than the day before (below 0: less), if it
     /// stores goods; only what changed.
     pub stock_change: BTreeMap<Entity, i64>,
-    /// For the town administration: what its town received and sent.
+    /// For the storage building that keeps its town's reserves: what the town received and sent.
     pub deliveries: BuildingDeliveries,
 }
 

@@ -32,10 +32,10 @@ pub struct BuildingView {
     pub capacity: Option<u32>,
     /// What it holds now, out of `capacity`; `None` if it stores nothing.
     pub stockpile: Option<StockpileView>,
-    /// Whether it is the town administration, which runs the settlement's logistics.
-    pub administers: bool,
-    /// For the town administration: what its town wants from the rest of the kingdom (how far
-    /// its storehouses are below its reserve). Empty otherwise.
+    /// What it carted today; `None` without carts.
+    pub carts: Option<CartsView>,
+    /// For the storage building that keeps its town's reserves: what the town wants from the rest of the
+    /// kingdom (how far its storehouses are below them). Empty otherwise.
     pub demands: Vec<ResourceAmountView>,
     /// Whether it is the market, where the town's households buy what they need.
     pub retails: bool,
@@ -45,8 +45,8 @@ pub struct BuildingView {
     pub treasury: Option<Vec<CoinsView>>,
     /// What the kingdom offers and wants today; only on the steward's office and ports.
     pub market: Option<MarketView>,
-    /// What it holds of its own, resource by resource, what it produces first;
-    /// empty if it has no internal storage.
+    /// What it holds of its own, resource by resource, what it produces first; for a market, what is on its
+    /// shelves. Empty if it has no internal storage.
     pub internal_storage: Vec<InternalStorageView>,
     /// What it is producing; `None` if it produces nothing.
     pub production: Option<ProductionView>,
@@ -57,6 +57,21 @@ pub struct BuildingView {
     /// How many workers it got today, out of how many it needs.
     pub staff_assigned: u32,
     pub staff_needed: u32,
+}
+
+/// What a carters' yard did today, in goods.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CartsView {
+    /// How many carts it has a driver for.
+    pub count: u32,
+    /// How many goods they can move a day together.
+    pub capacity: u32,
+    /// What they brought to the market, brought to buildings that consume it, and collected from the
+    /// buildings that made it.
+    pub market: u32,
+    pub supplies: u32,
+    pub collecting: u32,
 }
 
 /// What a building is producing, and what comes in next.
@@ -201,31 +216,38 @@ impl BuildingView {
             stockpile: kind.get::<BuildingKindCapacity>().zip(b.get::<BuildingStockpile>()).map(|(c, s)| {
                 StockpileView::new(world, c.0 * count, &s.0)
             }),
-            administers: kind.contains::<BuildingKindAdministration>(),
+            carts: b.get::<BuildingErrands>().zip(b.get::<BuildingLogistics>()).map(|(errands, logistics)| CartsView {
+                count: staff.assigned,
+                capacity: logistics.capacity,
+                market: errands.market,
+                supplies: errands.supplies,
+                collecting: errands.collecting,
+            }),
             demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
             retails: kind.contains::<BuildingKindMarketplace>(),
             stewards: kind.contains::<BuildingKindStewardship>(),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
             market: b.get::<BuildingMarket>().map(|m| MarketView::of(world, m)),
-            internal_storage: kind
-                .get::<BuildingKindInternalStorage>()
-                .map(|kind_storage| {
-                    let held = b.get::<BuildingInternalStorage>();
-                    kind_storage
-                        .0
-                        .iter()
-                        .filter_map(|a| {
-                            let r = ResourceRefView::of(world, a.resource)?;
-                            Some(InternalStorageView {
-                                id: r.id,
-                                name: r.name,
-                                amount: held.map_or(0, |h| h.get(a.resource)),
-                                capacity: kind_storage.capacity(a.resource, count),
-                            })
-                        })
-                        .collect()
-                })
-                .unwrap_or_default(),
+            internal_storage: {
+                // Its room for each resource: its kind's, or for a market its shelves, split the way the town
+                // uses what it sells.
+                let of_kind = kind.get::<BuildingKindInternalStorage>().into_iter().flat_map(|s| &s.0).map(|a| (a.resource, a.amount * count));
+                let shelves = kind.get::<BuildingKindMarketplace>().and_then(|m| {
+                    let buildings = world.get::<SettlementBuildings>(b.get::<BuildingSettlement>()?.0)?;
+                    let needs = buildings.iter().find_map(|b| world.get::<BuildingNeeds>(b))?;
+                    Some(m.shelves_for(count, &needs.households))
+                });
+                let mut shelves = shelves.unwrap_or_default();
+                shelves.sort_by_key(|&(r, _)| world.get::<ResourceOrder>(r).copied());
+                let held = b.get::<BuildingInternalStorage>();
+                of_kind
+                    .chain(shelves)
+                    .filter_map(|(resource, capacity)| {
+                        let r = ResourceRefView::of(world, resource)?;
+                        Some(InternalStorageView { id: r.id, name: r.name, amount: held.map_or(0, |h| h.get(resource)), capacity })
+                    })
+                    .collect()
+            },
             production: ProductionView::of(world, kind, count, work, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()),
             supplied: b.get::<BuildingSupplied>().map(|s| s.0),
             workers: kind

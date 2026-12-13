@@ -75,7 +75,7 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
               </div>
             )}
             {b.demands.length > 0 && <div className="text-[10px] text-muted-foreground tabular-nums">Wants: {amounts(b.demands)}</div>}
-            {holds && <div className="text-[10px] text-muted-foreground tabular-nums">Holds: {holds}</div>}
+            {holds && <div className="text-[10px] text-muted-foreground tabular-nums">{b.retails ? "Shelves" : "Holds"}: {holds}</div>}
             {b.stockpile && (
               <div className="mt-1">
                 <StockpileCard stockpile={b.stockpile} />

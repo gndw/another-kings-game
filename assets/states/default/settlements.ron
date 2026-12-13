@@ -9,9 +9,9 @@
 // buildings: what it has built, each a `kind` from buildings.ron and a `count` (how many, 1 if
 //            left out). At most one entry per kind (raise its count instead); those that need
 //            ground may not together take more acres of a ground than the land holds. Leave ground free to build on later. Every settlement has
-//            exactly one town administration, and a kingdom's capital (kingdoms.ron) exactly one
-//            steward's office; no other settlement has one. Workers are sent in list order, so
-//            list the administration first, then what matters most (farms, then fuel).
+//            storehouses, and a kingdom's capital (kingdoms.ron) exactly one steward's office; no
+//            other settlement has one. Without a carters' yard nothing moves in a town. Workers are sent in
+//            list order, so list the yard first, then what matters most (farms, then fuel).
 //            A storage building (one with `capacity`, like the storehouse) may have a `stockpile`:
 //            the goods its whole count starts with, by resource `id`, which must fit. Here they
 //            start with 240 days of food for the households, to last until the harvest, and 20 days
@@ -37,7 +37,7 @@
         // Port city: the fields around it feed it and fill ships with grain. Ashwood's wood isn't enough
         // for it, so Varrow buys more from Westreach, and its port's stone from Thornmark.
         buildings: [
-            (kind: "town_administration"),
+            (kind: "carters_yard", count: 5),
             (kind: "stewards_office", treasury: { "gold": 450000, "silver": 400000, "copper": 1000000 }),
             (kind: "port"),
             (kind: "market", count: 9),
@@ -58,7 +58,7 @@
         // Fortress: marsh and cattle, with grain for about half its households; the rest is bought from
         // Varrow, paid for with cattle and Emberfell's wood, which is also all its fuel.
         buildings: [
-            (kind: "town_administration"),
+            (kind: "carters_yard", count: 4),
             (kind: "stewards_office", treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
             (kind: "market"),
             (kind: "farm", count: 7, worked_days: 93),
@@ -77,7 +77,7 @@
         // Herds and stone: alone in its kingdom, it grows grain for half its households and cuts too
         // little fuel. It buys the rest from its neighbours, and sells them stone for Varrow's port.
         buildings: [
-            (kind: "town_administration"),
+            (kind: "carters_yard", count: 4),
             (kind: "stewards_office", treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
             (kind: "market", count: 2),
             (kind: "farm", count: 12, worked_days: 93),
@@ -97,7 +97,7 @@
         // The breadbasket: its surplus grain feeds Greyspire and the neighbouring kingdoms, and goes
         // overseas from Kingsport.
         buildings: [
-            (kind: "town_administration"),
+            (kind: "carters_yard", count: 5),
             (kind: "market", count: 7),
             (kind: "farm", count: 230, worked_days: 93),
             (kind: "logging_camp", count: 2),
@@ -114,7 +114,7 @@
         position: (633, 285),
         // Timber town: its surplus wood fuels Kingsport.
         buildings: [
-            (kind: "town_administration"),
+            (kind: "carters_yard", count: 4),
             (kind: "market", count: 2),
             (kind: "farm", count: 55, worked_days: 93),
             (kind: "logging_camp", count: 8),
@@ -131,7 +131,7 @@
         // Island woods: fuels itself and Westhold across the water, and sells wood to Varrow and
         // Thornmark. Most of its grain is bought.
         buildings: [
-            (kind: "town_administration"),
+            (kind: "carters_yard", count: 4),
             (kind: "market"),
             (kind: "farm", count: 3, worked_days: 93),
             (kind: "logging_camp", count: 20),
@@ -147,7 +147,7 @@
         position: (527, 410),
         // Mining town: little farmland, so the rest of its grain comes from Brightvale.
         buildings: [
-            (kind: "town_administration"),
+            (kind: "carters_yard", count: 4),
             (kind: "market", count: 2),
             (kind: "farm", count: 15, worked_days: 93),
             (kind: "logging_camp", count: 1),

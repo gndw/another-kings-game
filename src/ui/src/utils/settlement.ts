@@ -3,7 +3,7 @@ import { formatNumber } from "./format";
 
 /** A lifestyle that lets one work less well than this is worth a warning. */
 const POOR_LIFESTYLE = 0.5;
-/** How full storehouses are, or how much of its logistics an office or market uses, before it is worth a warning. */
+/** How full storehouses are, or how much of what it can an office or market handles, before it is worth a warning. */
 const NEARLY_ALL = 0.95;
 /** How much of what it uses a town must get, all together, not to be short of it. */
 const ENOUGH = 0.9;
@@ -50,6 +50,86 @@ export const storeRows = (settlement: SettlementRowView, stats: BuildingStatsVie
   });
 };
 
+/** Clearing what waits at a building that works all year may take this many days before it is worth a warning. */
+const SLOW_TO_CLEAR = 30;
+/** The same for a harvest, until the next one starts to grow ripe. */
+const SLOW_TO_CLEAR_HARVEST = 240;
+/** How empty the market's shelves are of a good before it is worth a warning. */
+const NEARLY_BARE = 0.25;
+
+/** Goods at the building that made them, waiting for a cart. */
+export interface WaitingGoods {
+  key: string;
+  building: string;
+  goodId: string;
+  good: string;
+  amount: number;
+  /** How long the carts need to clear everything that waits, if no more is made; null if it waits for room in the storehouses instead. */
+  days: number | null;
+  /** Whether that is longer than it should take. */
+  isSlow: boolean;
+}
+
+/** How a town's goods get around. */
+export interface Cartage {
+  count: number;
+  idle: number;
+  /** How many carts each errand took today; only those that took any. */
+  errands: { name: string; carts: number }[];
+  waiting: WaitingGoods[];
+  /** The goods on the market's shelves; null without a market. */
+  shelves: { used: number; capacity: number } | null;
+}
+
+/** What a town's carts did today and what still waits for them; null if it has none. */
+export const cartage = (settlement: SettlementRowView): Cartage | null => {
+  const carts = settlement.buildings.find((b) => b.carts !== null)?.carts;
+  if (!carts) return null;
+
+  // Whole carts for each errand, as long as there are any; the rest are idle.
+  const perCart = carts.count > 0 ? carts.capacity / carts.count : 0;
+  let idle = carts.count;
+  const errands = [
+    { name: "to market", goods: carts.market },
+    { name: "supplies", goods: carts.supplies },
+    { name: "collecting", goods: carts.collecting },
+  ].map((e) => {
+    const took = perCart > 0 ? Math.min(Math.ceil(e.goods / perCart), idle) : 0;
+    idle -= took;
+    return { name: e.name, carts: took };
+  });
+  const used = carts.market + carts.supplies + carts.collecting;
+
+  // With carts to spare, what still waits has no room in the storehouses.
+  const isBusy = used >= carts.capacity * NEARLY_ALL;
+  const producers = settlement.buildings.filter((b) => b.production !== null);
+  const piles = producers.flatMap((b) => b.internalStorage.filter((s) => s.amount > 0 && b.kind.produces.some((p) => p.id === s.id)).map((s) => ({ b, s })));
+  const all = piles.reduce((sum, { s }) => sum + s.amount, 0);
+  const collects = carts.capacity - carts.market - carts.supplies;
+  const days = collects > 0 ? Math.ceil(all / collects) : Infinity;
+  const waiting = piles.map(({ b, s }) => {
+    const isHarvest = b.production?.perDays === null;
+    return {
+      key: `${b.kind.id} ${s.id}`,
+      building: b.kind.name,
+      goodId: s.id,
+      good: s.name,
+      amount: s.amount,
+      days: isBusy ? days : null,
+      isSlow: isBusy && days > (isHarvest ? SLOW_TO_CLEAR_HARVEST : SLOW_TO_CLEAR),
+    };
+  });
+
+  const shelves = settlement.buildings.find((b) => b.retails)?.internalStorage;
+  return {
+    count: carts.count,
+    idle,
+    errands: errands.filter((e) => e.carts > 0),
+    waiting,
+    shelves: shelves ? { used: shelves.reduce((sum, s) => sum + s.amount, 0), capacity: shelves.reduce((sum, s) => sum + s.capacity, 0) } : null,
+  };
+};
+
 /** What is wrong in a town, most pressing first; empty if all is well. */
 export const settlementWarnings = (settlement: SettlementRowView, stats: BuildingStatsView[] | null): string[] => {
   const { households, buildings, stockpile } = settlement;
@@ -62,10 +142,27 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     warnings.push(`Low on ${d.name.toLowerCase()}: ${formatNumber(days)} day${days === 1 ? "" : "s"} left, wants ${formatNumber(d.amount)} more`);
   }
 
-  // Whether an office or market moves, or sells, all it can.
+  // Goods the town has, but too few carts to bring where they are needed.
+  const carts = cartage(settlement);
+  if (carts === null) warnings.push("No carters' yard: nothing moves in town");
+  const wanted = buildings.flatMap((b) => b.demands).map((d) => d.id);
+  for (const w of carts?.waiting ?? []) {
+    if (w.days !== null && (w.isSlow || wanted.includes(w.goodId))) {
+      const days = Number.isFinite(w.days) ? `, ${formatNumber(w.days)} days to clear` : "";
+      warnings.push(`Not enough carts: ${formatNumber(w.amount)} ${w.good.toLowerCase()} waiting${days}`);
+    }
+  }
+  for (const shelf of buildings.filter((b) => b.retails).flatMap((b) => b.internalStorage)) {
+    const isInStore = stockpile.goods.some((g) => g.id === shelf.id);
+    if (isInStore && shelf.amount < shelf.capacity * NEARLY_BARE) {
+      warnings.push(`Market nearly out of ${shelf.name.toLowerCase()}: not enough carts to bring more`);
+    }
+  }
+
+  // Whether the steward's office or the market trades, or sells, all it can.
   const isAtLimit = (b: BuildingView) => {
     const moved = stats?.find((s) => s.kindId === b.kind.id)?.moved;
-    return (b.administers || b.stewards || b.retails) && !!moved && moved.capacity > 0 && moved.used >= moved.capacity * NEARLY_ALL;
+    return (b.stewards || b.retails) && !!moved && moved.capacity > 0 && moved.used >= moved.capacity * NEARLY_ALL;
   };
 
   // Goods that neither its buildings nor trade bring in enough of. Not while its market is at its limit:
@@ -88,7 +185,7 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     if (empty > 0) warnings.push(`${b.kind.name}: ${formatNumber(empty)} job${empty === 1 ? "" : "s"} empty`);
     if (b.supplied !== null && b.supplied < 1) warnings.push(`${b.kind.name}: only ${Math.floor(b.supplied * 100)}% of its supplies`);
     if (isAtLimit(b)) {
-      warnings.push(`${b.kind.name}: can't ${b.retails ? "sell" : "move"} any more goods`);
+      warnings.push(`${b.kind.name}: can't ${b.retails ? "sell" : "trade"} any more goods`);
     }
   }
 

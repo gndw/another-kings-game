@@ -16,41 +16,44 @@
 //                 neither.
 // capacity: how much one can store for the settlement, all resources together; only storage
 //           buildings have it. A settlement's stockpile is what its storage buildings hold.
-// administers: true for the town administration, which runs a settlement's logistics: it
-//              collects what buildings produce and decides where it goes (into the storehouses,
-//              for now), and each day carries what buildings consume to them. Every settlement has
-//              exactly one.
-// reserve_days: for the town administration, how many days of what its town needs (what its households
-//               can buy with their wages and what its buildings consume) it keeps in the storehouses; for a resource that comes by season, on
-//               top of the days until its next harvest (or, during one, until it is all in). Below half of that, the shortfall
-//               is the town's demand until it is filled, by the kingdom's steward, from other towns; above it
-//               is surplus the steward may ship away.
-// logistics_per_day: for the town administration, the steward's office and the market, how many goods one can move a
-//                    day, with all its workers at full efficiency (populations.ron); with fewer or
-//                    poorer workers, that much less. For the administration it is everything carried
-//                    between the storehouses and other buildings (not what households buy); what it can't
-//                    collect waits in the building that made it. For the steward's office it is
-//                    everything shipped between its kingdom's towns, and bought from or sold to other
-//                    kingdoms. What its own port trades overseas goes by `cargo_per_day` instead.
-//                    For the market it is everything households buy: past it, they live worse.
-// unneeded_goods_share: for the town administration, the most of the storehouses' capacity (0 to 1)
-//                       that goods its town keeps no reserve of (ore and livestock, which
-//                       nothing uses yet, and stone in a town without a port) may fill, so they never crowd out food and fuel.
+// reserve_days: for the storage building that keeps its town's reserves, how many days of what the town
+//               needs (what its households can buy with their wages and what its buildings consume) stay in
+//               the storehouses; for a resource that comes by season, on top of the days until its next
+//               harvest (or, during one, until it is all in). Below half of that, the shortfall is the
+//               town's demand until it is filled, by the kingdom's steward, from other towns; above it is
+//               surplus the steward may ship away. Every settlement has exactly one such kind.
+// unneeded_goods_share: next to `reserve_days`, the most of the storehouses' capacity (0 to 1) that goods
+//                       the town keeps no reserve of (ore and livestock, which nothing uses yet, and
+//                       stone in a town without a port) may fill, so they never crowd out food and fuel.
+// carts: for the carters' yard, which carries goods between its town's buildings, as (load,
+//        trips_per_day). There is one cart for each worker, and nothing in a town moves without them.
+//        `load` is how many goods one takes at a time, if its driver works at full efficiency
+//        (populations.ron), and `trips_per_day` how often it goes back and forth within the town. They go
+//        first to fill the market's shelves, then to bring buildings what they consume, then to collect
+//        what was made, starting with what the town is shortest of. What they can't collect waits in the
+//        building that made it.
+// logistics_per_day: for the steward's office, how many goods one can ship between its kingdom's towns, and
+//                    buy from or sell to other kingdoms, a day, with all its workers at full efficiency;
+//                    with fewer or poorer workers, that much less. What its own port trades overseas goes
+//                    by `cargo_per_day` instead.
 // stewards: true for the steward's office, which runs a kingdom's trade: each day it ships
 //           surplus from its kingdom's towns to the towns that demand it, then lists what the kingdom
 //           can sell and must buy, for other stewards and its port. It holds the kingdom's coins
-//           (`treasury` in settlements.ron). Only a kingdom's
+//           (`treasury` in settlements.ron) and pays the wages in all its towns. Only a kingdom's
 //           capital has one, and every capital does.
 // port: for a port, which trades its kingdom's goods overseas, for money, as the steward lists them:
 //       `cargo_per_day` is how many goods one ships a day, in and out together, with all its
 //       workers at full efficiency. The rest are shares of a resource's `price` (resources.ron): `sells_at` and
 //       `buys_at` overseas, and `resale_at`, what it pays other kingdoms for goods it sells on with
 //       the cargo room it has to spare. Only build one in a town by the sea.
-// market: true for the market, where the town's households buy what they need, at the full price, from
-//         the storehouses. One serves the whole town. The money goes to the kingdom's treasury.
+// market: for the market, where the town's households buy what they need, at the full price, as
+//         (sales_per_day, shelves). It sells off its shelves, which hold that many goods, all resources
+//         together, and which carts fill from the storehouses. `sales_per_day` is how many goods its
+//         workers can sell a day, at full efficiency. When either falls short, people live worse. The
+//         money goes to the kingdom's treasury.
 // produces: what one makes at a time, as (resource, amount): a batch or a harvest. A building must
-//           produce, store, administer, steward, or be a port or a market. It is made into the building's own internal
-//           storage, where it waits for the administration to collect it. A building that produces
+//           produce, store, have carts, steward, or be a port or a market. It is made into the building's
+//           own internal storage, where it waits for the carts to collect it. A building that produces
 //           has either `per_days` or `season`:
 // per_days: it works all year round and brings in a batch every so many days. One building stands
 //           for several camps or pits across the land and an office in town, so this is the time to
@@ -81,23 +84,18 @@
 // harvest of what the building produces, and a day of what it consumes.
 [
     (
-        // Runs the settlement: collects what its buildings produce and decides where it goes (for
-        // now, always into the storehouses), and each day carries what they consume to them and pays
-        // the wages.
-        // Every settlement has exactly one; list it first, so it is staffed first.
-        id: "town_administration",
-        name: "Town Administration",
+        // Carries everything that moves within a town. Five trips a day is light work between the fields,
+        // the storehouses and the market; only a big harvest keeps every cart busy.
+        id: "carters_yard",
+        name: "Carters' Yard",
         is_need_ground: false,
-        administers: true,
-        logistics_per_day: 100000,
-        reserve_days: 30,
-        unneeded_goods_share: 0.1,
-        workers: [(population: "peasant", count: 20, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-        building_requirements: [(resource: "wood", amount: 150), (resource: "stone", amount: 150)],
+        carts: (load: 1000, trips_per_day: 5),
+        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        building_requirements: [(resource: "wood", amount: 150), (resource: "stone", amount: 50)],
     ),
     (
         // Runs a kingdom's trade: each day it ships goods from towns with a surplus to towns that
-        // demand them, within the kingdom. Only a kingdom's capital has one, and every capital does.
+        // demand them, within the kingdom. It also pays the wages. Only a kingdom's capital has one, and every capital does.
         id: "stewards_office",
         name: "Steward's Office",
         is_need_ground: false,
@@ -122,9 +120,8 @@
         id: "market",
         name: "Market",
         is_need_ground: false,
-        market: true,
-        // About what 300 households buy.
-        logistics_per_day: 1000,
+        // It sells about what 300 households buy, and its shelves hold two days of that.
+        market: (sales_per_day: 1000, shelves: 2000),
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 50)],
     ),
@@ -196,6 +193,8 @@
         name: "Storehouse",
         is_need_ground: false,
         capacity: 100000,
+        reserve_days: 30,
+        unneeded_goods_share: 0.1,
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 100)],
     ),

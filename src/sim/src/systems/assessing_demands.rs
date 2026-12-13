@@ -19,7 +19,7 @@ pub fn assessing_demands(
     workers: Query<(&HouseholdClass, &HouseholdSize, &HouseholdJob)>,
     employers: Query<&BuildingKindWorkers>,
     stockpiles: Query<&BuildingStockpile>,
-    mut administrations: Query<(&mut BuildingNeeds, &mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
+    mut keepers: Query<(&mut BuildingNeeds, &mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
 ) {
     // How long until the next harvest of each resource that comes by season. While a harvest is coming
     // in, only until it is all in: saving for the next one starts then.
@@ -53,24 +53,24 @@ pub fn assessing_demands(
 
     for (settlement_buildings, households) in &settlements {
         // What the town's households with a job buy a day.
-        let mut needs: BTreeMap<Entity, u32> = BTreeMap::new();
+        let mut needs = BuildingNeeds::default();
         for household in households.into_iter().flat_map(|h| h.iter()) {
             let Ok((class, size, job)) = workers.get(household) else { continue };
             let wage = buildings.get(job.0).ok().and_then(|(kind, _)| employers.get(kind.0).ok()).map_or(0, |w| w.wage(class.0));
             for &(r, n) in bought.entry((class.0, size.0, wage)).or_insert_with(|| buys(class.0, size.0, wage)).iter() {
-                *needs.entry(r).or_default() += n;
+                *needs.households.entry(r).or_default() += n;
             }
         }
 
         // Go through the buildings: add what they consume a day to the needs, total what the
-        // storehouses hold, and find the administration with its reserve days.
+        // storehouses hold, and find the one that keeps the reserves, with its reserve days.
         let mut held: BTreeMap<Entity, u32> = BTreeMap::new();
-        let mut administration = None;
+        let mut keeper = None;
         for building in settlement_buildings.iter() {
             let Ok((of_kind, count)) = buildings.get(building) else { continue };
             let Ok((consumes, reserve_days)) = kinds.get(of_kind.0) else { continue };
             for (r, n) in daily_needs(consumes, count.0) {
-                *needs.entry(r).or_default() += n;
+                *needs.buildings.entry(r).or_default() += n;
             }
             if let Ok(stockpile) = stockpiles.get(building) {
                 for (&r, &n) in &stockpile.0 {
@@ -78,18 +78,19 @@ pub fn assessing_demands(
                 }
             }
             if let Some(days) = reserve_days {
-                administration.get_or_insert((building, days.0));
+                keeper.get_or_insert((building, days.0));
             }
         }
 
-        // A town without an administration keeps no reserves and posts no demands.
-        let Some((administration, days)) = administration else { continue };
-        let Ok((mut daily, mut demands, mut reserves, mut provisions)) = administrations.get_mut(administration) else { continue };
+        // A town where nothing keeps them has no reserves and posts no demands.
+        let Some((keeper, days)) = keeper else { continue };
+        let Ok((mut daily, mut demands, mut reserves, mut provisions)) = keepers.get_mut(keeper) else { continue };
 
         // The reserve is that many days of the town's needs; for a resource that comes by season,
         // on top of what must last until the next harvest.
+        let total = needs.total();
         let lasting = |until: &BTreeMap<Entity, u32>| -> BTreeMap<Entity, u32> {
-            needs.iter().map(|(&r, &n)| (r, n * (days + until.get(&r).copied().unwrap_or(0)))).collect()
+            total.iter().map(|(&r, &n)| (r, n * (days + until.get(&r).copied().unwrap_or(0)))).collect()
         };
         reserves.0 = lasting(&until_harvest);
 
@@ -111,6 +112,6 @@ pub fn assessing_demands(
             })
             .collect();
         demands.0 = wanted;
-        daily.0 = needs;
+        *daily = needs;
     }
 }

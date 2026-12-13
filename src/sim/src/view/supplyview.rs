@@ -37,7 +37,7 @@ impl SupplyView {
     /// Every resource the settlement uses, in `resources.ron` order.
     pub fn of_settlement(world: &World, settlement: Entity) -> Vec<Self> {
         let buildings = || world.get::<SettlementBuildings>(settlement).into_iter().flat_map(|bs| bs.iter());
-        let Some(administration) = buildings().find(|&b| world.get::<BuildingNeeds>(b).is_some()) else { return Vec::new() };
+        let Some(keeper) = buildings().find(|&b| world.get::<BuildingNeeds>(b).is_some()) else { return Vec::new() };
 
         // What each building makes a day.
         let year = world.resource::<Calendar>().year_days();
@@ -48,16 +48,16 @@ impl SupplyView {
             }
         }
 
-        // What came in and went out over the year, as the administration recorded it.
+        // What came in and went out over the year, as its storehouse recorded it.
         let days: Vec<&BuildingDeliveries> =
-            world.get::<BuildingHistory>(administration).into_iter().flat_map(|h| &h.days).map(|d| &d.deliveries).collect();
+            world.get::<BuildingHistory>(keeper).into_iter().flat_map(|h| &h.days).map(|d| &d.deliveries).collect();
         let a_day = |resource: Entity, of: fn(&BuildingDeliveries) -> &BTreeMap<Entity, u32>| {
             let total: u64 = days.iter().filter_map(|d| of(d).get(&resource)).map(|&n| n as u64).sum();
             (total as f64 / days.len().max(1) as f64).round() as u32
         };
 
         let mut used: Vec<(Entity, u32)> =
-            world.get::<BuildingNeeds>(administration).into_iter().flat_map(|n| &n.0).map(|(&r, &n)| (r, n)).filter(|&(_, n)| n > 0).collect();
+            world.get::<BuildingNeeds>(keeper).map(|n| n.total()).unwrap_or_default().into_iter().filter(|&(_, n)| n > 0).collect();
         used.sort_by_key(|&(r, _)| world.get::<ResourceOrder>(r).copied());
         used.into_iter()
             .filter_map(|(resource, uses)| {

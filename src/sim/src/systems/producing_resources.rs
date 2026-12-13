@@ -1,12 +1,10 @@
 use bevy_ecs::prelude::*;
 
 use crate::components::*;
-use crate::events::BuildingProduced;
 use crate::messages::{Action, ActionMessage};
 use crate::resources::{Calendar, GameDate};
 
 pub fn producing_resources(
-    mut commands: Commands,
     date: Res<GameDate>,
     calendar: Res<Calendar>,
     mut log: MessageWriter<ActionMessage>,
@@ -64,7 +62,8 @@ pub fn producing_resources(
             }
         }
 
-        // Put the output into the internal storage (what doesn't fit is lost) and log it.
+        // Put the output into the internal storage, where it waits to be collected (what doesn't fit is
+        // lost), and log it.
         if let Some((buildings, share)) = ready {
             let made: Vec<(Entity, u32)> = produces
                 .0
@@ -75,18 +74,6 @@ pub fn producing_resources(
                 })
                 .collect();
             log.write_batch(ActionMessage::of(building, made, Action::Produced));
-        }
-
-        // While it holds any of its output, ask the town administration (`administering_production`)
-        // every day to collect it.
-        let goods: Vec<ResourceAmount> = produces
-            .0
-            .iter()
-            .map(|a| ResourceAmount { resource: a.resource, amount: storage.get(a.resource) })
-            .filter(|a| a.amount > 0)
-            .collect();
-        if !goods.is_empty() {
-            commands.trigger(BuildingProduced { entity: building, goods });
         }
     }
 }
