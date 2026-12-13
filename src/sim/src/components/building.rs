@@ -63,8 +63,9 @@ pub struct BuildingExtraJobs {
 
 /// How well its workers work today, 1 being a full day's work: the average of their `HouseholdEfficiency`
 /// (`measuring_efficiency`). It scales what the building produces, moves
-/// or ships in a day. One short of what it consumes works that much less well (`consuming_resources`).
-/// Only on buildings that produce, carters' yards, steward's offices, markets and ports.
+/// or ships in a day, and how well storehouses keep goods from rotting. One short of what it consumes
+/// works that much less well (`consuming_resources`).
+/// Only on buildings that produce, carters' yards, steward's offices, storehouses, markets and ports.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct BuildingEfficiency(pub f32);
 
@@ -205,6 +206,11 @@ impl BuildingStockpile {
 /// worked out each day by `assessing_demands`, and raised as carts are sent.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingExpected(pub BTreeMap<Entity, u32>);
+
+/// What has rotted of each resource but is less than one whole good yet, so not lost so far, by resource entity.
+/// Only on storage buildings (`rotting_stockpiles`).
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingRot(pub BTreeMap<Entity, f32>);
 
 /// What its town wants, amount by resource entity: how far its storehouses, with what is on its way to them,
 /// are below the reserve it keeps (`BuildingReserves`). Only on the storage building that keeps its town's reserves;
@@ -374,6 +380,8 @@ impl BuildingHistory {
 pub struct BuildingDay {
     pub produced: BTreeMap<Entity, u32>,
     pub consumed: BTreeMap<Entity, u32>,
+    /// What rotted in it, if it stores goods.
+    pub rotted: BTreeMap<Entity, u32>,
     pub sold: BTreeMap<Entity, u32>,
     pub bought: BTreeMap<Entity, u32>,
     /// The money for what it sold and bought, in the smallest coin.

@@ -22,6 +22,8 @@ pub enum Action {
     Consumed(Vec<ResourceAmount>),
     /// The building made these into its internal storage (`producing_resources`).
     Produced(Vec<ResourceAmount>),
+    /// These rotted in the storehouse (`rotting_stockpiles`).
+    Rotted(Vec<ResourceAmount>),
     /// The steward paid the kingdom's workers `money` in wages, all together (`paying_wages`). Written on
     /// the steward's office.
     Paid { money: u64 },

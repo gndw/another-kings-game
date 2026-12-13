@@ -23,6 +23,7 @@ mod producing_resources;
 mod recording_actions;
 mod recording_history;
 mod renewing_logistics;
+mod rotting_stockpiles;
 mod shopping_households;
 mod sowing_fields;
 mod staffing_buildings;
@@ -49,6 +50,7 @@ pub use producing_resources::*;
 pub use recording_actions::*;
 pub use recording_history::*;
 pub use renewing_logistics::*;
+pub use rotting_stockpiles::*;
 pub use shopping_households::*;
 pub use sowing_fields::*;
 pub use staffing_buildings::*;
@@ -58,7 +60,7 @@ pub use trading_kingdoms::*;
 pub use trading_port::*;
 
 /// The schedule run every day, after the date has moved on. Add daily systems to it in
-/// `Simulation::new`. It runs `sowing_fields`, `feeding_households`, `opening_extra_jobs`, `staffing_buildings`, `measuring_efficiency`, `renewing_logistics`, `stocking_markets`, `feeding_buildings`,
+/// `Simulation::new`. It runs `sowing_fields`, `feeding_households`, `opening_extra_jobs`, `staffing_buildings`, `measuring_efficiency`, `renewing_logistics`, `rotting_stockpiles`, `stocking_markets`, `feeding_buildings`,
 /// `consuming_resources`, `producing_resources`, `driving_convoys`, `assessing_demands`, `stewarding_trade`,
 /// `listing_offers`, `trading_kingdoms`, `trading_port`, `collecting_production`, `paying_wages` and `shopping_households`, in that order.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]

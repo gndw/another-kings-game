@@ -32,6 +32,7 @@ const describeStats = (b: BuildingView, s: BuildingStatsView): string[] => {
   } else if (s.moved && !b.stewards) lines.push(`Moved: ${formatNumber(s.moved.used)}/${formatNumber(s.moved.capacity)} goods`);
   if (b.market) lines.push(`Sold: ${amounts(s.sold)}${s.sold.length > 0 ? ` for ${formatCoins(s.earned)}` : ""}`);
   if (b.market) lines.push(`Bought: ${amounts(s.bought)}${s.bought.length > 0 ? ` for ${formatCoins(s.spent)}` : ""}`);
+  if (s.rotted.length > 0) lines.push(`Rotted: ${amounts(s.rotted)}`);
   if (s.stockChange) {
     lines.push(`Change: ${s.stockChange.map((c) => `${formatChange(c.change)} ${c.name}`).join(", ") || "none"}`);
   }

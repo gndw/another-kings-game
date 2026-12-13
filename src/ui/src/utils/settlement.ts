@@ -57,6 +57,8 @@ export const storeRows = (settlement: SettlementRowView, stats: BuildingStatsVie
 const SLOW_TO_CLEAR = 30;
 /** The same for a harvest, until the next one starts to grow ripe. */
 const SLOW_TO_CLEAR_HARVEST = 240;
+/** How many times as fast as usual goods rot before it is worth a warning. */
+const FAST_ROT = 1.5;
 /** How empty the market's shelves are of a good before it is worth a warning. */
 const NEARLY_BARE = 0.25;
 
@@ -200,6 +202,7 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     const empty = b.staffNeeded - b.staffAssigned;
     if (empty > 0) warnings.push(`${b.kind.name}: ${formatNumber(empty)} job${empty === 1 ? "" : "s"} empty`);
     if (b.supplied !== null && b.supplied < 1) warnings.push(`${b.kind.name}: only ${Math.floor(b.supplied * 100)}% of its supplies`);
+    if (b.rotSpeed !== null && b.rotSpeed >= FAST_ROT) warnings.push(`${b.kind.name}: goods rot ${b.rotSpeed.toFixed(1)} times as fast, for lack of work`);
     const unfilled = b.carts ? b.carts.extraOpen - b.carts.extraFilled : 0;
     if (unfilled > 0) warnings.push(`${b.kind.name}: ${formatNumber(unfilled)} extra job${unfilled === 1 ? "" : "s"}, nobody free to take them`);
     if (isAtLimit(b)) {

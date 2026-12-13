@@ -9,10 +9,13 @@
 //        Several kinds of coin add up: { "gold": 1, "silver": 5 }. Ports trade at a share of it (`port`
 //        in buildings.ron). Households pay it at their town's market. Rough values, chosen for balance. The
 //        wages in buildings.ron follow from it: change them together.
+// rots_a_year: the share of a stock, from 0 to 1, that is lost in a year in storehouses with all their workers
+//              at full efficiency: to damp, mice and worms, or animals that die. With half the work done
+//              goods rot twice as fast, and so on, up to 5 times. Left out, it keeps for ever.
 [
-    (id: "crop", name: "Crop", price: { "silver": 5 }),
-    (id: "livestock", name: "Livestock", price: { "silver": 30 }),
-    (id: "wood", name: "Wood", price: { "silver": 1, "copper": 5 }),
+    (id: "crop", name: "Crop", price: { "silver": 5 }, rots_a_year: 0.1),
+    (id: "livestock", name: "Livestock", price: { "silver": 30 }, rots_a_year: 0.1),
+    (id: "wood", name: "Wood", price: { "silver": 1, "copper": 5 }, rots_a_year: 0.02),
     (id: "stone", name: "Stone", price: { "silver": 2 }),
     (id: "iron_ore", name: "Iron ore", price: { "silver": 10 }),
 ]

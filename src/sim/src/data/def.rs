@@ -131,6 +131,9 @@ pub struct ResourceDef {
     pub name: String,
     /// What one of it is worth: how many coins of each currency, by `id`.
     pub price: BTreeMap<String, u64>,
+    /// The share of a stock that rots in a year in well-kept storehouses, from 0 (the default) to 1.
+    #[serde(default)]
+    pub rots_a_year: f32,
 }
 
 /// A population class: how its households live.
@@ -324,6 +327,8 @@ pub struct HistoryDayDef {
     pub produced: BTreeMap<String, u32>,
     #[serde(default)]
     pub consumed: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub rotted: BTreeMap<String, u32>,
     #[serde(default)]
     pub sold: BTreeMap<String, u32>,
     #[serde(default)]
@@ -661,6 +666,9 @@ impl DataDef {
                 problems.push(format!("duplicate resource id `{}`", r.id));
             }
             check_coins(&mut problems, &format!("resource `{}` price", r.id), &r.price);
+            if !(0.0..=1.0).contains(&r.rots_a_year) {
+                problems.push(format!("resource `{}` has `rots_a_year` {}; it must be between 0 and 1", r.id, r.rots_a_year));
+            }
             if r.price.is_empty() {
                 problems.push(format!("resource `{}` has no price; it must be above 0", r.id));
             }
@@ -1057,7 +1065,7 @@ impl DataDef {
             for (i, day) in h.days.iter().enumerate() {
                 let what = format!("{what}, day {}", i + 1);
                 let delivered = [&day.from_kingdom, &day.from_abroad, &day.from_overseas, &day.sent];
-                for resource in [&day.produced, &day.consumed, &day.sold, &day.bought].into_iter().chain(delivered).flat_map(|g| g.keys()).chain(day.stock_change.keys()) {
+                for resource in [&day.produced, &day.consumed, &day.rotted, &day.sold, &day.bought].into_iter().chain(delivered).flat_map(|g| g.keys()).chain(day.stock_change.keys()) {
                     if !resource_ids.contains(resource.as_str()) {
                         problems.push(format!("{what} has unknown resource `{resource}`"));
                     }
@@ -1243,7 +1251,12 @@ impl DataDef {
             .iter()
             .enumerate()
             .map(|(i, r)| {
-                (r.id.as_str(), world.spawn((ResourceId(r.id.clone()), ResourceName(r.name.clone()), ResourceOrder(i), ResourcePrice(coinage.worth(&coins(&r.price))))).id())
+                let mut resource =
+                    world.spawn((ResourceId(r.id.clone()), ResourceName(r.name.clone()), ResourceOrder(i), ResourcePrice(coinage.worth(&coins(&r.price)))));
+                if r.rots_a_year > 0.0 {
+                    resource.insert(ResourceRot(r.rots_a_year));
+                }
+                (r.id.as_str(), resource.id())
             })
             .collect();
         let amounts = |list: &[ResourceAmountDef]| -> Vec<ResourceAmount> {
@@ -1415,7 +1428,7 @@ impl DataDef {
                 }
                 // How efficient the workers are is worked out each day, where it makes a difference.
                 if kind.is_some_and(|k| {
-                    !k.produces.is_empty() || k.carts.is_some() || k.directs_carts.is_some() || k.market.is_some() || k.port.is_some()
+                    !k.produces.is_empty() || k.capacity.is_some() || k.carts.is_some() || k.directs_carts.is_some() || k.market.is_some() || k.port.is_some()
                 }) {
                     building.insert(BuildingEfficiency(1.0));
                 }
@@ -1437,7 +1450,7 @@ impl DataDef {
                 // Storage buildings hold goods, starting from their `stockpile`.
                 let stockpile = amounts_by_id(&b.stockpile);
                 if kind.is_some_and(|k| k.capacity.is_some()) {
-                    building.insert(BuildingStockpile(stockpile.clone()));
+                    building.insert((BuildingStockpile(stockpile.clone()), BuildingRot::default()));
                 }
                 // What it did before the game starts.
                 let days = self
@@ -1448,6 +1461,7 @@ impl DataDef {
                     .map(|d| BuildingDay {
                         produced: amounts_by_id(&d.produced),
                         consumed: amounts_by_id(&d.consumed),
+                        rotted: amounts_by_id(&d.rotted),
                         sold: amounts_by_id(&d.sold),
                         bought: amounts_by_id(&d.bought),
                         earned: coinage.worth(&coins(&d.earned)),
