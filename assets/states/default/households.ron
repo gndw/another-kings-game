@@ -14,7 +14,7 @@
 // coins: the money it has, how many of each currency (currencies.ron); left out, none. Here each has up
 //        to 3 days' wages.
 [
-    // Kingsport: 2243 households.
+    // Kingsport: 2283 households.
     (settlement: "kingsport", class: "peasant", size: 5, lifestyle: "modest", job: "town_administration", inventory: { "crop": 145, "wood": 40 }, coins: { "silver": 1, "copper": 4 }),
     (settlement: "kingsport", class: "peasant", size: 3, lifestyle: "modest", job: "town_administration", inventory: { "crop": 89, "wood": 27 }, coins: { "silver": 1, "copper": 2 }),
     (settlement: "kingsport", class: "peasant", size: 4, lifestyle: "modest", job: "town_administration", inventory: { "crop": 56, "wood": 33 }, coins: { "silver": 6, "copper": 2 }),
@@ -2258,6 +2258,46 @@
     (settlement: "kingsport", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 57, "wood": 26 }, coins: { "gold": 2, "silver": 1, "copper": 4 }),
     (settlement: "kingsport", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 79, "wood": 65 }, coins: { "gold": 2, "silver": 6, "copper": 5 }),
     (settlement: "kingsport", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 57, "wood": 32 }, coins: { "gold": 1, "copper": 8 }),
+    (settlement: "kingsport", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 109, "wood": 77 }, coins: { "gold": 3, "copper": 5 }),
+    (settlement: "kingsport", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 121, "wood": 81 }, coins: { "gold": 2, "silver": 8 }),
+    (settlement: "kingsport", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 62, "wood": 18 }, coins: { "gold": 2, "silver": 7, "copper": 2 }),
+    (settlement: "kingsport", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 88, "wood": 37 }, coins: { "gold": 2, "silver": 4, "copper": 1 }),
+    (settlement: "kingsport", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 106, "wood": 70 }, coins: { "gold": 2, "silver": 5, "copper": 3 }),
+    (settlement: "kingsport", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 19, "wood": 42 }, coins: { "silver": 6, "copper": 2 }),
+    (settlement: "kingsport", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 35, "wood": 24 }, coins: { "gold": 1, "silver": 6, "copper": 9 }),
+    (settlement: "kingsport", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 48, "wood": 25 }, coins: { "gold": 2, "copper": 9 }),
+    (settlement: "kingsport", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 145, "wood": 65 }, coins: { "silver": 4, "copper": 9 }),
+    (settlement: "kingsport", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 93, "wood": 74 }, coins: { "gold": 2, "silver": 3, "copper": 4 }),
+    (settlement: "kingsport", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 67, "wood": 21 }, coins: { "gold": 1, "silver": 6, "copper": 2 }),
+    (settlement: "kingsport", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 49, "wood": 21 }, coins: { "silver": 7, "copper": 1 }),
+    (settlement: "kingsport", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 94, "wood": 37 }, coins: { "gold": 2, "copper": 3 }),
+    (settlement: "kingsport", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 21, "wood": 17 }, coins: { "silver": 1, "copper": 3 }),
+    (settlement: "kingsport", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 106, "wood": 75 }, coins: { "silver": 3, "copper": 2 }),
+    (settlement: "kingsport", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 39, "wood": 27 }, coins: { "gold": 1, "silver": 2, "copper": 6 }),
+    (settlement: "kingsport", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 120, "wood": 57 }, coins: { "silver": 4, "copper": 3 }),
+    (settlement: "kingsport", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 69, "wood": 18 }, coins: { "gold": 1, "silver": 7, "copper": 5 }),
+    (settlement: "kingsport", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 77, "wood": 41 }, coins: { "copper": 9 }),
+    (settlement: "kingsport", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 85, "wood": 81 }, coins: { "silver": 4, "copper": 8 }),
+    (settlement: "kingsport", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 62, "wood": 38 }, coins: { "gold": 2, "copper": 2 }),
+    (settlement: "kingsport", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 86, "wood": 41 }, coins: { "gold": 1, "silver": 2, "copper": 5 }),
+    (settlement: "kingsport", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 103, "wood": 75 }, coins: { "gold": 1, "silver": 9, "copper": 9 }),
+    (settlement: "kingsport", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 58, "wood": 19 }, coins: { "gold": 2, "copper": 1 }),
+    (settlement: "kingsport", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 88, "wood": 32 }, coins: { "gold": 3, "silver": 1, "copper": 5 }),
+    (settlement: "kingsport", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 61, "wood": 75 }, coins: { "gold": 2, "silver": 7, "copper": 1 }),
+    (settlement: "kingsport", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 58, "wood": 22 }, coins: { "gold": 1, "silver": 9, "copper": 6 }),
+    (settlement: "kingsport", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 36, "wood": 22 }, coins: { "gold": 2, "silver": 6, "copper": 2 }),
+    (settlement: "kingsport", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 144, "wood": 76 }, coins: { "gold": 1, "silver": 6, "copper": 3 }),
+    (settlement: "kingsport", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 41, "wood": 31 }, coins: { "gold": 1, "silver": 2, "copper": 8 }),
+    (settlement: "kingsport", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 84, "wood": 37 }, coins: { "gold": 2, "silver": 6, "copper": 8 }),
+    (settlement: "kingsport", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 81, "wood": 20 }, coins: { "silver": 8, "copper": 1 }),
+    (settlement: "kingsport", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 44, "wood": 42 }, coins: { "silver": 5, "copper": 8 }),
+    (settlement: "kingsport", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 36, "wood": 42 }, coins: { "silver": 3, "copper": 7 }),
+    (settlement: "kingsport", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 85, "wood": 18 }, coins: { "gold": 1, "silver": 7, "copper": 9 }),
+    (settlement: "kingsport", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 57, "wood": 19 }, coins: { "silver": 7, "copper": 7 }),
+    (settlement: "kingsport", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 174, "wood": 32 }, coins: { "gold": 1, "silver": 5, "copper": 1 }),
+    (settlement: "kingsport", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 89, "wood": 24 }, coins: { "gold": 3, "silver": 1, "copper": 2 }),
+    (settlement: "kingsport", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 38, "wood": 31 }, coins: { "gold": 1, "silver": 1, "copper": 8 }),
+    (settlement: "kingsport", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 59, "wood": 34 }, coins: { "gold": 2, "silver": 5, "copper": 2 }),
 
     // Westhold: 204 households.
     (settlement: "westhold", class: "peasant", size: 1, lifestyle: "modest", job: "town_administration", inventory: { "crop": 32, "wood": 18 }, coins: { "silver": 1, "copper": 6 }),
@@ -2465,7 +2505,7 @@
     (settlement: "westhold", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 71, "wood": 17 }, coins: { "silver": 2, "copper": 7 }),
     (settlement: "westhold", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 65, "wood": 40 }, coins: { "silver": 7, "copper": 7 }),
 
-    // Graylake: 353 households.
+    // Graylake: 358 households.
     (settlement: "graylake", class: "peasant", size: 4, lifestyle: "modest", job: "town_administration", inventory: { "crop": 90, "wood": 37 }, coins: { "gold": 2, "silver": 7, "copper": 9 }),
     (settlement: "graylake", class: "peasant", size: 5, lifestyle: "modest", job: "town_administration", inventory: { "crop": 64, "wood": 78 }, coins: { "gold": 2, "silver": 9, "copper": 9 }),
     (settlement: "graylake", class: "peasant", size: 1, lifestyle: "modest", job: "town_administration", inventory: { "crop": 36, "wood": 27 }, coins: { "gold": 1, "silver": 9 }),
@@ -2819,8 +2859,13 @@
     (settlement: "graylake", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 101, "wood": 81 }, coins: { "gold": 2, "silver": 7, "copper": 1 }),
     (settlement: "graylake", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 104, "wood": 42 }, coins: { "silver": 5, "copper": 5 }),
     (settlement: "graylake", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 62, "wood": 22 }, coins: { "gold": 2, "silver": 1, "copper": 8 }),
+    (settlement: "graylake", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 160, "wood": 52 }, coins: { "copper": 6 }),
+    (settlement: "graylake", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 175, "wood": 85 }, coins: { "gold": 1, "silver": 3, "copper": 6 }),
+    (settlement: "graylake", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 138, "wood": 41 }, coins: { "gold": 2, "silver": 2, "copper": 9 }),
+    (settlement: "graylake", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 74, "wood": 37 }, coins: { "gold": 2 }),
+    (settlement: "graylake", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 44, "wood": 25 }, coins: { "silver": 9, "copper": 8 }),
 
-    // Brightvale: 1853 households.
+    // Brightvale: 1883 households.
     (settlement: "brightvale", class: "peasant", size: 2, lifestyle: "modest", job: "town_administration", inventory: { "crop": 46, "wood": 27 }, coins: { "gold": 1, "silver": 6, "copper": 1 }),
     (settlement: "brightvale", class: "peasant", size: 3, lifestyle: "modest", job: "town_administration", inventory: { "crop": 36, "wood": 36 }, coins: { "gold": 1, "silver": 9, "copper": 7 }),
     (settlement: "brightvale", class: "peasant", size: 2, lifestyle: "modest", job: "town_administration", inventory: { "crop": 67, "wood": 29 }, coins: { "silver": 5, "copper": 2 }),
@@ -4674,8 +4719,38 @@
     (settlement: "brightvale", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 166, "wood": 31 }, coins: { "silver": 9, "copper": 4 }),
     (settlement: "brightvale", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 61, "wood": 41 }, coins: { "gold": 2, "silver": 2, "copper": 6 }),
     (settlement: "brightvale", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 114, "wood": 50 }, coins: { "silver": 4, "copper": 9 }),
+    (settlement: "brightvale", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 55, "wood": 68 }, coins: { "gold": 3, "silver": 1, "copper": 2 }),
+    (settlement: "brightvale", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 28, "wood": 25 }, coins: { "silver": 6, "copper": 6 }),
+    (settlement: "brightvale", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 64, "wood": 36 }, coins: { "silver": 2, "copper": 7 }),
+    (settlement: "brightvale", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 38, "wood": 45 }, coins: { "gold": 1, "silver": 8, "copper": 8 }),
+    (settlement: "brightvale", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 38, "wood": 41 }, coins: { "gold": 2, "silver": 9, "copper": 3 }),
+    (settlement: "brightvale", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 32, "wood": 37 }, coins: { "gold": 1, "silver": 9 }),
+    (settlement: "brightvale", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 74, "wood": 38 }, coins: { "silver": 3, "copper": 9 }),
+    (settlement: "brightvale", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 65, "wood": 32 }, coins: { "copper": 1 }),
+    (settlement: "brightvale", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 65, "wood": 34 }, coins: { "gold": 2, "silver": 7, "copper": 2 }),
+    (settlement: "brightvale", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 70, "wood": 21 }, coins: { "silver": 3, "copper": 5 }),
+    (settlement: "brightvale", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 85, "wood": 27 }, coins: { "gold": 2, "silver": 1, "copper": 6 }),
+    (settlement: "brightvale", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 97, "wood": 37 }, coins: { "gold": 2, "silver": 8, "copper": 8 }),
+    (settlement: "brightvale", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 51, "wood": 37 }, coins: { "gold": 1, "silver": 1, "copper": 6 }),
+    (settlement: "brightvale", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 131, "wood": 72 }, coins: { "silver": 7, "copper": 1 }),
+    (settlement: "brightvale", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 127, "wood": 55 }, coins: { "gold": 1, "silver": 2, "copper": 7 }),
+    (settlement: "brightvale", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 44, "wood": 18 }, coins: { "gold": 1, "silver": 9, "copper": 9 }),
+    (settlement: "brightvale", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 18, "wood": 43 }, coins: { "silver": 7, "copper": 5 }),
+    (settlement: "brightvale", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 41, "wood": 25 }, coins: { "silver": 7, "copper": 4 }),
+    (settlement: "brightvale", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 33, "wood": 29 }, coins: { "gold": 3, "silver": 2, "copper": 4 }),
+    (settlement: "brightvale", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 121, "wood": 31 }, coins: { "gold": 3, "silver": 4, "copper": 4 }),
+    (settlement: "brightvale", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 90, "wood": 88 }, coins: { "gold": 2, "silver": 9, "copper": 5 }),
+    (settlement: "brightvale", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 29, "wood": 39 }, coins: { "copper": 7 }),
+    (settlement: "brightvale", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 54, "wood": 26 }, coins: { "silver": 2, "copper": 6 }),
+    (settlement: "brightvale", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 119, "wood": 60 }, coins: { "gold": 1, "silver": 9, "copper": 6 }),
+    (settlement: "brightvale", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 18, "wood": 21 }, coins: { "gold": 2, "silver": 5, "copper": 6 }),
+    (settlement: "brightvale", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 107, "wood": 53 }, coins: { "gold": 2, "silver": 1, "copper": 2 }),
+    (settlement: "brightvale", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 133, "wood": 32 }, coins: { "gold": 1, "silver": 6 }),
+    (settlement: "brightvale", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 27, "wood": 16 }, coins: { "gold": 1 }),
+    (settlement: "brightvale", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 39, "wood": 32 }, coins: { "silver": 9, "copper": 5 }),
+    (settlement: "brightvale", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 17, "wood": 31 }, coins: { "gold": 1, "silver": 7, "copper": 2 }),
 
-    // Ashwood: 477 households.
+    // Ashwood: 482 households.
     (settlement: "ashwood", class: "peasant", size: 1, lifestyle: "modest", job: "town_administration", inventory: { "crop": 16, "wood": 24 }, coins: { "gold": 2, "silver": 6, "copper": 6 }),
     (settlement: "ashwood", class: "peasant", size: 2, lifestyle: "modest", job: "town_administration", inventory: { "crop": 33, "wood": 25 }, coins: { "silver": 3, "copper": 7 }),
     (settlement: "ashwood", class: "peasant", size: 4, lifestyle: "modest", job: "town_administration", inventory: { "crop": 98, "wood": 60 }, coins: { "silver": 9, "copper": 1 }),
@@ -5153,6 +5228,11 @@
     (settlement: "ashwood", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 126, "wood": 85 }, coins: { "gold": 1, "silver": 1, "copper": 2 }),
     (settlement: "ashwood", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 58, "wood": 86 }, coins: { "silver": 1, "copper": 6 }),
     (settlement: "ashwood", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 33, "wood": 18 }, coins: { "gold": 1, "copper": 9 }),
+    (settlement: "ashwood", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 64, "wood": 33 }, coins: { "gold": 2, "silver": 8, "copper": 3 }),
+    (settlement: "ashwood", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 17, "wood": 30 }, coins: { "gold": 3, "silver": 2, "copper": 3 }),
+    (settlement: "ashwood", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 81, "wood": 33 }, coins: { "gold": 2, "silver": 1, "copper": 3 }),
+    (settlement: "ashwood", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 53, "wood": 44 }, coins: { "gold": 3, "copper": 5 }),
+    (settlement: "ashwood", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 81, "wood": 49 }, coins: { "gold": 1, "copper": 9 }),
 
     // Emberfell: 136 households.
     (settlement: "emberfell", class: "peasant", size: 5, lifestyle: "modest", job: "town_administration", inventory: { "crop": 119, "wood": 84 }, coins: { "silver": 6, "copper": 2 }),
@@ -5292,7 +5372,7 @@
     (settlement: "emberfell", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 39, "wood": 20 }, coins: { "gold": 2, "silver": 2 }),
     (settlement: "emberfell", class: "peasant", size: 2, lifestyle: "modest", job: "market", inventory: { "crop": 54, "wood": 26 }, coins: { "silver": 4, "copper": 8 }),
 
-    // Greyspire: 258 households.
+    // Greyspire: 263 households.
     (settlement: "greyspire", class: "peasant", size: 3, lifestyle: "modest", job: "town_administration", inventory: { "crop": 43, "wood": 39 }, coins: { "silver": 9, "copper": 2 }),
     (settlement: "greyspire", class: "peasant", size: 4, lifestyle: "modest", job: "town_administration", inventory: { "crop": 77, "wood": 42 }, coins: { "gold": 3, "silver": 2, "copper": 7 }),
     (settlement: "greyspire", class: "peasant", size: 1, lifestyle: "modest", job: "town_administration", inventory: { "crop": 21, "wood": 23 }, coins: { "silver": 6, "copper": 8 }),
@@ -5551,4 +5631,9 @@
     (settlement: "greyspire", class: "peasant", size: 4, lifestyle: "modest", job: "market", inventory: { "crop": 72, "wood": 71 }, coins: { "silver": 7, "copper": 5 }),
     (settlement: "greyspire", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 65, "wood": 28 }, coins: { "silver": 5, "copper": 9 }),
     (settlement: "greyspire", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 45, "wood": 16 }, coins: { "gold": 1, "copper": 9 }),
+    (settlement: "greyspire", class: "peasant", size: 1, lifestyle: "modest", job: "market", inventory: { "crop": 18, "wood": 41 }, coins: { "gold": 2, "silver": 6, "copper": 2 }),
+    (settlement: "greyspire", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 139, "wood": 78 }, coins: { "gold": 1, "silver": 9, "copper": 3 }),
+    (settlement: "greyspire", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 84, "wood": 18 }, coins: { "silver": 6 }),
+    (settlement: "greyspire", class: "peasant", size: 3, lifestyle: "modest", job: "market", inventory: { "crop": 54, "wood": 43 }, coins: { "gold": 2, "silver": 6, "copper": 5 }),
+    (settlement: "greyspire", class: "peasant", size: 5, lifestyle: "modest", job: "market", inventory: { "crop": 91, "wood": 61 }, coins: { "copper": 5 }),
 ]

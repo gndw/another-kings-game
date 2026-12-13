@@ -53,13 +53,13 @@ impl BuildingStaff {
 /// How well its workers work today, 1 being a full day's work: the average of their `HouseholdEfficiency`
 /// (`measuring_efficiency`). It scales what the building produces, moves
 /// or ships in a day. One short of what it consumes works that much less well (`consuming_resources`).
-/// Only on buildings that produce, town administrations, steward's offices and ports.
+/// Only on buildings that produce, town administrations, steward's offices, markets and ports.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct BuildingEfficiency(pub f32);
 
 /// How many goods it can move today, and how many it has: a town administration between the town's
-/// buildings, a steward's office between its kingdom's towns and to and from other kingdoms. Only on
-/// those two; renewed each day (`renewing_logistics`).
+/// buildings, a steward's office between its kingdom's towns and to and from other kingdoms, a market by
+/// selling to the town's households. Only on those three; renewed each day (`renewing_logistics`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BuildingLogistics {
     /// Its kind's `BuildingKindLogistics` times its count, its share of workers and their efficiency.
@@ -325,7 +325,7 @@ pub struct BuildingDay {
     /// The money for what it sold and bought, in the smallest coin.
     pub earned: u64,
     pub spent: u64,
-    /// The goods it moved out of how many it could: an office's logistics or a port's cargo.
+    /// The goods it moved out of how many it could: an office's or a market's logistics or a port's cargo.
     pub moved: BuildingLogistics,
     /// Its `BuildingEfficiency`, if it has one.
     pub efficiency: Option<f32>,

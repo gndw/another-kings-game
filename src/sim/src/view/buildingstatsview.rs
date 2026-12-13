@@ -17,7 +17,7 @@ pub struct BuildingStatsView {
     /// How many days these cover: those asked for, or fewer if its history is shorter.
     pub days: u32,
     /// How well its workers worked, 1 being a full day's work, on average; `None` where it makes no
-    /// difference (storehouses, markets).
+    /// difference (storehouses).
     pub efficiency: Option<f32>,
     pub produced: Vec<ResourceAmountView>,
     pub consumed: Vec<ResourceAmountView>,
@@ -30,7 +30,7 @@ pub struct BuildingStatsView {
     pub bought: Vec<ResourceAmountView>,
     pub spent: Vec<CoinsView>,
     /// The goods it moved, out of how many it could: by the town administration and the steward's
-    /// office (logistics), or by a port (cargo); `None` elsewhere.
+    /// office, sold by the market (logistics), or by a port (cargo); `None` elsewhere.
     pub moved: Option<MovedView>,
     /// How much more (or less) of each resource it holds than at the start; `None` if it stores nothing.
     pub stock_change: Option<Vec<ResourceChangeView>>,

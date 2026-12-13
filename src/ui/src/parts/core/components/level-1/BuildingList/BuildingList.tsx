@@ -23,11 +23,14 @@ const describeNext = (p: ProductionView): string => {
 /** What a building did over the time range, one line for each thing its kind does. */
 const describeStats = (b: BuildingView, s: BuildingStatsView): string[] => {
   const lines: string[] = [];
-  const trades = b.retails || b.market !== null;
   if (b.production) lines.push(`Made: ${amounts(s.produced)}`);
   if (s.consumed.length > 0) lines.push(`Used: ${amounts(s.consumed)}`);
-  if (s.moved) lines.push(`Moved: ${formatNumber(s.moved.used)}/${formatNumber(s.moved.capacity)} goods`);
-  if (trades) lines.push(`Sold: ${amounts(s.sold)}${s.sold.length > 0 ? ` for ${formatCoins(s.earned)}` : ""}`);
+  if (b.retails) {
+    const limit = s.moved ? `${formatNumber(s.moved.used)}/${formatNumber(s.moved.capacity)} goods` : amounts(s.sold);
+    lines.push(`Sold: ${limit}${s.sold.length > 0 ? ` for ${formatCoins(s.earned)}` : ""}`);
+    if (s.sold.length > 0) lines.push(`Goods: ${amounts(s.sold)}`);
+  } else if (s.moved) lines.push(`Moved: ${formatNumber(s.moved.used)}/${formatNumber(s.moved.capacity)} goods`);
+  if (b.market) lines.push(`Sold: ${amounts(s.sold)}${s.sold.length > 0 ? ` for ${formatCoins(s.earned)}` : ""}`);
   if (b.market) lines.push(`Bought: ${amounts(s.bought)}${s.bought.length > 0 ? ` for ${formatCoins(s.spent)}` : ""}`);
   if (s.stockChange) {
     lines.push(`Change: ${s.stockChange.map((c) => `${formatChange(c.change)} ${c.name}`).join(", ") || "none"}`);
