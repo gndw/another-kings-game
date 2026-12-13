@@ -10,11 +10,11 @@ pub fn producing_resources(
     date: Res<GameDate>,
     calendar: Res<Calendar>,
     mut log: MessageWriter<ActionMessage>,
-    settlements: Query<&SettlementFed>,
+    households: Query<&HouseholdFed>,
     mut buildings: Query<(
         Entity,
         &BuildingOfKind,
-        &BuildingSettlement,
+        Option<&BuildingHouseholds>,
         &BuildingCount,
         &BuildingStaff,
         &BuildingStatus,
@@ -28,12 +28,16 @@ pub fn producing_resources(
         Option<&BuildingKindSeason>,
     )>,
 ) {
-    for (building, of_kind, settlement, count, staff, status, cycle, crop, mut storage) in &mut buildings {
+    for (building, of_kind, workers, count, staff, status, cycle, crop, mut storage) in &mut buildings {
         let Ok((produces, kind_storage, season)) = kinds.get(of_kind.0) else { continue };
 
-        // Today's work: the share of its workers it has, as well as they are fed.
+        // Today's work: what its workers do, each as well as its household is fed, out of a full staff.
         let work = match status {
-            BuildingStatus::Active => staff.share() * settlements.get(settlement.0).map_or(1.0, |fed| fed.0),
+            BuildingStatus::Active if staff.needed == 0 => 1.0,
+            BuildingStatus::Active => {
+                let done: f32 = workers.into_iter().flat_map(|w| w.iter()).filter_map(|h| households.get(h).ok()).map(|fed| fed.0).sum();
+                done / staff.needed as f32
+            }
             BuildingStatus::Inactive => 0.0,
         };
 

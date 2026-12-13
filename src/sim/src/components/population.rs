@@ -1,4 +1,4 @@
-//! A population class from `populations.ron` (peasant…): the kind of people who work buildings.
+//! A population class from `populations.ron` (peasant…): the kind of households that work buildings.
 
 use bevy_ecs::prelude::*;
 
@@ -11,19 +11,20 @@ pub struct PopulationId(pub String);
 #[derive(Component, Debug, Clone)]
 pub struct PopulationName(pub String);
 
-/// What one person of this class consumes each day.
+/// What a household of this class needs each day, by its size: every size it can have, smallest first.
 #[derive(Component, Debug, Clone, Default)]
-pub struct PopulationNeeds(pub Vec<ResourceAmount>);
+pub struct PopulationNeeds(pub Vec<SizeNeeds>);
 
-/// The share of this class (from 0 to 1) who can work: the rest are children, the old
-/// and those who keep house.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct PopulationWorkforce(pub f32);
+impl PopulationNeeds {
+    /// What a household of `size` people needs each day; nothing for a size that isn't listed.
+    pub fn of(&self, size: u32) -> &[ResourceAmount] {
+        self.0.iter().find(|s| s.size == size).map_or(&[], |s| &s.needs)
+    }
+}
 
-/// Some people of one population class.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PopulationGroup {
-    /// The population class entity.
-    pub population: Entity,
-    pub count: u32,
+/// What a household of `size` people needs each day.
+#[derive(Debug, Clone)]
+pub struct SizeNeeds {
+    pub size: u32,
+    pub needs: Vec<ResourceAmount>,
 }

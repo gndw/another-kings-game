@@ -1,19 +1,30 @@
-// Population classes: the kinds of people who live in settlements (settlements.ron → `population`)
-// and work their buildings (buildings.ron → `workers`).
+// Population classes: the kinds of households that live in settlements (settlements.ron →
+// `households`) and work their buildings (buildings.ron → `workers`).
 // Add a class here and use it in settlements.ron and buildings.ron; no code changes needed.
+//
+// A household is the people under one roof. One of them works; the others are children, the old and
+// those who keep house. It lives on what it owns: each day it uses up its needs, and if it has a job
+// the town pays it the same again from the storehouses. A household without a job gets nothing.
 //
 // id: what settlements.ron and buildings.ron refer to.
 // name: shown in the UI.
-// needs: what one person of the class consumes each day, as (resource, amount). 1 crop is about
-//        1 kg of grain (a day's food); 1 wood is about 1 kg of firewood (cooking and heat).
-//        Everyone in a settlement eats, working or not.
-// workforce: the share of the class (0 to 1) who can work the buildings, when fed; the rest
-//            are children, the old and those who keep house.
+// starting_days: how many days of its needs a household owns when the game starts.
+// households: every size (people) a household of the class can have, with what one that size needs
+//             each day, as (resource, amount), in whole numbers. 1 crop is about 1 kg of grain; 1 wood
+//             is about 1 kg of firewood. Children eat less and everyone shares one fire, so a bigger
+//             household needs less for each person. A new household gets one of the sizes at random,
+//             each as likely.
 [
     (
         id: "peasant",
         name: "Peasant",
-        needs: [(resource: "crop", amount: 1), (resource: "wood", amount: 1)],
-        workforce: 0.5,
+        starting_days: 30,
+        households: [
+            (size: 1, needs: [(resource: "crop", amount: 1), (resource: "wood", amount: 1)]),
+            (size: 2, needs: [(resource: "crop", amount: 2), (resource: "wood", amount: 1)]),
+            (size: 3, needs: [(resource: "crop", amount: 2), (resource: "wood", amount: 1)]),
+            (size: 4, needs: [(resource: "crop", amount: 3), (resource: "wood", amount: 2)]),
+            (size: 5, needs: [(resource: "crop", amount: 4), (resource: "wood", amount: 2)]),
+        ],
     ),
 ]

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, VecDeque};
 
 use bevy_ecs::prelude::*;
 
-use super::{BuildingKindBuildings, SettlementBuildings};
+use super::{BuildingKindBuildings, HouseholdJob, SettlementBuildings};
 
 /// The settlement that owns this building. Bevy mirrors it to [`SettlementBuildings`].
 #[derive(Component, Debug)]
@@ -22,9 +22,21 @@ pub struct BuildingOfKind(pub Entity);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BuildingCount(pub u32);
 
-/// Its workers today: how many it got from the settlement's workforce (`staffing_buildings`),
-/// out of how many it needs. A building with none can't work; one short of workers does
-/// that share of a day's work. A seasonal building needs none while nothing grows.
+/// Back-reference to every household with a job here. Maintained automatically by bevy from
+/// [`HouseholdJob`]; never insert it by hand.
+#[derive(Component, Debug)]
+#[relationship_target(relationship = HouseholdJob)]
+pub struct BuildingHouseholds(Vec<Entity>);
+
+impl BuildingHouseholds {
+    pub fn iter(&self) -> impl Iterator<Item = Entity> + '_ {
+        self.0.iter().copied()
+    }
+}
+
+/// Its workers today: how many households work here (`staffing_buildings`), out of how many it
+/// needs. A building with none can't work; one short of workers does that share of a day's work.
+/// The workers of a seasonal building stay while nothing grows.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BuildingStaff {
     pub assigned: u32,
@@ -211,7 +223,7 @@ impl BuildingInternalStorage {
     }
 }
 
-fn take(goods: &mut BTreeMap<Entity, u32>, resource: Entity, amount: u32) -> u32 {
+pub(super) fn take(goods: &mut BTreeMap<Entity, u32>, resource: Entity, amount: u32) -> u32 {
     let Some(have) = goods.get_mut(&resource) else { return 0 };
     let took = amount.min(*have);
     *have -= took;

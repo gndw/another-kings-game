@@ -13,5 +13,11 @@ serde = { version = "1", features = ["derive"] }
 
 # Faster dev rebuilds: dependencies carry no debug info, which shrinks what the
 # linker has to process. Our own crates keep full debug info.
+# Dependencies and the sim are lightly optimised: without it a day with thousands of households takes
+# about 20 times as long.
 [profile.dev.package."*"]
 debug = false
+opt-level = 1
+
+[profile.dev.package.sim]
+opt-level = 1

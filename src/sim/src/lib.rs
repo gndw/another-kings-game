@@ -30,7 +30,7 @@ impl Simulation {
         on_day.add_systems(
             (
                 systems::sowing_fields,
-                systems::feeding_population,
+                systems::feeding_households,
                 systems::staffing_buildings,
                 systems::feeding_buildings,
                 systems::consuming_resources,
@@ -40,6 +40,7 @@ impl Simulation {
                 systems::listing_offers,
                 systems::trading_kingdoms,
                 systems::trading_port,
+                systems::paying_households,
             )
                 .chain(),
         );

@@ -57,13 +57,13 @@ pub struct BuildingKindSeason {
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindConsumes(pub Vec<ResourceAmount>);
 
-/// Who works it: groups of a population class and how many, drawn each day from its
-/// settlement's workforce. Workers eat as part of the population, not as the building. Only on
-/// kinds that have workers; never empty.
+/// Who works it: groups of a population class and how many households of it (one worker each), from
+/// its settlement. They live on their pay, not on what the building consumes. Only on kinds that
+/// have workers; never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindWorkers(pub Vec<WorkerGroup>);
 
-/// Some workers of one population class.
+/// Some workers of one population class, one from each household.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WorkerGroup {
     /// The population class entity.
@@ -137,8 +137,8 @@ pub struct BuildingKindCapacity(pub u32);
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingKindCost(pub Vec<ResourceAmount>);
 
-/// What `count` buildings consume each day: their kind's `consumes`. Their workers eat as part of
-/// the settlement's population, not here.
+/// What `count` buildings consume each day: their kind's `consumes`. Their workers'
+/// households are paid their needs, which isn't counted here.
 pub fn daily_needs(consumes: Option<&BuildingKindConsumes>, count: u32) -> Vec<(Entity, u32)> {
     consumes.map(|c| c.0.iter().map(|a| (a.resource, a.amount * count)).collect()).unwrap_or_default()
 }

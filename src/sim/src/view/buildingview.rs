@@ -56,8 +56,8 @@ pub struct BuildingView {
     /// How many workers it got today, out of how many it needs.
     pub staff_assigned: u32,
     pub staff_needed: u32,
-    /// What it consumes each day to stay active (its workers eat as part of the
-    /// population).
+    /// What it consumes each day to stay active (its workers live on
+    /// their pay).
     pub consumes: Vec<ResourceAmountView>,
 }
 

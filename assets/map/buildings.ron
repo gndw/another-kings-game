@@ -3,11 +3,12 @@
 // `count` of each kind, and everything scales with it.
 //
 // The numbers aim to be roughly real (1 crop ≈ 1 kg of grain, 1 wood ≈ 1 kg of firewood, and a
-// peasant needs 1 of each a day; see populations.ron):
+// peasant household needs on average 2.4 crop and 1.4 wood a day; see populations.ron):
 // - Farmland yields ~125 kg of grain per acre a year, net of seed and fallow, all at harvest: a
-//   100-acre farm brings in 12,775 crop, a year's food for 35 people. It takes 7 workers.
+//   100-acre farm brings in 12,775 crop, a year's food for about 15 households, 7 of
+//   which work it.
 // - Managed woodland yields ~1.5 t per acre a year: 4 wood per acre a day, so 100 acres of forest
-//   fuel about 400 people. A logging camp of 4 workers cuts and hauls it.
+//   fuel about 285 households. A logging camp of 4 workers cuts and hauls it.
 //
 // id, name: what the files refer to, and what the UI shows.
 // is_need_ground: whether it stands on a ground of its land. If true it has `ground` (the `id` of a
@@ -19,8 +20,8 @@
 //              collects what buildings produce and decides where it goes (into the storehouses,
 //              for now), and each day carries what buildings consume to them. Every settlement has
 //              exactly one.
-// reserve_days: for the town administration, how many days of what its town needs (its people
-//               and its buildings) it keeps in the storehouses; for a resource that comes by season, on
+// reserve_days: for the town administration, how many days of what its town needs (the pay of its
+//               households and what its buildings consume) it keeps in the storehouses; for a resource that comes by season, on
 //               top of the days until its next harvest (or, during one, until it is all in). Below half of that, the shortfall
 //               is the town's demand, which the kingdom's steward fills from other towns; above it
 //               is surplus the steward may ship away.
@@ -47,15 +48,18 @@
 //           those days, so many of them give a steady supply and a few an occasional load.
 // season: it sows and harvests on the same dates every year, as (sow, harvest, harvest_days). The
 //         crop grows until `harvest`, then comes in over `harvest_days`, an equal part each day;
-//         what isn't cut for lack of work is lost. Between harvest and sowing it rests and its workers are free. One that isn't there on the sowing date
+//         what isn't cut for lack of work is lost. Between harvest and sowing it rests, but its
+//         workers keep their job and pay. One that isn't there on the sowing date
 //         grows nothing until the next.
 //           Either way the output is ready on time, but only in the share of the work that was done:
-//           a day counts in full if the building has all its workers and the town ate its fill.
-// consumes: what one uses up each day to work (not its workers' food: they eat as part of the
-//           population). If its internal storage doesn't hold it, it goes inactive that day.
+//           a day counts in full if the building has all its workers and their households had all
+//           they need.
+// consumes: what one uses up each day to work (not its workers' food: they live on
+//           their pay). If its internal storage doesn't hold it, it goes inactive that day.
 // workers: who works one, as (population, count): `population` is the `id` of a class in
-//          populations.ron. Workers come each day from the settlement's workforce, in the order
-//          the settlement lists its buildings; a building short of workers does that share of
+//          populations.ron. Each is one household's worker, who keeps the job from day to day; free
+//          households fill empty places in the order the settlement lists its buildings. A building
+//          short of workers does that share of
 //          the day's work, and one with none is inactive.
 // building_requirements: what one costs to build.
 //
@@ -64,7 +68,8 @@
 [
     (
         // Runs the settlement: collects what its buildings produce and decides where it goes (for
-        // now, always into the storehouses), and each day carries what they consume to them.
+        // now, always into the storehouses), and each day carries what they consume to them and pays
+        // the working households.
         // Every settlement has exactly one; list it first, so it is staffed first.
         id: "town_administration",
         name: "Town Administration",
@@ -159,7 +164,7 @@
     ),
     (
         // A granary and woodyard. After harvest a town holds over a year of grain, so it needs about
-        // one for every 200 people.
+        // one for every 65 households (200 people).
         id: "storehouse",
         name: "Storehouse",
         is_need_ground: false,

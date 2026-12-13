@@ -9,10 +9,11 @@ pub fn assessing_demands(
     date: Res<GameDate>,
     calendar: Res<Calendar>,
     seasonal: Query<(&BuildingKindProduces, &BuildingKindSeason)>,
-    settlements: Query<(&SettlementBuildings, &SettlementPopulation)>,
+    settlements: Query<(&SettlementBuildings, Option<&SettlementHouseholds>)>,
     buildings: Query<(&BuildingOfKind, &BuildingCount)>,
     kinds: Query<(Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
     populations: Query<&PopulationNeeds>,
+    workers: Query<(&HouseholdClass, &HouseholdSize), With<HouseholdJob>>,
     stockpiles: Query<&BuildingStockpile>,
     mut administrations: Query<(&mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
 ) {
@@ -33,12 +34,13 @@ pub fn assessing_demands(
         }
     }
 
-    for (settlement_buildings, population) in &settlements {
-        // What the people need a day.
+    for (settlement_buildings, households) in &settlements {
+        // What the town pays its working households a day: what they need.
         let mut needs: BTreeMap<Entity, u32> = BTreeMap::new();
-        for group in &population.0 {
-            for need in populations.get(group.population).map(|n| n.0.as_slice()).unwrap_or_default() {
-                *needs.entry(need.resource).or_default() += need.amount * group.count;
+        for household in households.into_iter().flat_map(|h| h.iter()) {
+            let Ok((class, size)) = workers.get(household) else { continue };
+            for need in populations.get(class.0).map(|n| n.of(size.0)).unwrap_or_default() {
+                *needs.entry(need.resource).or_default() += need.amount;
             }
         }
 

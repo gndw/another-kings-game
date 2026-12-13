@@ -39,7 +39,7 @@ export interface InternalStorageView {
   capacity: number;
 }
 
-/** Some workers of one population class (`populations.ron`). */
+/** Some workers of one population class (`populations.ron`), one from each household. */
 export interface WorkersView {
   /** The population class's id and name. */
   id: string;
@@ -110,7 +110,7 @@ export interface BuildingView {
   /** How many workers it got today, out of how many it needs. */
   staffAssigned: number;
   staffNeeded: number;
-  /** What it consumes each day to stay active (its workers eat as part of the population). */
+  /** What it consumes each day to stay active (its workers live on their pay). */
   consumes: ResourceAmountView[];
 }
 
@@ -239,19 +239,30 @@ export interface SettlementRowView {
   /** The kingdom holding this settlement; null when unclaimed. */
   kingdom: KingdomRefView | null;
   isCapital: boolean;
-  /** Its people, by population class. */
-  population: PopulationGroupView[];
-  /** How well its people ate today, from 0 to 1. */
-  fed: number;
-  /** How many of its people could work today, and how many its buildings employ. */
-  workforce: number;
-  employed: number;
+  households: HouseholdsView;
   buildings: BuildingView[];
   stockpile: StockpileView;
 }
 
-/** How many people of one population class live in a settlement. */
-export interface PopulationGroupView {
+/** A settlement's households, all together. */
+export interface HouseholdsView {
+  count: number;
+  /** How many of each population class, by name. */
+  classes: HouseholdClassView[];
+  /** Everyone in them, working or not. */
+  people: number;
+  /** How well they lived today, from 0 to 1, on average. */
+  fed: number;
+  /** How many had less than they need today. */
+  hungry: number;
+  /** How many have a job. */
+  employed: number;
+  /** What they own, all together. */
+  goods: ResourceAmountView[];
+}
+
+/** How many households of one population class live in a settlement. */
+export interface HouseholdClassView {
   id: string;
   name: string;
   count: number;
@@ -284,7 +295,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "eaten" | "delivered" | "shipped" | "received" | "sold" | "bought";
+export type ActionKind = "consumed" | "produced" | "paid" | "delivered" | "shipped" | "received" | "sold" | "bought";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {

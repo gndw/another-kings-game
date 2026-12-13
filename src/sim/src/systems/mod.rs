@@ -10,9 +10,10 @@ mod advancing_date;
 mod assessing_demands;
 mod consuming_resources;
 mod feeding_buildings;
-mod feeding_population;
+mod feeding_households;
 mod kingdom_stores;
 mod listing_offers;
+mod paying_households;
 mod producing_resources;
 mod recording_actions;
 mod sowing_fields;
@@ -26,9 +27,10 @@ pub use advancing_date::*;
 pub use assessing_demands::*;
 pub use consuming_resources::*;
 pub use feeding_buildings::*;
-pub use feeding_population::*;
+pub use feeding_households::*;
 pub use kingdom_stores::*;
 pub use listing_offers::*;
+pub use paying_households::*;
 pub use producing_resources::*;
 pub use recording_actions::*;
 pub use sowing_fields::*;
@@ -38,8 +40,8 @@ pub use trading_kingdoms::*;
 pub use trading_port::*;
 
 /// The schedule run every day, after the date has moved on. Add daily systems to it in
-/// `Simulation::new`. It runs `sowing_fields`, `feeding_population`, `staffing_buildings`, `feeding_buildings`,
+/// `Simulation::new`. It runs `sowing_fields`, `feeding_households`, `staffing_buildings`, `feeding_buildings`,
 /// `consuming_resources`, `producing_resources`, `assessing_demands`, `stewarding_trade`,
-/// `listing_offers`, `trading_kingdoms` and `trading_port`, in that order.
+/// `listing_offers`, `trading_kingdoms`, `trading_port` and `paying_households`, in that order.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct OnDay;

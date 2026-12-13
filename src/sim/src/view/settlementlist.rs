@@ -1,10 +1,12 @@
 //! One row per settlement, for the Settlements screen (`get_settlements`).
 
+use std::collections::BTreeMap;
+
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::{BuildingView, KingdomRefView, StockpileView};
+use super::{BuildingView, KingdomRefView, ResourceAmountView, StockpileView};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,26 +19,77 @@ pub struct SettlementRowView {
     pub kingdom: Option<KingdomRefView>,
     /// Whether it is the capital of a kingdom.
     pub is_capital: bool,
-    /// Its people, by population class.
-    pub population: Vec<PopulationGroupView>,
-    /// How well its people ate today, from 0 to 1.
-    pub fed: f32,
-    /// How many of its people could work today (the workforce share of each class), and how many of them its buildings employ.
-    pub workforce: u32,
-    pub employed: u32,
+    /// How many households live there, how many people they are, how they live and what they own.
+    pub households: HouseholdsView,
     /// What it has built, in the order `settlements.ron` lists them.
     pub buildings: Vec<BuildingView>,
     pub stockpile: StockpileView,
 }
 
-/// How many people of one population class live in a settlement.
+/// A settlement's households, all together.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct PopulationGroupView {
+pub struct HouseholdsView {
+    pub count: u32,
+    /// How many of each population class, by name.
+    pub classes: Vec<HouseholdClassView>,
+    /// Everyone in them, working or not.
+    pub people: u32,
+    /// How well they lived today, from 0 to 1, on average.
+    pub fed: f32,
+    /// How many had less than they need today.
+    pub hungry: u32,
+    /// How many have a job.
+    pub employed: u32,
+    /// What they own, all together, in `resources.ron` order.
+    pub goods: Vec<ResourceAmountView>,
+}
+
+/// How many households of one population class live in a settlement.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HouseholdClassView {
     /// The class's id and name.
     pub id: String,
     pub name: String,
     pub count: u32,
+}
+
+impl HouseholdsView {
+    pub fn of_settlement(world: &World, settlement: Entity) -> Self {
+        let mut view = HouseholdsView { count: 0, classes: Vec::new(), people: 0, fed: 1.0, hungry: 0, employed: 0, goods: Vec::new() };
+        let mut classes: BTreeMap<Entity, u32> = BTreeMap::new();
+        let mut goods: BTreeMap<Entity, u32> = BTreeMap::new();
+        let mut fed_total = 0.0;
+        for household in world.get::<SettlementHouseholds>(settlement).into_iter().flat_map(|h| h.iter()) {
+            let h = world.entity(household);
+            let fed = h.get::<HouseholdFed>().map_or(1.0, |f| f.0);
+            view.count += 1;
+            view.people += h.get::<HouseholdSize>().map_or(0, |s| s.0);
+            view.hungry += (fed < 1.0) as u32;
+            view.employed += h.contains::<HouseholdJob>() as u32;
+            fed_total += fed;
+            if let Some(class) = h.get::<HouseholdClass>() {
+                *classes.entry(class.0).or_default() += 1;
+            }
+            for (&r, &n) in h.get::<HouseholdInventory>().into_iter().flat_map(|i| &i.0) {
+                *goods.entry(r).or_default() += n;
+            }
+        }
+        if view.count > 0 {
+            view.fed = fed_total / view.count as f32;
+        }
+        view.classes = classes
+            .into_iter()
+            .filter_map(|(class, count)| {
+                let p = world.get_entity(class).ok()?;
+                Some(HouseholdClassView { id: p.get::<PopulationId>()?.0.clone(), name: p.get::<PopulationName>()?.0.clone(), count })
+            })
+            .collect();
+        view.classes.sort_by(|a, b| a.name.cmp(&b.name));
+        view.goods = ResourceAmountView::listed(world, &goods);
+        view
+    }
 }
 
 impl SettlementRowView {
@@ -48,22 +101,11 @@ impl SettlementRowView {
             &SettlementLocatedIn,
             Option<&SettlementKingdom>,
             Has<SettlementCapitalOf>,
-            &SettlementPopulation,
-            &SettlementFed,
         )>();
         let mut rows: Vec<Self> = settlements
             .iter(world)
-            .filter_map(|(entity, id, name, located_in, kingdom, is_capital, population, fed)| {
+            .filter_map(|(entity, id, name, located_in, kingdom, is_capital)| {
                 let land = world.entity(located_in.0);
-                let buildings = BuildingView::of_settlement(world, entity);
-                let workforce = population
-                    .0
-                    .iter()
-                    .map(|g| {
-                        let share = world.get::<PopulationWorkforce>(g.population).map_or(0.0, |w| w.0);
-                        (g.count as f32 * share).floor() as u32
-                    })
-                    .sum();
                 Some(SettlementRowView {
                     id: id.0.clone(),
                     name: name.0.clone(),
@@ -71,23 +113,9 @@ impl SettlementRowView {
                     land_name: land.get::<LandName>()?.0.clone(),
                     kingdom: kingdom.and_then(|k| KingdomRefView::of(world, k.0)),
                     is_capital,
-                    population: population
-                        .0
-                        .iter()
-                        .filter_map(|g| {
-                            let p = world.get_entity(g.population).ok()?;
-                            Some(PopulationGroupView {
-                                id: p.get::<PopulationId>()?.0.clone(),
-                                name: p.get::<PopulationName>()?.0.clone(),
-                                count: g.count,
-                            })
-                        })
-                        .collect(),
-                    fed: fed.0,
-                    workforce,
-                    employed: buildings.iter().map(|b| b.staff_assigned).sum(),
+                    households: HouseholdsView::of_settlement(world, entity),
                     stockpile: StockpileView::of_settlement(world, entity),
-                    buildings,
+                    buildings: BuildingView::of_settlement(world, entity),
                 })
             })
             .collect();

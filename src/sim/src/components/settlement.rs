@@ -1,5 +1,5 @@
 use bevy_ecs::prelude::*;
-use super::{BuildingSettlement, KingdomCapital, KingdomSettlements, LandSettlement, Point, PopulationGroup};
+use super::{BuildingSettlement, KingdomCapital, KingdomSettlements, LandSettlement, HouseholdSettlement, Point};
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SettlementId(pub String);
@@ -22,21 +22,17 @@ pub struct SettlementLocatedIn(pub Entity);
 #[relationship(relationship_target = KingdomSettlements)]
 pub struct SettlementKingdom(pub Entity);
 
-/// The people who live here, by population class (in `settlements.ron` order). Everyone eats
-/// each day; a share of them work the settlement's buildings.
-#[derive(Component, Debug, Clone, Default)]
-pub struct SettlementPopulation(pub Vec<PopulationGroup>);
+/// Back-reference to every household that lives here. Maintained automatically by bevy from
+/// [`HouseholdSettlement`]; never insert it by hand.
+#[derive(Component, Debug)]
+#[relationship_target(relationship = HouseholdSettlement)]
+pub struct SettlementHouseholds(Vec<Entity>);
 
-impl SettlementPopulation {
-    pub fn total(&self) -> u32 {
-        self.0.iter().map(|g| g.count).sum()
+impl SettlementHouseholds {
+    pub fn iter(&self) -> impl Iterator<Item = Entity> + '_ {
+        self.0.iter().copied()
     }
 }
-
-/// How well its people ate today, from 0 (nothing) to 1 (all they need): the smallest share they
-/// got of any of their needs. Hungry people work less: it scales the settlement's workforce.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct SettlementFed(pub f32);
 
 /// Present when this settlement is a kingdom's capital: back-reference to that kingdom.
 /// Maintained automatically by bevy from [`KingdomCapital`]; never insert it by hand.

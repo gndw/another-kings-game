@@ -6,7 +6,7 @@ import type { ActionLogEntryView, BuildingView, LandView, SettlementRowView, Set
 import SettlementCard from "../../level-1/SettlementCard/SettlementCard";
 import GroundList from "../../level-1/GroundList/GroundList";
 import BuildingList from "../../level-1/BuildingList/BuildingList";
-import PopulationCard from "../../level-1/PopulationCard/PopulationCard";
+import HouseholdCard from "../../level-1/HouseholdCard/HouseholdCard";
 import ActionLogList from "../../level-1/ActionLogList/ActionLogList";
 
 interface LandPanelProps {
@@ -44,8 +44,8 @@ const LandPanel = ({ land, settlement, settlementState, actionLog, onClose }: La
       <CardContent className="flex flex-col gap-2.5 px-3">
         <SettlementCard settlement={settlement} />
         {settlementState && (
-          <Section title="People">
-            <PopulationCard settlement={settlementState} />
+          <Section title="Households">
+            <HouseholdCard households={settlementState.households} />
           </Section>
         )}
         {settlementState && (
