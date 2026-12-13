@@ -35,12 +35,14 @@ pub struct BuildingView {
     /// What it carted today; `None` without carts.
     pub carts: Option<CartsView>,
     /// For the storage building that keeps its town's reserves: what the town wants from the rest of the
-    /// kingdom (how far its storehouses are below them). Empty otherwise.
+    /// kingdom (how far its storehouses, with what is on its way, are below them). Empty otherwise.
     pub demands: Vec<ResourceAmountView>,
     /// Whether it is the market, where the town's households buy what they need.
     pub retails: bool,
     /// Whether it is the steward's office, which runs the kingdom's trade.
     pub stewards: bool,
+    /// The carts it has on the road; `None` unless it is the steward's office.
+    pub directs: Option<DirectsView>,
     /// The coins the kingdom holds, in the steward's office; `None` elsewhere.
     pub treasury: Option<Vec<CoinsView>>,
     /// What the kingdom offers and wants today; only on the steward's office and ports.
@@ -59,6 +61,14 @@ pub struct BuildingView {
     pub staff_needed: u32,
 }
 
+/// How many carts a steward's office has on the road, out of how many it can direct.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DirectsView {
+    pub used: u32,
+    pub capacity: u32,
+}
+
 /// What a carters' yard did today, in goods.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -68,7 +78,10 @@ pub struct CartsView {
     /// How many of them extra workers drive, out of how many it has work for.
     pub extra_filled: u32,
     pub extra_open: u32,
-    /// How many goods they can move a day together.
+    /// How many of them are on the road to other towns and back.
+    pub away: u32,
+    /// How many goods one that is home moves a day, and all of them together.
+    pub per_cart: u32,
     pub capacity: u32,
     /// What they brought to the market, brought to buildings that consume it, and collected from the
     /// buildings that made it.
@@ -224,6 +237,8 @@ impl BuildingView {
                 count: staff.assigned + extra.filled,
                 extra_filled: extra.filled,
                 extra_open: extra.open,
+                away: b.get::<BuildingCartsAway>().map_or(0, |a| a.total),
+                per_cart: kind.get::<BuildingKindCarts>().map_or(0, |c| scale(c.load * c.trips_per_day, b.get::<BuildingEfficiency>().map_or(1.0, |e| e.0))),
                 capacity: logistics.capacity,
                 market: errands.market,
                 supplies: errands.supplies,
@@ -232,6 +247,10 @@ impl BuildingView {
             demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
             retails: kind.contains::<BuildingKindMarketplace>(),
             stewards: kind.contains::<BuildingKindStewardship>(),
+            directs: b
+                .get::<BuildingLogistics>()
+                .filter(|_| kind.contains::<BuildingKindStewardship>())
+                .map(|l| DirectsView { used: l.used, capacity: l.capacity }),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
             market: b.get::<BuildingMarket>().map(|m| MarketView::of(world, m)),
             internal_storage: {

@@ -37,10 +37,10 @@ pub enum Action {
     /// (`stocking_markets`) or to a building that consumes them (`feeding_buildings`), or from a producer
     /// to a storehouse (`collecting_production`).
     Delivered { to: Entity, goods: Vec<ResourceAmount> },
-    /// The kingdom's steward shipped these from the building's town to the settlement `to`
-    /// (`stewarding_trade`), or to another kingdom's capital or a port, once sold. Written on the storage building that keeps the sending town's reserves.
+    /// Carts left the building's town with these for the settlement `to`: its own, sent there (`Carters`), or
+    /// that town's, come to fetch them (`driving_convoys`). Written on the storage building that keeps the sending town's reserves.
     Shipped { to: Entity, goods: Vec<ResourceAmount> },
-    /// The kingdom's steward brought these into the building's town from the settlement `from`.
+    /// Carts brought these into the building's town from the settlement `from` (`driving_convoys`).
     /// Written on the one that keeps the receiving town's.
     Received { from: Entity, goods: Vec<ResourceAmount> },
     /// The kingdom sold these for `money` (in the smallest coin), to the kingdom `to` or, if `None`, overseas. Written on the

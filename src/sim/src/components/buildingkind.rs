@@ -104,7 +104,7 @@ impl BuildingKindInternalStorage {
     }
 }
 
-/// The carts of a carters' yard: they carry goods between a town's buildings. One for each worker.
+/// The carts of a carters' yard: they carry goods between a town's buildings, and to and from other towns. One for each worker.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindCarts {
     /// How many goods one takes at a time, driven by a worker of efficiency 1.
@@ -116,6 +116,11 @@ pub struct BuildingKindCarts {
     pub clear_within_days: u32,
     /// For how many days it keeps them at least.
     pub hire_for_days: u32,
+    /// The share of its own carts, from 0 to 1, that never leave town.
+    pub home_share: f32,
+    /// The share of those that may leave which may take goods to a port to sell; the rest are kept for what
+    /// the kingdom needs.
+    pub export_share: f32,
 }
 
 /// How many days of its town's needs are kept in the storehouses, on top of the days until the
@@ -126,8 +131,8 @@ pub struct BuildingKindCarts {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindReserveDays(pub u32);
 
-/// How many goods one can handle a day, with all its workers at efficiency 1: what a market sells and a
-/// steward's office trades. Only on `BuildingKindMarketplace` and `BuildingKindStewardship` kinds.
+/// How much one can handle, with all its workers at efficiency 1: the goods a market sells a day, or the carts
+/// on the road a steward's office can direct at once. Only on `BuildingKindMarketplace` and `BuildingKindStewardship` kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindLogistics(pub u32);
 
@@ -137,8 +142,8 @@ pub struct BuildingKindLogistics(pub u32);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindUnneededGoodsShare(pub f32);
 
-/// Marks the kind that runs a kingdom's trade (the steward's office): each day it ships goods
-/// from towns with a surplus to towns that demand them, within its kingdom. Only a kingdom's
+/// Marks the kind that runs a kingdom's trade (the steward's office): each day it sends carts
+/// from towns with a surplus to towns that demand it, and to other kingdoms for what its own lacks. Only a kingdom's
 /// capital has one, and every capital does.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindStewardship;

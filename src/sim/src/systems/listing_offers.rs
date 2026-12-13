@@ -3,6 +3,10 @@ use bevy_ecs::prelude::*;
 use super::KingdomStores;
 use crate::components::*;
 
+/// A kingdom sells only what it has beyond this many times its provisions, so it doesn't sell today what it buys
+/// back tomorrow.
+const ENOUGH_TO_SELL: f64 = 1.1;
+
 pub fn listing_offers(
     resources: Query<Entity, With<ResourcePrice>>,
     capitals: Query<&SettlementCapitalOf>,
@@ -26,11 +30,11 @@ pub fn listing_offers(
         // surplus may be what another eats in spring.
         let towns = if working { stores.towns(kingdom) } else { Vec::new() };
         for resource in &resources {
-            let held: u32 = towns.iter().map(|t| stores.held(t, resource)).sum();
+            let held: u32 = towns.iter().map(|t| stores.held(t, resource) + stores.expected(t, resource)).sum();
             let provisions: u32 = towns.iter().map(|t| stores.provisions(t, resource)).sum();
 
-            // What it holds beyond its provisions is for sale.
-            let spare = held.saturating_sub(provisions).min(stores.exportable(&towns, resource));
+            // What it holds, or has on its way, well beyond its provisions is for sale.
+            let spare = held.saturating_sub((provisions as f64 * ENOUGH_TO_SELL) as u32).min(stores.exportable(&towns, resource));
             if spare > 0 {
                 market.supply.insert(resource, spare);
                 continue;

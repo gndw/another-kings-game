@@ -8,6 +8,10 @@ use super::Point;
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RoadId(pub String);
 
+/// How many days a cart takes from one end to the other.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RoadDays(pub u32);
+
 /// The two settlement entities a road joins. Roads are two-way; the order is only the file's.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct RoadEnds(pub [Entity; 2]);

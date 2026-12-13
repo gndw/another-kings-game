@@ -7,7 +7,6 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::system::SystemParam;
 
 use crate::components::*;
-use crate::messages::{Action, ActionMessage};
 
 /// One town of a kingdom, as its steward sees it.
 pub struct Town {
@@ -25,7 +24,18 @@ pub struct KingdomStores<'w, 's> {
     buildings: Query<'w, 's, (&'static BuildingOfKind, &'static BuildingCount)>,
     kinds: Query<'w, 's, (Option<&'static BuildingKindCapacity>, Has<BuildingKindReserveDays>)>,
     stockpiles: Query<'w, 's, &'static mut BuildingStockpile>,
-    keepers: Query<'w, 's, (&'static mut BuildingDemands, &'static BuildingReserves, &'static BuildingProvisions, &'static mut BuildingDeliveries)>,
+    keepers: Query<
+        'w,
+        's,
+        (
+            &'static mut BuildingDemands,
+            &'static mut BuildingExpected,
+            &'static mut BuildingDeliveries,
+            &'static BuildingNeeds,
+            &'static BuildingReserves,
+            &'static BuildingProvisions,
+        ),
+    >,
 }
 
 impl KingdomStores<'_, '_> {
@@ -35,7 +45,8 @@ impl KingdomStores<'_, '_> {
         settlements.settlements().iter().filter_map(|&settlement| self.town(settlement)).collect()
     }
 
-    fn town(&self, settlement: Entity) -> Option<Town> {
+    /// One town, if it keeps reserves.
+    pub fn town(&self, settlement: Entity) -> Option<Town> {
         let mut keeper = None;
         let mut stores = Vec::new();
         for building in self.settlements.get(settlement).ok()?.iter() {
@@ -56,24 +67,39 @@ impl KingdomStores<'_, '_> {
         town.stores.iter().filter_map(|&(s, _)| self.stockpiles.get(s).ok()).map(|s| s.get(resource)).sum()
     }
 
-    /// How much more the town's storehouses can take, all resources together.
+    /// How much more the town's storehouses can take, all resources together, besides what is on its way to
+    /// them.
     pub fn room(&self, town: &Town) -> u32 {
-        town.stores
+        let expected: u32 = self.keepers.get(town.keeper).map_or(0, |(_, e, _, _, _, _)| e.0.values().sum());
+        let free: u32 = town
+            .stores
             .iter()
             .filter_map(|&(s, capacity)| self.stockpiles.get(s).ok().map(|st| capacity.saturating_sub(st.total())))
-            .sum()
+            .sum();
+        free.saturating_sub(expected)
+    }
+
+    /// What is on its way to the town's storehouses.
+    pub fn expected(&self, town: &Town, resource: Entity) -> u32 {
+        self.keepers.get(town.keeper).ok().and_then(|(_, e, _, _, _, _)| e.0.get(&resource).copied()).unwrap_or(0)
+    }
+
+    /// How many days the town can live on what it holds and what is on its way.
+    pub fn days_left(&self, town: &Town, resource: Entity) -> f32 {
+        let uses = self.keepers.get(town.keeper).ok().and_then(|(_, _, _, n, _, _)| n.total().get(&resource).copied()).unwrap_or(0);
+        (self.held(town, resource) + self.expected(town, resource)) as f32 / uses.max(1) as f32
     }
 
     pub fn reserve(&self, town: &Town, resource: Entity) -> u32 {
-        self.keepers.get(town.keeper).ok().and_then(|(_, r, _, _)| r.0.get(&resource).copied()).unwrap_or(0)
+        self.keepers.get(town.keeper).ok().and_then(|(_, _, _, _, r, _)| r.0.get(&resource).copied()).unwrap_or(0)
     }
 
     pub fn provisions(&self, town: &Town, resource: Entity) -> u32 {
-        self.keepers.get(town.keeper).ok().and_then(|(_, _, p, _)| p.0.get(&resource).copied()).unwrap_or(0)
+        self.keepers.get(town.keeper).ok().and_then(|(_, _, _, _, _, p)| p.0.get(&resource).copied()).unwrap_or(0)
     }
 
     pub fn demands(&self, town: &Town) -> BTreeMap<Entity, u32> {
-        self.keepers.get(town.keeper).map(|(d, _, _, _)| d.0.clone()).unwrap_or_default()
+        self.keepers.get(town.keeper).map(|(d, _, _, _, _, _)| d.0.clone()).unwrap_or_default()
     }
 
     /// What the town holds of `resource` above its own reserve.
@@ -91,14 +117,14 @@ impl KingdomStores<'_, '_> {
             }
         }
         let sent = amount - owed;
-        if let Ok((_, _, _, mut deliveries)) = self.keepers.get_mut(town.keeper) {
+        if let Ok((_, _, mut deliveries, _, _, _)) = self.keepers.get_mut(town.keeper) {
             deliveries.leave(resource, sent);
         }
         sent
     }
 
-    /// Put up to `amount`, arriving from `origin`, into the town's storehouses, in order, and lower its
-    /// demand by what went in; returns how much did.
+    /// Put up to `amount`, arriving from `origin`, into the town's storehouses, in order; returns how much
+    /// went in.
     pub fn put(&mut self, town: &Town, resource: Entity, amount: u32, origin: Origin) -> u32 {
         let mut unplaced = amount;
         for &(store, capacity) in &town.stores {
@@ -107,14 +133,21 @@ impl KingdomStores<'_, '_> {
             }
         }
         let placed = amount - unplaced;
-        if let Ok((mut demands, _, _, mut deliveries)) = self.keepers.get_mut(town.keeper) {
+        if let Ok((_, _, mut deliveries, _, _, _)) = self.keepers.get_mut(town.keeper) {
             deliveries.arrive(resource, placed, origin);
-            match demands.0.get(&resource).map_or(0, |d| d.saturating_sub(placed)) {
+        }
+        placed
+    }
+
+    /// Note that `amount` is on its way to the town, which demands that much less.
+    pub fn expect(&mut self, town: &Town, resource: Entity, amount: u32) {
+        if let Ok((mut demands, mut expected, _, _, _, _)) = self.keepers.get_mut(town.keeper) {
+            *expected.0.entry(resource).or_default() += amount;
+            match demands.0.get(&resource).map_or(0, |d| d.saturating_sub(amount)) {
                 0 => demands.0.remove(&resource),
                 left => demands.0.insert(resource, left),
             };
         }
-        placed
     }
 
     /// How much of `resource` the towns together can give from above their own reserves.
@@ -122,73 +155,19 @@ impl KingdomStores<'_, '_> {
         towns.iter().map(|t| self.surplus(t, resource)).sum()
     }
 
-    /// How much of `resource` the towns together demand and have room for.
-    pub fn importable(&self, towns: &[Town], resource: Entity) -> u32 {
-        towns.iter().map(|t| self.demands(t).get(&resource).copied().unwrap_or(0).min(self.room(t))).sum()
-    }
-
-    /// Take `amount` (at most `exportable`) from the towns with the largest surplus first, noting in
-    /// `shipments` what each sent to the settlement `to`.
-    pub fn export(&mut self, towns: &[Town], resource: Entity, amount: u32, to: Entity, shipments: &mut Shipments) {
-        let mut order: Vec<(&Town, u32)> = towns.iter().map(|t| (t, self.surplus(t, resource))).collect();
-        order.sort_by(|a, b| b.1.cmp(&a.1));
-        let mut left = amount;
-        for (town, surplus) in order {
-            let sent = self.take(town, resource, left.min(surplus));
-            left -= sent;
-            if town.settlement != to {
-                shipments.sent.entry((town.keeper, to)).or_default().push((resource, sent));
-            }
-        }
-    }
-
-    /// Give `amount` (at most `importable`) to the towns that demand it, noting in `shipments` what
-    /// each got from the settlement `from`, where they came in from `origin`.
-    pub fn import(&mut self, towns: &[Town], resource: Entity, amount: u32, from: Entity, origin: Origin, shipments: &mut Shipments) {
-        let mut left = amount;
-        for town in towns {
-            let want = self.demands(town).get(&resource).copied().unwrap_or(0);
-            if want == 0 {
-                continue;
-            }
-            let got = self.put(town, resource, left.min(want), origin);
-            left -= got;
-            if town.settlement != from {
-                shipments.received.entry((town.keeper, from)).or_default().push((resource, got));
-            }
-        }
+    /// How much the towns together hold or expect of `resource`, against their reserves: 1 when they are full.
+    pub fn stocked(&self, towns: &[Town], resource: Entity) -> f64 {
+        let held: u32 = towns.iter().map(|t| self.held(t, resource) + self.expected(t, resource)).sum();
+        let reserve: u32 = towns.iter().map(|t| self.reserve(t, resource)).sum();
+        held as f64 / reserve.max(1) as f64
     }
 
     /// The `(resource, amount)`s in the order to buy them: what the towns are shortest of, against
     /// their reserves, first.
     pub fn most_urgent_first(&self, towns: &[Town], demand: &BTreeMap<Entity, u32>) -> Vec<(Entity, u32)> {
-        let stocked = |r: Entity| {
-            let held: u32 = towns.iter().map(|t| self.held(t, r)).sum();
-            let reserve: u32 = towns.iter().map(|t| self.reserve(t, r)).sum();
-            held as f64 / reserve.max(1) as f64
-        };
         let mut order: Vec<(Entity, u32)> = demand.iter().map(|(&r, &n)| (r, n)).collect();
-        order.sort_by(|a, b| stocked(a.0).total_cmp(&stocked(b.0)));
+        order.sort_by(|a, b| self.stocked(towns, a.0).total_cmp(&self.stocked(towns, b.0)));
         order
-    }
-}
-
-/// Goods moved between towns, by the building that keeps a town's reserves and the settlement at the other end, so that a day's
-/// trade is one log entry for each pair.
-#[derive(Default)]
-pub struct Shipments {
-    sent: BTreeMap<(Entity, Entity), Vec<(Entity, u32)>>,
-    received: BTreeMap<(Entity, Entity), Vec<(Entity, u32)>>,
-}
-
-impl Shipments {
-    pub fn log(self, log: &mut MessageWriter<ActionMessage>) {
-        for ((keeper, to), goods) in self.sent {
-            log.write_batch(ActionMessage::of(keeper, goods, |goods| Action::Shipped { to, goods }));
-        }
-        for ((keeper, from), goods) in self.received {
-            log.write_batch(ActionMessage::of(keeper, goods, |goods| Action::Received { from, goods }));
-        }
     }
 }
 

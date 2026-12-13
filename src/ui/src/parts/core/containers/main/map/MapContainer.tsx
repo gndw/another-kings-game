@@ -3,7 +3,7 @@ import { useLoad } from "@/hooks/useLoad";
 import { useDay } from "@/hooks/useDay";
 import { useBuildingStats } from "@/hooks/useBuildingStats";
 import { DEFAULT_TIME_RANGE } from "@/constants/timeRanges";
-import { getMap, getSettlements } from "@/services/sim-service";
+import { getConvoys, getMap, getSettlements } from "@/services/sim-service";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
 import MapView from "../../../components/level-2/MapView/MapView";
 import LandPanel from "../../../components/level-2/LandPanel/LandPanel";
@@ -17,9 +17,11 @@ interface MapContainerProps {
 const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
 
   const { data: map, error } = useLoad(getMap);
-  // The map is loaded once; what changes as buildings work (stockpiles, staff) comes
-  // from the small settlements call, reloaded as days pass.
-  const { data: settlementRows } = useLoad(getSettlements, useDay());
+  // The map is loaded once; what changes as buildings work (stockpiles, staff) and carts travel comes
+  // from the small settlements and convoys calls, reloaded as days pass.
+  const day = useDay();
+  const { data: settlementRows } = useLoad(getSettlements, day);
+  const convoys = useLoad(getConvoys, day).data ?? [];
   const [selectedLandId, setSelectedLandId] = useState<string | null>(null);
   // What the selected land's buildings did over the chosen time range, reloaded as days pass.
   const [timeRange, setTimeRange] = useState(DEFAULT_TIME_RANGE);
@@ -35,13 +37,14 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
 
   return (
     <MapLayout
-      map={<MapView map={map} selectedLandId={selectedLandId} onSelectLand={setSelectedLandId} />}
+      map={<MapView map={map} convoys={convoys} selectedLandId={selectedLandId} onSelectLand={setSelectedLandId} />}
       right={
         land && (
           <LandPanel
             land={land}
             settlement={settlement}
             buildingStats={buildingStats}
+            convoys={convoys}
             timeRange={timeRange}
             onTimeRangeChange={setTimeRange}
             onOpenSettlement={onOpenSettlement}

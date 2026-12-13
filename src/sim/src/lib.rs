@@ -9,7 +9,7 @@ use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources, StateFiles};
 pub use resources::{ActionLog, Calendar, GameClock, GameDate};
-pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView};
+pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, ConvoyView, KingdomRowView, LandRowView, MapView, SettlementRowView};
 
 /// Owns the ECS world. The UI bridge talks only to this type.
 pub struct Simulation {
@@ -22,6 +22,9 @@ impl Simulation {
     pub fn new(map: &DataDef) -> Self {
         let mut world = World::new();
         map.spawn(&mut world);
+        let routes = resources::Routes::find(&mut world);
+        world.insert_resource(routes);
+        world.init_resource::<resources::ConvoysSent>();
         world.init_resource::<ActionLog>();
         world.init_resource::<Messages<messages::ActionMessage>>();
         // Run by `advancing_date` every day.
@@ -38,12 +41,13 @@ impl Simulation {
                 systems::feeding_buildings,
                 systems::consuming_resources,
                 systems::producing_resources,
-                systems::collecting_production,
+                systems::driving_convoys,
                 systems::assessing_demands,
                 systems::stewarding_trade,
                 systems::listing_offers,
                 systems::trading_kingdoms,
                 systems::trading_port,
+                systems::collecting_production,
                 systems::paying_wages,
                 systems::shopping_households,
             )
@@ -124,6 +128,11 @@ impl Simulation {
     /// What each building of a settlement did over the last `days` days, at most a year.
     pub fn building_stats(&mut self, settlement_id: &str, days: u32) -> Vec<BuildingStatsView> {
         BuildingStatsView::of_settlement(&mut self.world, settlement_id, days)
+    }
+
+    /// The carts on the road between towns.
+    pub fn convoys(&mut self) -> Vec<ConvoyView> {
+        ConvoyView::all(&mut self.world)
     }
 
     pub fn settlement_rows(&mut self) -> Vec<SettlementRowView> {

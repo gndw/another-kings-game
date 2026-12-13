@@ -31,6 +31,31 @@ export function roadPath(pts: Point[]): string {
   return d;
 }
 
+/** How finely `roadPoint` measures each piece of a road. */
+const ROAD_STEPS = 12;
+
+/** The point `share` (0 to 1) of the way along the curve of `roadPath`, and the direction the road runs there (length 1). */
+export function roadPoint(pts: Point[], share: number): { point: Point; direction: Point } {
+  // The curve as short straight lines.
+  const line: Point[] = [pts[0]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p1 = pts[i], [c1, c2, p2] = curveControls(pts, i);
+    for (let s = 1; s <= ROAD_STEPS; s++) {
+      const t = s / ROAD_STEPS, u = 1 - t;
+      const at = (k: 0 | 1) => u * u * u * p1[k] + 3 * u * u * t * c1[k] + 3 * u * t * t * c2[k] + t * t * t * p2[k];
+      line.push([at(0), at(1)]);
+    }
+  }
+  // Walk along them until that share of their length is behind.
+  const lengths = line.slice(1).map((p, i) => Math.hypot(p[0] - line[i][0], p[1] - line[i][1]));
+  let left = share * lengths.reduce((a, b) => a + b, 0);
+  let i = 0;
+  while (i < lengths.length - 1 && left > lengths[i]) left -= lengths[i++];
+  const [a, b] = [line[i], line[i + 1]], length = lengths[i] || 1;
+  const direction: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  return { point: [a[0] + direction[0] * left, a[1] + direction[1] * left], direction };
+}
+
 /** Bézier controls (c1, c2) and end point of the Catmull-Rom segment from `pts[i]` to `pts[i + 1]`. */
 function curveControls(pts: Point[], i: number): [Point, Point, Point] {
   const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
