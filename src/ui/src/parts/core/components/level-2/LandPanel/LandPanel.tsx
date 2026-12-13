@@ -3,13 +3,12 @@ import { Button } from "@/parts/core/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
 import type { TimeRange } from "@/constants/timeRanges";
 import type { BuildingStatsView, LandView, SettlementRowView } from "@/types";
-import { formatCoins, formatNumber, formatPeriod } from "@/utils/format";
-import { settlementWarnings, storeRows } from "@/utils/settlement";
+import { formatCoins, formatPeriod } from "@/utils/format";
+import { settlementWarnings } from "@/utils/settlement";
 import BuildingSummary from "../../level-1/BuildingSummary/BuildingSummary";
 import GroundSummary from "../../level-1/GroundSummary/GroundSummary";
 import HouseholdSummary from "../../level-1/HouseholdSummary/HouseholdSummary";
 import Section from "../../level-1/Section/Section";
-import StoreList from "../../level-1/StoreList/StoreList";
 import SupplyList from "../../level-1/SupplyList/SupplyList";
 import TimeRangeFilter from "../../level-1/TimeRangeFilter/TimeRangeFilter";
 import WarningList from "../../level-1/WarningList/WarningList";
@@ -61,9 +60,6 @@ const LandPanel = ({ land, settlement, buildingStats, timeRange, onTimeRangeChan
             {treasury && <div className="tabular-nums"><span className="font-semibold">Treasury</span> {formatCoins(treasury)}</div>}
             <Section title="Supply · a day">
               <SupplyList supply={settlement.supply} />
-            </Section>
-            <Section title={`Stores · ${period}`} aside={`${formatNumber(settlement.stockpile.used)} / ${formatNumber(settlement.stockpile.capacity)}`}>
-              <StoreList rows={storeRows(settlement, buildingStats)} />
             </Section>
             <Section title={`Buildings · ${period}`}>
               <BuildingSummary buildings={settlement.buildings} stats={buildingStats} />
