@@ -12,8 +12,9 @@ const inDays = (n: number) => (n === 1 ? "tomorrow" : `in ${formatNumber(n)} day
 /** A sum to the nearest of its most valuable coin, which is enough at a glance. */
 const roughly = (coins: CoinsView[]) => formatCoins(coins.slice(0, 1));
 
-/** The one thing that matters most about a building: its crop, its output or its money. */
+/** The one thing that matters most about a building: how full it is, its crop, its output or its money. */
 const describe = (b: BuildingView, s: BuildingStatsView | null): string => {
+  if (b.stockpile) return `${formatNumber(b.stockpile.used)} / ${formatNumber(b.stockpile.capacity)} stored`;
   if (b.production && b.production.perDays === null) {
     if (b.production.ready === 0) return `sows ${inDays(b.production.daysLeft)}`;
     if (b.production.harvestDaysLeft === null) return `harvest ${inDays(b.production.daysLeft)}`;
@@ -24,10 +25,10 @@ const describe = (b: BuildingView, s: BuildingStatsView | null): string => {
   return money.join(" · ") || "no trade";
 };
 
-/** The buildings that make or trade something, one line each. */
+/** The buildings that store, make or trade something, one line each. */
 const BuildingSummary = ({ buildings, stats }: BuildingSummaryProps) => {
 
-  const shown = buildings.filter((b) => b.production || b.market || b.retails);
+  const shown = buildings.filter((b) => b.stockpile || b.production || b.market || b.retails);
   if (shown.length === 0) {
     return <div className="text-muted-foreground">Nothing built</div>;
   }
