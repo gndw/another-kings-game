@@ -1,5 +1,5 @@
 import type { HouseholdsView } from "@/types";
-import { formatNumber } from "@/utils/format";
+import { formatCoins, formatNumber } from "@/utils/format";
 
 interface HouseholdCardProps {
   households: HouseholdsView;
@@ -30,6 +30,7 @@ const HouseholdCard = ({ households }: HouseholdCardProps) => {
       {lifestyles && <div className="text-muted-foreground">Living: {lifestyles}</div>}
       {households.hungry > 0 && <div>{formatNumber(households.hungry)} hungry households</div>}
       <div className="text-muted-foreground">Own {owned}</div>
+      <div className="text-muted-foreground">Coins: {formatCoins(households.coins)}</div>
     </div>
   );
 };

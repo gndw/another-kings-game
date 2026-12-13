@@ -28,8 +28,9 @@ pub struct ActionLogEntryView {
     /// For `shipped`: the name of the town the goods went to; for `received`, the one they came
     /// from.
     pub other_settlement: Option<String>,
-    /// For `sold` and `bought`: the name of the other kingdom (`None`: overseas), and the money paid.
+    /// For `sold` and `bought`: the name of the other kingdom (`None`: overseas).
     pub other_kingdom: Option<String>,
+    /// The money paid, for trade, wages and what the market sold.
     pub money: Option<Vec<CoinsView>>,
 }
 
@@ -39,6 +40,7 @@ pub enum ActionKindView {
     Consumed,
     Produced,
     Paid,
+    Retailed,
     Delivered,
     Shipped,
     Received,
@@ -59,6 +61,7 @@ impl ActionLogEntryView {
         let settlement_name = |s: Entity| world.get::<SettlementName>(s).map(|n| n.0.clone());
         let kingdom_name = |k: Entity| world.get::<KingdomName>(k).map(|n| n.0.clone());
         let calendar = world.resource::<Calendar>();
+        let nothing = Vec::new();
         world
             .resource::<ActionLog>()
             .iter()
@@ -69,7 +72,8 @@ impl ActionLogEntryView {
                 let (kind, goods, to, other_settlement) = match &e.action {
                     Action::Consumed(g) => (ActionKindView::Consumed, g, None, None),
                     Action::Produced(g) => (ActionKindView::Produced, g, None, None),
-                    Action::Paid(g) => (ActionKindView::Paid, g, None, None),
+                    Action::Paid { .. } => (ActionKindView::Paid, &nothing, None, None),
+                    Action::Retailed { goods, .. } => (ActionKindView::Retailed, goods, None, None),
                     Action::Delivered { to, goods } => (ActionKindView::Delivered, goods, building_name(*to), None),
                     Action::Shipped { to, goods } => (ActionKindView::Shipped, goods, None, settlement_name(*to)),
                     Action::Received { from, goods } => (ActionKindView::Received, goods, None, settlement_name(*from)),
@@ -80,6 +84,7 @@ impl ActionLogEntryView {
                     Action::Sold { to: other, money, .. } | Action::Bought { from: other, money, .. } => {
                         (other.and_then(kingdom_name), Some(CoinsView::of_sum(world, money)))
                     }
+                    Action::Paid { money } | Action::Retailed { money, .. } => (None, Some(CoinsView::of_sum(world, money))),
                     _ => (None, None),
                 };
                 Some(ActionLogEntryView {

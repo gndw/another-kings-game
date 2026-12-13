@@ -14,7 +14,9 @@ const describe = (e: ActionLogEntryView): { tag: string; subject: string } => {
     case "produced":
       return { tag: "Made", subject: e.building };
     case "paid":
-      return { tag: "Paid", subject: "Households" };
+      return { tag: "Paid", subject: "Wages" };
+    case "retailed":
+      return { tag: "Sold", subject: "to households" };
     case "delivered":
       return { tag: "Moved", subject: `${e.building} → ${e.to ?? "?"}` };
     case "shipped":
@@ -70,7 +72,7 @@ const ActionLogList = ({ entries }: ActionLogListProps) => {
                         {formatNumber(g.amount)} {g.name}
                       </span>
                     ))}
-                    {e.money !== null && <span className="block">for {formatCoins(e.money)}</span>}
+                    {e.money !== null && <span className="block">{e.goods.length > 0 && "for "}{formatCoins(e.money)}</span>}
                   </span>
                 </li>
               );

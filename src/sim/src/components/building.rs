@@ -50,7 +50,7 @@ impl BuildingStaff {
     }
 }
 
-/// How well its workers work today, from 0 to 1: the average of their `HouseholdEfficiency`
+/// How well its workers work today, 1 being a full day's work: the average of their `HouseholdEfficiency`
 /// (`measuring_efficiency`). It scales what the building produces. Only on buildings that produce.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct BuildingEfficiency(pub f32);
@@ -70,10 +70,10 @@ pub enum BuildingCrop {
     /// Nothing grows: between harvest and sowing, or because it wasn't there to sow.
     #[default]
     Resting,
-    /// `worked` is the full days of work done on it so far: a day with all its workers, all at full
-    /// efficiency, counts as 1.
+    /// `worked` is the full days of work done on it so far: a day with all its workers, all at
+    /// efficiency 1, counts as 1.
     Growing { worked: f32 },
-    /// It is being brought in, an equal part each day. `grown` is the share (0 to 1) of a full
+    /// It is being brought in, an equal part each day. `grown` is the share of a full
     /// crop it grew to, `days` how many days of the harvest have passed.
     Harvesting { grown: f32, days: u32 },
 }
@@ -86,7 +86,7 @@ pub struct BuildingCycle {
     /// The day of the cycle, from 1 to its length; 0 before the first day.
     pub day: u32,
     /// The work done on each of the last days, one full cycle of them, oldest first: 1 for a day
-    /// with all its workers, all at full efficiency.
+    /// with all its workers, all at efficiency 1.
     pub work: VecDeque<f32>,
 }
 
@@ -111,11 +111,11 @@ impl BuildingCycle {
         (day + 1) * count / per_days - day * count / per_days
     }
 
-    /// The share (0 to 1) of a full batch that one finished `ahead` days from now yields: the work
-    /// done in the cycle up to then, if all of it is done from here on.
-    pub fn share(&self, ahead: u32) -> f32 {
+    /// The share of a full batch that one finished `ahead` days from now yields: the work done in the
+    /// cycle up to then, if `work` is done each day from here on.
+    pub fn share(&self, ahead: u32, work: f32) -> f32 {
         let done: f32 = self.work.iter().skip(ahead as usize).sum();
-        (done + ahead as f32) / self.work.len() as f32
+        (done + ahead as f32 * work) / self.work.len() as f32
     }
 }
 

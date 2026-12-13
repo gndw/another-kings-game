@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 
-use super::{BuildingHouseholds, SettlementHouseholds, building::take};
+use super::{BuildingHouseholds, Coins, SettlementHouseholds, building::take};
 
 /// The settlement it lives in. Bevy mirrors it to [`SettlementHouseholds`].
 #[derive(Component, Debug)]
@@ -17,8 +17,7 @@ pub struct HouseholdSettlement(pub Entity);
 pub struct HouseholdClass(pub Entity);
 
 /// How it lives (a lifestyle entity of its class): what it needs each day and how well its worker works.
-/// It takes up its class's `with_job` when it gets a job, and lives its `without_job` while it has none
-/// (`staffing_buildings`).
+/// It is the best one it has or could buy the needs of, chosen each evening (`shopping_households`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HouseholdLifestyle(pub Entity);
 
@@ -33,7 +32,7 @@ pub struct HouseholdSize(pub u32);
 pub struct HouseholdJob(pub Entity);
 
 /// The goods it owns, amount by resource entity. It lives on these, not on the storehouses: each day it
-/// uses up its needs (`feeding_households`) and is paid for its work (`paying_households`).
+/// uses up its needs (`feeding_households`) and buys what it lacks for the next (`shopping_households`).
 #[derive(Component, Debug, Clone, Default)]
 pub struct HouseholdInventory(pub BTreeMap<Entity, u32>);
 
@@ -54,12 +53,17 @@ impl HouseholdInventory {
     }
 }
 
+/// The money it has. With a job it is paid its wage each day (`paying_wages`), and spends it at the
+/// market.
+#[derive(Component, Debug, Clone, PartialEq, Eq, Default)]
+pub struct HouseholdCoins(pub Coins);
+
 /// How well it lived today, from 0 (nothing) to 1 (all it needs): the smallest share it had of any of
 /// its needs.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct HouseholdFed(pub f32);
 
-/// How well its worker works today, from 0 to 1: its lifestyle's efficiency if it had all it needs, and
+/// How well its worker works today, 1 being a full day's work: its lifestyle's efficiency if it had all it needs, and
 /// less the less it had (`feeding_households`).
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct HouseholdEfficiency(pub f32);

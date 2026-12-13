@@ -11,8 +11,6 @@ pub fn staffing_buildings(
     kinds: Query<Option<&BuildingKindWorkers>>,
     classes: Query<&HouseholdClass>,
     jobless: Query<&HouseholdClass, Without<HouseholdJob>>,
-    populations: Query<&PopulationLifestyles>,
-    mut lifestyles: Query<&mut HouseholdLifestyle>,
 ) {
     for (settlement_buildings, households) in &settlements {
         // The households looking for work today, by class.
@@ -28,8 +26,7 @@ pub fn staffing_buildings(
             let Ok((of_kind, count, working, mut staff)) = buildings.get_mut(building) else { continue };
             let Ok(workers) = kinds.get(of_kind.0) else { continue };
 
-            // Those who work there keep their job; free households take the places left, and with them the
-            // lifestyle of their class with a job.
+            // Those who work there keep their job; free households take the places left.
             let mut assigned = 0;
             let mut needed = 0;
             for (class, n) in workers_needed(workers, count.0) {
@@ -38,9 +35,6 @@ pub fn staffing_buildings(
                 let hired = (n.saturating_sub(kept) as usize).min(free.len());
                 for household in free.drain(..hired) {
                     commands.entity(household).insert(HouseholdJob(building));
-                    if let (Ok(of_class), Ok(mut lifestyle)) = (populations.get(class), lifestyles.get_mut(household)) {
-                        lifestyle.0 = of_class.with_job;
-                    }
                 }
                 assigned += kept + hired as u32;
                 needed += n;
@@ -48,16 +42,6 @@ pub fn staffing_buildings(
 
             // Note how many it has, out of how many it needs.
             *staff = BuildingStaff { assigned, needed };
-        }
-
-        // Those still without a job live as their class does without one.
-        for (class, households) in free {
-            let Ok(of_class) = populations.get(class) else { continue };
-            for household in households {
-                if let Ok(mut lifestyle) = lifestyles.get_mut(household) {
-                    lifestyle.0 = of_class.without_job;
-                }
-            }
         }
     }
 }

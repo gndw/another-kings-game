@@ -41,7 +41,8 @@ impl Simulation {
                 systems::listing_offers,
                 systems::trading_kingdoms,
                 systems::trading_port,
-                systems::paying_households,
+                systems::paying_wages,
+                systems::shopping_households,
             )
                 .chain(),
         );

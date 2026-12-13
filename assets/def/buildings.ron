@@ -20,8 +20,8 @@
 //              collects what buildings produce and decides where it goes (into the storehouses,
 //              for now), and each day carries what buildings consume to them. Every settlement has
 //              exactly one.
-// reserve_days: for the town administration, how many days of what its town needs (the pay of its
-//               households and what its buildings consume) it keeps in the storehouses; for a resource that comes by season, on
+// reserve_days: for the town administration, how many days of what its town needs (what its households
+//               can buy with their wages and what its buildings consume) it keeps in the storehouses; for a resource that comes by season, on
 //               top of the days until its next harvest (or, during one, until it is all in). Below half of that, the shortfall
 //               is the town's demand, which the kingdom's steward fills from other towns; above it
 //               is surplus the steward may ship away.
@@ -38,8 +38,10 @@
 //       workers. The rest are shares of a resource's `price` (resources.ron): `sells_at` and
 //       `buys_at` overseas, and `resale_at`, what it pays other kingdoms for goods it sells on with
 //       the cargo room it has to spare. Only build one in a town by the sea.
+// market: true for the market, where the town's households buy what they need, at the full price, from
+//         the storehouses. One serves the whole town. The money goes to the kingdom's treasury.
 // produces: what one makes at a time, as (resource, amount): a batch or a harvest. A building must
-//           produce, store, administer, steward or be a port. It is made into the building's own internal
+//           produce, store, administer, steward, or be a port or a market. It is made into the building's own internal
 //           storage, where it waits for the administration to collect it. A building that produces
 //           has either `per_days` or `season`:
 // per_days: it works all year round and brings in a batch every so many days. One building stands
@@ -49,19 +51,22 @@
 // season: it sows and harvests on the same dates every year, as (sow, harvest, harvest_days). The
 //         crop grows until `harvest`, then comes in over `harvest_days`, an equal part each day;
 //         what isn't cut for lack of work is lost. Between harvest and sowing it rests, but its
-//         workers keep their job and pay. One that isn't there on the sowing date
+//         workers keep their job and wages. One that isn't there on the sowing date
 //         grows nothing until the next.
 //           Either way the output is ready on time, but only in the share of the work that was done:
 //           a day counts in full if the building has all its workers, all at full efficiency
 //           (populations.ron). Otherwise it counts as the share of workers times their average
 //           efficiency.
-// consumes: what one uses up each day to work (not its workers' food: they live on
-//           their pay). If its internal storage doesn't hold it, it goes inactive that day.
-// workers: who works one, as (population, count): `population` is the `id` of a class in
+// consumes: what one uses up each day to work (not its workers' food: they buy it
+//           with their wages). If its internal storage doesn't hold it, it goes inactive that day.
+// workers: who works one, as (population, count, wage): `population` is the `id` of a class in
 //          populations.ron. Each is one household's worker, who keeps the job from day to day; free
 //          households fill empty places in the order the settlement lists its buildings. A building
 //          short of workers does that share of
 //          the day's work, and one with none is inactive.
+//          `wage` is what each is paid a day, in coins (currencies.ron), from the kingdom's treasury. Here
+//          it is exactly what a peasant household of 2 needs to live modestly for a day (2 crop and 1
+//          wood), so smaller ones have some to spare and bigger ones live poorly.
 // building_requirements: what one costs to build.
 //
 // A building's internal storage isn't listed: it always has room for exactly one batch or
@@ -70,7 +75,7 @@
     (
         // Runs the settlement: collects what its buildings produce and decides where it goes (for
         // now, always into the storehouses), and each day carries what they consume to them and pays
-        // the working households.
+        // the wages.
         // Every settlement has exactly one; list it first, so it is staffed first.
         id: "town_administration",
         name: "Town Administration",
@@ -78,7 +83,7 @@
         administers: true,
         reserve_days: 30,
         unneeded_goods_share: 0.1,
-        workers: [(population: "peasant", count: 20)],
+        workers: [(population: "peasant", count: 20, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 150), (resource: "stone", amount: 150)],
     ),
     (
@@ -88,7 +93,7 @@
         name: "Steward's Office",
         is_need_ground: false,
         stewards: true,
-        workers: [(population: "peasant", count: 10)],
+        workers: [(population: "peasant", count: 10, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 200), (resource: "stone", amount: 200)],
     ),
     (
@@ -99,8 +104,17 @@
         port: (cargo_per_day: 20000, sells_at: 0.8, buys_at: 1.2, resale_at: 0.7),
         // Stone to mend the quays and ballast the ships; wood to repair them.
         consumes: [(resource: "stone", amount: 500), (resource: "wood", amount: 500)],
-        workers: [(population: "peasant", count: 50)],
+        workers: [(population: "peasant", count: 50, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 1000), (resource: "stone", amount: 1000)],
+    ),
+    (
+        // Where households spend their wages on grain and firewood. Every town needs one.
+        id: "market",
+        name: "Market",
+        is_need_ground: false,
+        market: true,
+        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        building_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 50)],
     ),
     (
         id: "farm",
@@ -112,7 +126,7 @@
         // and bind it.
         produces: [(resource: "crop", amount: 12775)],
         season: (sow: (month: 10, day: 1), harvest: (month: 8, day: 1), harvest_days: 31),
-        workers: [(population: "peasant", count: 7)],
+        workers: [(population: "peasant", count: 7, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 50), (resource: "stone", amount: 20)],
     ),
     (
@@ -124,7 +138,7 @@
         // Animals go to market in monthly lots.
         produces: [(resource: "livestock", amount: 300)],
         per_days: 30,
-        workers: [(population: "peasant", count: 2)],
+        workers: [(population: "peasant", count: 2, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 60), (resource: "stone", amount: 10)],
     ),
     (
@@ -136,7 +150,7 @@
         // Fell, cut up and haul a load.
         produces: [(resource: "wood", amount: 2800)],
         per_days: 7,
-        workers: [(population: "peasant", count: 4)],
+        workers: [(population: "peasant", count: 4, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 30), (resource: "stone", amount: 30)],
     ),
     (
@@ -148,7 +162,7 @@
         // Free a face of rock, split it and cart the blocks.
         produces: [(resource: "stone", amount: 7000)],
         per_days: 14,
-        workers: [(population: "peasant", count: 5)],
+        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 60), (resource: "stone", amount: 20)],
     ),
     (
@@ -160,7 +174,7 @@
         // Dig, haul up, sort and cart down from the mountains.
         produces: [(resource: "iron_ore", amount: 2800)],
         per_days: 14,
-        workers: [(population: "peasant", count: 8)],
+        workers: [(population: "peasant", count: 8, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 80)],
     ),
     (
@@ -170,7 +184,7 @@
         name: "Storehouse",
         is_need_ground: false,
         capacity: 100000,
-        workers: [(population: "peasant", count: 5)],
+        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 100)],
     ),
 ]

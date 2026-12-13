@@ -127,7 +127,7 @@ pub struct CurrencyDef {
 pub struct ResourceDef {
     pub id: String,
     pub name: String,
-    /// What 1,000 of it are worth: how many coins of each currency, by `id`.
+    /// What one of it is worth: how many coins of each currency, by `id`.
     pub price: BTreeMap<String, u64>,
 }
 
@@ -136,10 +136,6 @@ pub struct ResourceDef {
 pub struct PopulationDef {
     pub id: String,
     pub name: String,
-    /// The `id` of the lifestyle a household takes up when it gets a job, and of the one it lives
-    /// without a job.
-    pub with_job: String,
-    pub without_job: String,
     pub lifestyles: Vec<LifestyleDef>,
 }
 
@@ -148,7 +144,7 @@ pub struct PopulationDef {
 pub struct LifestyleDef {
     pub id: String,
     pub name: String,
-    /// How well a worker works (0 to 1) when its household has all it needs.
+    /// How well a worker works when its household has all it needs: 1 is a full day's work.
     pub efficiency: f32,
     /// Every size a household can have, with what one that size needs each day.
     pub households: Vec<HouseholdNeedsDef>,
@@ -166,6 +162,8 @@ pub struct HouseholdNeedsDef {
 pub struct WorkersDef {
     pub population: String,
     pub count: u32,
+    /// What each is paid a day: how many coins of each currency, by `id`.
+    pub wage: BTreeMap<String, u64>,
 }
 
 /// An amount of a resource, by `id`: what a building produces, consumes or costs.
@@ -204,6 +202,9 @@ pub struct BuildingDef {
     /// Whether it is the steward's office, which runs a kingdom's trade between its towns.
     #[serde(default)]
     pub stewards: bool,
+    /// Whether it is the market, where the town's households buy what they need.
+    #[serde(default)]
+    pub market: bool,
     /// For a port: how it trades overseas.
     #[serde(default)]
     pub port: Option<PortDef>,
@@ -284,6 +285,9 @@ pub struct HouseholdDef {
     /// The goods it owns, by resource `id`.
     #[serde(default)]
     pub inventory: BTreeMap<String, u32>,
+    /// The money it has: how many coins of each currency, by `id`.
+    #[serde(default)]
+    pub coins: BTreeMap<String, u64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -586,8 +590,8 @@ impl DataDef {
                 if !lifestyle_ids.insert(l.id.as_str()) {
                     problems.push(format!("{what} is listed twice"));
                 }
-                if !(0.0..=1.0).contains(&l.efficiency) {
-                    problems.push(format!("{what} has efficiency {}; it goes from 0 to 1", l.efficiency));
+                if !(0.0..=2.0).contains(&l.efficiency) {
+                    problems.push(format!("{what} has efficiency {}; it goes from 0 to 2", l.efficiency));
                 }
                 if l.households.is_empty() {
                     problems.push(format!("{what} lists no household sizes"));
@@ -615,10 +619,8 @@ impl DataDef {
                     problems.push(format!("{what} lists other household sizes than the first lifestyle"));
                 }
             }
-            for (field, id) in [("with_job", &p.with_job), ("without_job", &p.without_job)] {
-                if !lifestyle_ids.contains(id.as_str()) {
-                    problems.push(format!("population `{}` `{field}` is unknown lifestyle `{id}`", p.id));
-                }
+            if p.lifestyles.is_empty() {
+                problems.push(format!("population `{}` has no lifestyles", p.id));
             }
         }
 
@@ -653,8 +655,8 @@ impl DataDef {
             if b.capacity == Some(0) {
                 problems.push(format!("building `{}` has capacity 0; leave it out instead", b.id));
             }
-            if b.produces.is_empty() && b.capacity.is_none() && !b.administers && !b.stewards && b.port.is_none() {
-                problems.push(format!("building `{}` neither produces, stores, administers, stewards nor trades anything", b.id));
+            if b.produces.is_empty() && b.capacity.is_none() && !b.administers && !b.stewards && b.port.is_none() && !b.market {
+                problems.push(format!("building `{}` neither produces, stores, administers, stewards, trades nor sells anything", b.id));
             }
             if let Some(p) = b.port {
                 if b.stewards {
@@ -717,6 +719,7 @@ impl DataDef {
                 if w.count == 0 {
                     problems.push(format!("building `{}` has 0 `{}` workers; leave them out instead", b.id, w.population));
                 }
+                check_coins(&mut problems, &format!("building `{}` `{}` wage", b.id, w.population), &w.wage);
             }
         }
 
@@ -898,9 +901,6 @@ impl DataDef {
                         if !l.households.iter().any(|s| s.size == h.size) {
                             problems.push(format!("{what} has size {}, which `{}` doesn't list", h.size, h.class));
                         }
-                        if h.job.is_none() && h.lifestyle != p.without_job {
-                            problems.push(format!("{what} has no job, so its lifestyle must be `{}`", p.without_job));
-                        }
                     }
                 },
             }
@@ -911,6 +911,7 @@ impl DataDef {
                     problems.push(format!("{what} works in `{job}`, which its settlement doesn't have"));
                 }
             }
+            check_coins(&mut problems, &format!("{what} `coins`"), &h.coins);
             for (resource, &amount) in &h.inventory {
                 if !resource_ids.contains(resource.as_str()) {
                     problems.push(format!("{what} owns unknown resource `{resource}`"));
@@ -1114,16 +1115,19 @@ impl DataDef {
                     .id();
                 lifestyle_entity.insert((p.id.as_str(), l.id.as_str()), (lifestyle, l.efficiency));
             }
-            let of = |id: &str| lifestyle_entity[&(p.id.as_str(), id)].0;
+            // The most efficient lifestyle first.
+            let mut ways: Vec<(Entity, f32)> = p.lifestyles.iter().map(|l| lifestyle_entity[&(p.id.as_str(), l.id.as_str())]).collect();
+            ways.sort_by(|a, b| b.1.total_cmp(&a.1));
             let population = world
                 .spawn((
                     PopulationId(p.id.clone()),
                     PopulationName(p.name.clone()),
-                    PopulationLifestyles { with_job: of(&p.with_job), without_job: of(&p.without_job) },
+                    PopulationLifestyles(ways.into_iter().map(|(l, _)| l).collect()),
                 ))
                 .id();
             population_entity.insert(p.id.as_str(), population);
         }
+        let highest = lifestyle_entity.values().map(|(_, e)| *e).fold(1.0, f32::max);
         let mut building_kind_entity = HashMap::new();
         for b in &self.buildings {
             let mut kind = world.spawn((
@@ -1146,9 +1150,11 @@ impl DataDef {
             if !b.consumes.is_empty() {
                 kind.insert(BuildingKindConsumes(amounts(&b.consumes)));
             }
-            // Internal storage holds exactly one batch or harvest, and a day of what it consumes.
+            // Internal storage holds exactly one batch or harvest, made as efficiently as any lifestyle
+            // allows, and a day of what it consumes.
             let mut storage: Vec<ResourceAmount> = Vec::new();
-            for a in amounts(&b.produces).into_iter().chain(amounts(&b.consumes)) {
+            let output = amounts(&b.produces).into_iter().map(|a| ResourceAmount { amount: scale(a.amount, highest), ..a });
+            for a in output.chain(amounts(&b.consumes)) {
                 match storage.iter_mut().find(|s| s.resource == a.resource) {
                     Some(s) => s.amount += a.amount,
                     None => storage.push(a),
@@ -1163,6 +1169,9 @@ impl DataDef {
                     BuildingKindReserveDays(b.reserve_days.unwrap_or(1)),
                     BuildingKindUnneededGoodsShare(b.unneeded_goods_share.unwrap_or(1.0)),
                 ));
+            }
+            if b.market {
+                kind.insert(BuildingKindMarketplace);
             }
             if b.stewards {
                 kind.insert(BuildingKindStewardship);
@@ -1179,7 +1188,7 @@ impl DataDef {
                 kind.insert(BuildingKindWorkers(
                     b.workers
                         .iter()
-                        .map(|w| WorkerGroup { population: population_entity[w.population.as_str()], count: w.count })
+                        .map(|w| WorkerGroup { population: population_entity[w.population.as_str()], count: w.count, wage: coinage.worth(&coins(&w.wage)) })
                         .collect(),
                 ));
             }
@@ -1269,6 +1278,7 @@ impl DataDef {
                 HouseholdLifestyle(lifestyle),
                 HouseholdSize(h.size),
                 HouseholdInventory(h.inventory.iter().map(|(id, &n)| (resource_entity[id.as_str()], n)).collect()),
+                HouseholdCoins(coins(&h.coins)),
                 HouseholdFed(1.0),
                 HouseholdEfficiency(efficiency),
             ));

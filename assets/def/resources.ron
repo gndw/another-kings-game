@@ -5,13 +5,14 @@
 // id: what buildings.ron, populations.ron, settlements.ron (`stockpile`) and
 //     households.ron (`inventory`) refer to.
 // name: shown in the UI.
-// price: what 1,000 of it are worth, in coins (currencies.ron): what kingdoms pay each other for it.
+// price: what one of it is worth, in coins (currencies.ron): what kingdoms pay each other for it.
 //        Several kinds of coin add up: { "gold": 1, "silver": 5 }. Ports trade at a share of it (`port`
-//        in buildings.ron). Rough values, chosen for balance; kept in silver here, to compare them.
+//        in buildings.ron). Households pay it at their town's market. Rough values, chosen for balance. The
+//        wages in buildings.ron follow from it: change them together.
 [
-    (id: "crop", name: "Crop", price: { "silver": 50 }),
-    (id: "livestock", name: "Livestock", price: { "silver": 300 }),
-    (id: "wood", name: "Wood", price: { "silver": 15 }),
-    (id: "stone", name: "Stone", price: { "silver": 20 }),
-    (id: "iron_ore", name: "Iron ore", price: { "silver": 100 }),
+    (id: "crop", name: "Crop", price: { "silver": 5 }),
+    (id: "livestock", name: "Livestock", price: { "silver": 30 }),
+    (id: "wood", name: "Wood", price: { "silver": 1, "copper": 5 }),
+    (id: "stone", name: "Stone", price: { "silver": 2 }),
+    (id: "iron_ore", name: "Iron ore", price: { "silver": 10 }),
 ]

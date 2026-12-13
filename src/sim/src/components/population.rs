@@ -9,11 +9,14 @@ pub struct PopulationId(pub String);
 #[derive(Component, Debug, Clone)]
 pub struct PopulationName(pub String);
 
-/// How households of this class live (lifestyle entities).
-#[derive(Component, Debug, Clone, Copy)]
-pub struct PopulationLifestyles {
-    /// The lifestyle one takes up when it gets a job.
-    pub with_job: Entity,
-    /// The lifestyle of one without a job.
-    pub without_job: Entity,
+/// How households of this class can live (lifestyle entities), the most efficient first: the order a
+/// household would choose them in. Never empty.
+#[derive(Component, Debug, Clone)]
+pub struct PopulationLifestyles(pub Vec<Entity>);
+
+impl PopulationLifestyles {
+    /// The least efficient: how one lives that can't afford any other.
+    pub fn worst(&self) -> Option<Entity> {
+        self.0.last().copied()
+    }
 }

@@ -38,8 +38,9 @@
         // for it, so Varrow buys more from Westreach, and its port's stone from Thornmark.
         buildings: [
             (kind: "town_administration"),
-            (kind: "stewards_office", treasury: { "gold": 4500, "silver": 4000, "copper": 10000 }),
+            (kind: "stewards_office", treasury: { "gold": 450000, "silver": 400000, "copper": 1000000 }),
             (kind: "port"),
+            (kind: "market"),
             (kind: "farm", count: 280, worked_days: 93),
             (kind: "logging_camp", count: 2),
             (kind: "pasture", count: 10),
@@ -58,7 +59,8 @@
         // Varrow, paid for with cattle and Emberfell's wood, which is also all its fuel.
         buildings: [
             (kind: "town_administration"),
-            (kind: "stewards_office", treasury: { "gold": 2700, "silver": 2500, "copper": 5000 }),
+            (kind: "stewards_office", treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
+            (kind: "market"),
             (kind: "farm", count: 7, worked_days: 93),
             (kind: "pasture", count: 50),
             (kind: "storehouse", count: 4, stockpile: { "crop": 115000, "wood": 6000, "stone": 1000 }),
@@ -76,7 +78,8 @@
         // little fuel. It buys the rest from its neighbours, and sells them stone for Varrow's port.
         buildings: [
             (kind: "town_administration"),
-            (kind: "stewards_office", treasury: { "gold": 2700, "silver": 2500, "copper": 5000 }),
+            (kind: "stewards_office", treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
+            (kind: "market"),
             (kind: "farm", count: 12, worked_days: 93),
             (kind: "logging_camp", count: 1),
             (kind: "pasture", count: 60),
@@ -95,6 +98,7 @@
         // overseas from Kingsport.
         buildings: [
             (kind: "town_administration"),
+            (kind: "market"),
             (kind: "farm", count: 230, worked_days: 93),
             (kind: "logging_camp", count: 2),
             (kind: "pasture", count: 40),
@@ -111,6 +115,7 @@
         // Timber town: its surplus wood fuels Kingsport.
         buildings: [
             (kind: "town_administration"),
+            (kind: "market"),
             (kind: "farm", count: 55, worked_days: 93),
             (kind: "logging_camp", count: 8),
             (kind: "storehouse", count: 7, stockpile: { "crop": 272000, "wood": 13000, "stone": 1000 }),
@@ -127,6 +132,7 @@
         // Thornmark. Most of its grain is bought.
         buildings: [
             (kind: "town_administration"),
+            (kind: "market"),
             (kind: "farm", count: 3, worked_days: 93),
             (kind: "logging_camp", count: 20),
             (kind: "storehouse", count: 2, stockpile: { "crop": 75000, "wood": 4000, "stone": 1000 }),
@@ -142,6 +148,7 @@
         // Mining town: little farmland, so the rest of its grain comes from Brightvale.
         buildings: [
             (kind: "town_administration"),
+            (kind: "market"),
             (kind: "farm", count: 15, worked_days: 93),
             (kind: "logging_camp", count: 1),
             (kind: "iron_mine", count: 13),

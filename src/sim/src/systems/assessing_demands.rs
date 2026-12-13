@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 
+use super::basket_cost;
 use crate::components::*;
 use crate::resources::{Calendar, GameDate};
 
@@ -12,8 +13,11 @@ pub fn assessing_demands(
     settlements: Query<(&SettlementBuildings, Option<&SettlementHouseholds>)>,
     buildings: Query<(&BuildingOfKind, &BuildingCount)>,
     kinds: Query<(Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
+    prices: Query<&ResourcePrice>,
+    populations: Query<&PopulationLifestyles>,
     lifestyles: Query<&LifestyleNeeds>,
-    workers: Query<(&HouseholdLifestyle, &HouseholdSize), With<HouseholdJob>>,
+    workers: Query<(&HouseholdClass, &HouseholdSize, &HouseholdJob)>,
+    employers: Query<&BuildingKindWorkers>,
     stockpiles: Query<&BuildingStockpile>,
     mut administrations: Query<(&mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
 ) {
@@ -34,13 +38,27 @@ pub fn assessing_demands(
         }
     }
 
+    // What a household buys a day when it spends its wage on the best lifestyle that pays for, by class,
+    // size and wage. It is what towns stock up on, also while their people live worse for lack of it.
+    let mut bought: BTreeMap<(Entity, u32, u64), Vec<(Entity, u32)>> = BTreeMap::new();
+    let buys = |class: Entity, size: u32, wage: u64| -> Vec<(Entity, u32)> {
+        let Ok(of_class) = populations.get(class) else { return Vec::new() };
+        of_class
+            .0
+            .iter()
+            .filter_map(|&l| Some(lifestyles.get(l).ok()?.of(size).iter().map(|a| (a.resource, a.amount)).collect::<Vec<_>>()))
+            .find(|needs| basket_cost(needs, &prices) <= wage)
+            .unwrap_or_default()
+    };
+
     for (settlement_buildings, households) in &settlements {
-        // What the town pays its working households a day: what they need.
+        // What the town's households with a job buy a day.
         let mut needs: BTreeMap<Entity, u32> = BTreeMap::new();
         for household in households.into_iter().flat_map(|h| h.iter()) {
-            let Ok((lifestyle, size)) = workers.get(household) else { continue };
-            for need in lifestyles.get(lifestyle.0).map(|n| n.of(size.0)).unwrap_or_default() {
-                *needs.entry(need.resource).or_default() += need.amount;
+            let Ok((class, size, job)) = workers.get(household) else { continue };
+            let wage = buildings.get(job.0).ok().and_then(|(kind, _)| employers.get(kind.0).ok()).map_or(0, |w| w.wage(class.0));
+            for &(r, n) in bought.entry((class.0, size.0, wage)).or_insert_with(|| buys(class.0, size.0, wage)).iter() {
+                *needs.entry(r).or_default() += n;
             }
         }
 

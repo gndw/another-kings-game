@@ -185,12 +185,12 @@ impl Shipments {
     }
 }
 
-/// What `amount` of something costs at `price` per 1,000, in whole smallest coins.
+/// What `amount` of something costs at `price` each, in whole smallest coins.
 pub fn cost(amount: u32, price: f64) -> u64 {
-    (amount as f64 * price / 1000.0).round() as u64
+    (amount as f64 * price).round() as u64
 }
 
-/// How much of something `money` buys at `price` per 1,000.
+/// How much of something `money` buys at `price` each.
 pub fn affordable(money: u64, price: f64) -> u32 {
-    (money as f64 * 1000.0 / price).floor() as u32
+    (money as f64 / price).floor() as u32
 }

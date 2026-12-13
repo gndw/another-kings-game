@@ -49,6 +49,7 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
             </div>
             {b.administers && <div className="text-muted-foreground">Runs the town's logistics</div>}
             {b.stewards && <div className="text-muted-foreground">Runs the kingdom's trade</div>}
+            {b.retails && <div className="text-muted-foreground">Sells food and fuel to households</div>}
             {b.treasury !== null && <div className="tabular-nums">Treasury: {formatCoins(b.treasury)}</div>}
             {b.cargoPerDay !== null && <div className="text-muted-foreground tabular-nums">Ships up to {formatNumber(b.cargoPerDay)} goods overseas / day</div>}
             {b.market && (
@@ -65,6 +66,7 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
             {b.production && describeProduction(b.production).map((line) => (
               <div key={line} className="text-muted-foreground tabular-nums">{line}</div>
             ))}
+            {b.workers.length > 0 && <div className="text-muted-foreground tabular-nums">Wage: {b.workers.map((w) => formatCoins(w.wage)).join(" / ")} a day</div>}
             {b.consumes.length > 0 && <div className="text-muted-foreground tabular-nums">−{amounts(b.consumes)} / day</div>}
             {holds && <div className="text-[10px] text-muted-foreground tabular-nums">Holds: {holds}</div>}
             {b.stockpile && (

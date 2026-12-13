@@ -38,6 +38,8 @@ pub struct BuildingView {
     /// For the town administration: what its town wants from the rest of the kingdom (how far
     /// its storehouses are below its reserve). Empty otherwise.
     pub demands: Vec<ResourceAmountView>,
+    /// Whether it is the market, where the town's households buy what they need.
+    pub retails: bool,
     /// Whether it is the steward's office, which runs the kingdom's trade.
     pub stewards: bool,
     /// The coins the kingdom holds, in the steward's office; `None` elsewhere.
@@ -56,10 +58,10 @@ pub struct BuildingView {
     /// How many workers it got today, out of how many it needs.
     pub staff_assigned: u32,
     pub staff_needed: u32,
-    /// How well its workers work, from 0 to 1, on average; `None` if it produces nothing.
+    /// How well its workers work, 1 being a full day's work, on average; `None` if it produces nothing.
     pub efficiency: Option<f32>,
     /// What it consumes each day to stay active (its workers live on
-    /// their pay).
+    /// their wages).
     pub consumes: Vec<ResourceAmountView>,
 }
 
@@ -82,7 +84,7 @@ pub struct ProductionView {
     pub days_left: u32,
     /// How many of them bring it in; 0 for a seasonal building with nothing growing.
     pub ready: u32,
-    /// What they will bring in if all the work is done from here on: the whole crop while it grows,
+    /// What they will bring in if as much work is done each day from here on as today: the whole crop while it grows,
     /// a day's part of it during the harvest; empty if nothing grows.
     pub expected: Vec<ResourceAmountView>,
     /// During a harvest, how many days of it are still to come.
@@ -121,6 +123,8 @@ pub struct WorkersView {
     pub id: String,
     pub name: String,
     pub count: u32,
+    /// What each is paid a day.
+    pub wage: Vec<CoinsView>,
 }
 
 impl BuildingKindRefView {
@@ -138,11 +142,11 @@ impl BuildingKindRefView {
 }
 
 impl ProductionView {
-    /// What `count` buildings of `kind` are producing, given their cycle or crop.
-    fn of(world: &World, kind: EntityRef, count: u32, cycle: Option<&BuildingCycle>, crop: Option<&BuildingCrop>) -> Option<Self> {
+    /// What `count` buildings of `kind` are producing, given their cycle or crop and the `work` done a day.
+    fn of(world: &World, kind: EntityRef, count: u32, work: f32, cycle: Option<&BuildingCycle>, crop: Option<&BuildingCrop>) -> Option<Self> {
         let produces = kind.get::<BuildingKindProduces>()?;
         let amounts = |buildings: u32, share: f32| -> Vec<ResourceAmountView> {
-            let of = |a: &ResourceAmount| ResourceAmountView::of(world, a.resource, scale(a.amount * buildings, share.min(1.0)));
+            let of = |a: &ResourceAmount| ResourceAmountView::of(world, a.resource, scale(a.amount * buildings, share));
             produces.0.iter().filter(|_| buildings > 0).filter_map(of).collect()
         };
         let full = amounts(count, 1.0);
@@ -152,7 +156,7 @@ impl ProductionView {
             let per_days = kind.get::<BuildingKindPerDays>()?.0;
             let days_left = (1..=per_days).find(|&ahead| cycle.due(count, ahead) > 0)?;
             let ready = cycle.due(count, days_left);
-            let expected = amounts(ready, cycle.share(days_left));
+            let expected = amounts(ready, cycle.share(days_left, work));
             return Some(ProductionView { per_days: Some(per_days), full, days_left, ready, expected, harvest_days_left: None, day: None, month_name: None });
         }
 
@@ -165,11 +169,11 @@ impl ProductionView {
             BuildingCrop::Resting => (season.sow, until(season.sow), 0, 0.0, None),
             BuildingCrop::Growing { worked } => {
                 let days_left = until(season.harvest);
-                let share = (worked + (days_left - 1) as f32) / calendar.days_until(season.sow, season.harvest) as f32;
-                (season.harvest, days_left, count, share, None)
+                let share = (worked + (days_left - 1) as f32 * work) / calendar.days_until(season.sow, season.harvest) as f32;
+                (season.harvest, days_left, count, share.min(work), None)
             }
             BuildingCrop::Harvesting { grown, days } => {
-                (season.harvest, 1, count, grown / season.harvest_days as f32, Some(season.harvest_days - days))
+                (season.harvest, 1, count, grown.min(work) / season.harvest_days as f32, Some(season.harvest_days - days))
             }
         };
         Some(ProductionView {
@@ -192,6 +196,8 @@ impl BuildingView {
         let staff = b.get::<BuildingStaff>().copied().unwrap_or_default();
         let kind_entity = b.get::<BuildingOfKind>()?.0;
         let kind = world.get_entity(kind_entity).ok()?;
+        // The work it gets done a day, out of a full day's.
+        let work = staff.share() * b.get::<BuildingEfficiency>().map_or(1.0, |e| e.0);
         Some(BuildingView {
             kind: BuildingKindRefView::of(world, kind_entity)?,
             ground_id: kind
@@ -210,6 +216,7 @@ impl BuildingView {
             }),
             administers: kind.contains::<BuildingKindAdministration>(),
             demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
+            retails: kind.contains::<BuildingKindMarketplace>(),
             stewards: kind.contains::<BuildingKindStewardship>(),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
             cargo_per_day: kind.get::<BuildingKindPort>().map(|p| p.cargo(count, staff.share())),
@@ -237,7 +244,7 @@ impl BuildingView {
                         .collect()
                 })
                 .unwrap_or_default(),
-            production: ProductionView::of(world, kind, count, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()),
+            production: ProductionView::of(world, kind, count, work, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()),
             workers: kind
                 .get::<BuildingKindWorkers>()
                 .map(|w| {
@@ -248,6 +255,7 @@ impl BuildingView {
                                 id: p.get::<PopulationId>()?.0.clone(),
                                 name: p.get::<PopulationName>()?.0.clone(),
                                 count: g.count * count,
+                                wage: CoinsView::of_sum(world, g.wage),
                             })
                         })
                         .collect()

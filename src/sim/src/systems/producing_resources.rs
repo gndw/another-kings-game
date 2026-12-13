@@ -43,22 +43,23 @@ pub fn producing_resources(
         // All year round, the buildings take turns: each day those whose turn it is finish a batch.
         if let Some(mut cycle) = cycle {
             cycle.advance(work);
-            ready = Some((cycle.due(count.0, 0), cycle.share(0)));
+            ready = Some((cycle.due(count.0, 0), cycle.share(0, work)));
         }
 
         // A crop grows until its harvest date. From then on all of them bring in an equal part of it
-        // each day, as much as the day's work allows (what isn't cut is lost), and then rest.
+        // each day, and then rest. A day's work cuts as much of a full crop as it is of a full day's: a
+        // poor crop takes less, and what isn't cut is lost.
         if let (Some(mut crop), Some(season)) = (crop, season) {
             if let BuildingCrop::Growing { worked } = *crop {
                 *crop = if season.harvest == date.year_day() {
                     let full = calendar.days_until(season.sow, season.harvest) as f32;
-                    BuildingCrop::Harvesting { grown: (worked / full).min(1.0), days: 0 }
+                    BuildingCrop::Harvesting { grown: worked / full, days: 0 }
                 } else {
                     BuildingCrop::Growing { worked: worked + work }
                 };
             }
             if let BuildingCrop::Harvesting { grown, days } = *crop {
-                ready = Some((count.0, grown * work / season.harvest_days as f32));
+                ready = Some((count.0, grown.min(work) / season.harvest_days as f32));
                 *crop = if days + 1 < season.harvest_days {
                     BuildingCrop::Harvesting { grown, days: days + 1 }
                 } else {
@@ -73,7 +74,7 @@ pub fn producing_resources(
                 .0
                 .iter()
                 .map(|a| {
-                    let amount = scale(a.amount * buildings, share.min(1.0));
+                    let amount = scale(a.amount * buildings, share);
                     (a.resource, storage.put(a.resource, amount, kind_storage.capacity(a.resource, count.0)))
                 })
                 .collect();

@@ -22,9 +22,11 @@ pub enum Action {
     Consumed(Vec<ResourceAmount>),
     /// The building made these into its internal storage (`producing_resources`).
     Produced(Vec<ResourceAmount>),
-    /// The town administration paid these to the town's working households, all together, from the
-    /// storehouses (`paying_households`). Written on the administration.
-    Paid(Vec<ResourceAmount>),
+    /// The town administration paid the town's workers `money` in wages, all together (`paying_wages`).
+    /// Written on the administration.
+    Paid { money: u64 },
+    /// The market sold these to the town's households for `money`, all together (`shopping_households`).
+    Retailed { goods: Vec<ResourceAmount>, money: u64 },
     /// The town administration carried these from the building to `to`: from a storehouse to a
     /// building's internal storage for its needs (`feeding_buildings`), or from a producer to a
     /// storehouse (`administering_production`).

@@ -58,21 +58,30 @@ pub struct BuildingKindSeason {
 pub struct BuildingKindConsumes(pub Vec<ResourceAmount>);
 
 /// Who works it: groups of a population class and how many households of it (one worker each), from
-/// its settlement. They live on their pay, not on what the building consumes. Only on kinds that
+/// its settlement. They live on their wages, not on what the building consumes. Only on kinds that
 /// have workers; never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindWorkers(pub Vec<WorkerGroup>);
 
+impl BuildingKindWorkers {
+    /// What one worker of a population class is paid a day, in the smallest coin.
+    pub fn wage(&self, population: Entity) -> u64 {
+        self.0.iter().find(|g| g.population == population).map_or(0, |g| g.wage)
+    }
+}
+
 /// Some workers of one population class, one from each household.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WorkerGroup {
+    /// What each is paid a day, in the smallest coin.
+    pub wage: u64,
     /// The population class entity.
     pub population: Entity,
     pub count: u32,
 }
 
 /// What it can hold of its own, as (resource, capacity): always room for one batch or harvest
-/// of what it produces and a day of what it consumes (set from those when spawned, not listed in `buildings.ron`). Output is
+/// of what it produces, made as efficiently as any lifestyle allows, and a day of what it consumes (set from those when spawned, not listed in `buildings.ron`). Output is
 /// made into it and what it consumes is delivered into it; nothing else fits. Only on kinds that
 /// produce or consume; never empty.
 #[derive(Component, Debug, Clone)]
@@ -110,6 +119,11 @@ pub struct BuildingKindUnneededGoodsShare(pub f32);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindStewardship;
 
+/// Marks the kind where a town's households buy what they need from its storehouses (the market). Not to
+/// be confused with `BuildingMarket`, what a kingdom offers other kingdoms.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BuildingKindMarketplace;
+
 /// Trades overseas for its kingdom. Only on ports. The shares are of `ResourcePrice`; selling below
 /// and buying above it makes neighbours the better partners, and keeps reselling from paying forever.
 #[derive(Component, Debug, Clone, Copy)]
@@ -138,7 +152,7 @@ pub struct BuildingKindCapacity(pub u32);
 pub struct BuildingKindCost(pub Vec<ResourceAmount>);
 
 /// What `count` buildings consume each day: their kind's `consumes`. Their workers'
-/// households are paid their needs, which isn't counted here.
+/// households buy their own food, which isn't counted here.
 pub fn daily_needs(consumes: Option<&BuildingKindConsumes>, count: u32) -> Vec<(Entity, u32)> {
     consumes.map(|c| c.0.iter().map(|a| (a.resource, a.amount * count)).collect()).unwrap_or_default()
 }

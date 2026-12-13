@@ -1,4 +1,4 @@
-//! A lifestyle of a population class, from `populations.ron` (modest, wretched…): how a household lives,
+//! A lifestyle of a population class, from `populations.ron` (modest, poor…): how a household lives,
 //! what that takes each day, and how well its worker works.
 
 use bevy_ecs::prelude::*;
@@ -12,7 +12,8 @@ pub struct LifestyleId(pub String);
 #[derive(Component, Debug, Clone)]
 pub struct LifestyleName(pub String);
 
-/// How well a worker works (0 to 1) when its household has everything this lifestyle needs.
+/// How well a worker works when its household has everything this lifestyle needs: 1 is a full day's
+/// work.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct LifestyleEfficiency(pub f32);
 

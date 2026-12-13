@@ -27,10 +27,11 @@ pub fn feeding_households(
         fed.0 = share;
 
         // Its worker works as well as its lifestyle allows. The less it had, the closer that falls to
-        // how those without a job live.
+        // that of its class's worst lifestyle.
         let least = populations
             .get(class.0)
-            .and_then(|p| lifestyles.get(p.without_job))
+            .ok()
+            .and_then(|p| lifestyles.get(p.worst()?).ok())
             .map_or(0.0, |(_, worst)| worst.0.min(full.0));
         efficiency.0 = least + (full.0 - least) * share;
     }

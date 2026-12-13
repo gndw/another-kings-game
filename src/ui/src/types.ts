@@ -52,6 +52,8 @@ export interface WorkersView {
   id: string;
   name: string;
   count: number;
+  /** What each is paid a day. */
+  wage: CoinsView[];
 }
 
 /** What a kingdom offers to sell and wants to buy. */
@@ -104,6 +106,8 @@ export interface BuildingView {
   demands: ResourceAmountView[];
   /** Whether it is the steward's office, which runs the kingdom's trade (only in a capital). */
   stewards: boolean;
+  /** Whether it is the market, where the town's households buy what they need. */
+  retails: boolean;
   /** The coins the kingdom holds, in the steward's office; null elsewhere. */
   treasury: CoinsView[] | null;
   /** How many goods it can ship overseas a day with the workers it has; null if it is no port. */
@@ -117,9 +121,9 @@ export interface BuildingView {
   /** How many workers it got today, out of how many it needs. */
   staffAssigned: number;
   staffNeeded: number;
-  /** How well its workers work, from 0 to 1, on average; null if it produces nothing. */
+  /** How well its workers work, 1 being a full day's work, on average; null if it produces nothing. */
   efficiency: number | null;
-  /** What it consumes each day to stay active (its workers live on their pay). */
+  /** What it consumes each day to stay active (its workers live on their wages). */
   consumes: ResourceAmountView[];
 }
 
@@ -270,6 +274,8 @@ export interface HouseholdsView {
   employed: number;
   /** What they own, all together. */
   goods: ResourceAmountView[];
+  /** The coins they have, all together. */
+  coins: CoinsView[];
 }
 
 /** How many households of one population class live in a settlement. */
@@ -283,7 +289,7 @@ export interface HouseholdClassView {
 export interface HouseholdLifestyleView {
   id: string;
   name: string;
-  /** How well it lets one work, from 0 to 1. */
+  /** How well it lets one work, 1 being a full day's work. */
   efficiency: number;
   count: number;
 }
@@ -315,7 +321,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "paid" | "delivered" | "shipped" | "received" | "sold" | "bought";
+export type ActionKind = "consumed" | "produced" | "paid" | "retailed" | "delivered" | "shipped" | "received" | "sold" | "bought";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {
@@ -335,7 +341,8 @@ export interface ActionLogEntryView {
   to: string | null;
   /** For `shipped`: the town the goods went to; for `received`, the town they came from. */
   otherSettlement: string | null;
-  /** For `sold` and `bought`: the other kingdom (null: overseas), and the money paid. */
+  /** For `sold` and `bought`: the other kingdom (null: overseas). */
   otherKingdom: string | null;
+  /** The money paid, for trade, wages and what the market sold. */
   money: CoinsView[] | null;
 }

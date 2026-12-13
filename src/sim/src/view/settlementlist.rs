@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::{BuildingView, KingdomRefView, ResourceAmountView, StockpileView};
+use super::{BuildingView, CoinsView, KingdomRefView, ResourceAmountView, StockpileView};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,6 +45,8 @@ pub struct HouseholdsView {
     pub employed: u32,
     /// What they own, all together, in `resources.ron` order.
     pub goods: Vec<ResourceAmountView>,
+    /// The coins they have, all together.
+    pub coins: Vec<CoinsView>,
 }
 
 /// How many households of one population class live in a settlement.
@@ -64,17 +66,18 @@ pub struct HouseholdLifestyleView {
     /// The lifestyle's id and name.
     pub id: String,
     pub name: String,
-    /// How well it lets one work, from 0 to 1.
+    /// How well it lets one work, 1 being a full day's work.
     pub efficiency: f32,
     pub count: u32,
 }
 
 impl HouseholdsView {
     pub fn of_settlement(world: &World, settlement: Entity) -> Self {
-        let mut view = HouseholdsView { count: 0, classes: Vec::new(), lifestyles: Vec::new(), people: 0, fed: 1.0, hungry: 0, employed: 0, goods: Vec::new() };
+        let mut view = HouseholdsView { count: 0, classes: Vec::new(), lifestyles: Vec::new(), people: 0, fed: 1.0, hungry: 0, employed: 0, goods: Vec::new(), coins: Vec::new() };
         let mut classes: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut lifestyles: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut goods: BTreeMap<Entity, u32> = BTreeMap::new();
+        let mut coins = Coins::new();
         let mut fed_total = 0.0;
         for household in world.get::<SettlementHouseholds>(settlement).into_iter().flat_map(|h| h.iter()) {
             let h = world.entity(household);
@@ -89,6 +92,9 @@ impl HouseholdsView {
             }
             if let Some(lifestyle) = h.get::<HouseholdLifestyle>() {
                 *lifestyles.entry(lifestyle.0).or_default() += 1;
+            }
+            for (&c, &n) in h.get::<HouseholdCoins>().into_iter().flat_map(|c| &c.0) {
+                *coins.entry(c).or_default() += n;
             }
             for (&r, &n) in h.get::<HouseholdInventory>().into_iter().flat_map(|i| &i.0) {
                 *goods.entry(r).or_default() += n;
@@ -118,6 +124,7 @@ impl HouseholdsView {
             })
             .collect();
         view.lifestyles.sort_by(|a, b| b.efficiency.total_cmp(&a.efficiency).then_with(|| a.name.cmp(&b.name)));
+        view.coins = CoinsView::of(world, &coins);
         view.goods = ResourceAmountView::listed(world, &goods);
         view
     }
