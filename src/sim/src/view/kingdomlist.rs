@@ -4,6 +4,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
+use super::CoinsView;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,8 +15,8 @@ pub struct KingdomRowView {
     pub capital_name: String,
     pub land_count: usize,
     pub settlement_count: usize,
-    /// The gold in its steward's office.
-    pub treasury: f64,
+    /// The coins in its steward's office.
+    pub treasury: Vec<CoinsView>,
 }
 
 impl KingdomRowView {
@@ -42,9 +43,9 @@ impl KingdomRowView {
                         .get::<SettlementBuildings>()
                         .into_iter()
                         .flat_map(|bs| bs.iter())
-                        .filter_map(|b| world.get::<BuildingTreasury>(b))
-                        .map(|t| t.0)
-                        .sum(),
+                        .find_map(|b| world.get::<BuildingTreasury>(b))
+                        .map(|t| CoinsView::of(world, &t.0))
+                        .unwrap_or_default(),
                 })
             })
             .collect();

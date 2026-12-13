@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use crate::components::*;
 use crate::resources::{Calendar, GameDate};
-use super::{ResourceAmountView, ResourceRefView, StockpileView};
+use super::{CoinsView, ResourceAmountView, ResourceRefView, StockpileView};
 
 /// A short reference to a kind of building, with what it produces.
 #[derive(Debug, Clone, Serialize)]
@@ -40,8 +40,8 @@ pub struct BuildingView {
     pub demands: Vec<ResourceAmountView>,
     /// Whether it is the steward's office, which runs the kingdom's trade.
     pub stewards: bool,
-    /// The kingdom's gold, in the steward's office; `None` elsewhere.
-    pub treasury: Option<f64>,
+    /// The coins the kingdom holds, in the steward's office; `None` elsewhere.
+    pub treasury: Option<Vec<CoinsView>>,
     /// How many goods it can ship overseas a day with the workers it has; `None` if it is no port.
     pub cargo_per_day: Option<u32>,
     /// What the kingdom offers and wants today; only on the steward's office and ports.
@@ -209,7 +209,7 @@ impl BuildingView {
             administers: kind.contains::<BuildingKindAdministration>(),
             demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
             stewards: kind.contains::<BuildingKindStewardship>(),
-            treasury: b.get::<BuildingTreasury>().map(|t| t.0),
+            treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
             cargo_per_day: kind.get::<BuildingKindPort>().map(|p| p.cargo(count, staff.share())),
             market: b.get::<BuildingMarket>().map(|m| MarketView {
                 supply: ResourceAmountView::listed(world, &m.supply),

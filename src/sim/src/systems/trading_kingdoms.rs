@@ -3,8 +3,10 @@ use bevy_ecs::prelude::*;
 use super::{KingdomStores, Shipments, Town, affordable, cost};
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
+use crate::resources::Coinage;
 
 pub fn trading_kingdoms(
+    coinage: Res<Coinage>,
     prices: Query<&ResourcePrice>,
     capitals: Query<&SettlementCapitalOf>,
     offices: Query<(Entity, &BuildingSettlement), With<BuildingTreasury>>,
@@ -26,7 +28,7 @@ pub fn trading_kingdoms(
         // Each steward goes through what its kingdom demands, the most urgent first.
         let Ok(demand) = markets.get(*buyer).map(|(market, _)| market.demand.clone()) else { continue };
         for (resource, want) in stores.most_urgent_first(buyer_towns, &demand) {
-            let Ok(price) = prices.get(resource) else { continue };
+            let Ok(price) = prices.get(resource).map(|p| p.0 as f64) else { continue };
 
             // Read the other stewards' lists for who supplies it, the most first.
             let mut sellers: Vec<(usize, u32)> = (0..stewards.len())
@@ -38,7 +40,7 @@ pub fn trading_kingdoms(
             let mut left = want;
             for (i, supply) in sellers {
                 let (seller, seller_capital, seller_kingdom, seller_towns) = &stewards[i];
-                let Ok([(mut buyer_market, mut buyer_gold), (mut seller_market, mut seller_gold)]) =
+                let Ok([(mut buyer_market, mut buyer_treasury), (mut seller_market, mut seller_treasury)]) =
                     markets.get_many_mut([*buyer, *seller])
                 else {
                     continue;
@@ -49,25 +51,27 @@ pub fn trading_kingdoms(
                     .min(supply)
                     .min(stores.exportable(seller_towns, resource))
                     .min(stores.importable(buyer_towns, resource))
-                    .min(affordable(buyer_gold.0, price.0));
+                    .min(affordable(coinage.worth(&buyer_treasury.0), price));
                 if amount == 0 {
                     continue;
                 }
 
-                // Move the goods and the gold, and take the trade off both lists.
+                // Hand over the coins.
+                let money = cost(amount, price);
+                let Some(coins) = coinage.pay(&mut buyer_treasury.0, money) else { continue };
+                coinage.put(&mut seller_treasury.0, coins);
+
+                // Move the goods, and take the trade off both lists.
                 stores.export(seller_towns, resource, amount, *buyer_capital, &mut shipments);
                 stores.import(buyer_towns, resource, amount, *seller_capital, &mut shipments);
-                let gold = cost(amount, price.0);
-                buyer_gold.0 -= gold;
-                seller_gold.0 += gold;
                 buyer_market.traded(resource, amount);
                 seller_market.traded(resource, amount);
                 left -= amount;
 
                 // Log the trade on both steward's offices.
                 let goods = [(resource, amount)];
-                log.write_batch(ActionMessage::of(*buyer, goods, |goods| Action::Bought { from: Some(*seller_kingdom), goods, gold }));
-                log.write_batch(ActionMessage::of(*seller, goods, |goods| Action::Sold { to: Some(*buyer_kingdom), goods, gold }));
+                log.write_batch(ActionMessage::of(*buyer, goods, |goods| Action::Bought { from: Some(*seller_kingdom), goods, money }));
+                log.write_batch(ActionMessage::of(*seller, goods, |goods| Action::Sold { to: Some(*buyer_kingdom), goods, money }));
             }
         }
     }

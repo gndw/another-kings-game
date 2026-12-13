@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, VecDeque};
 
 use bevy_ecs::prelude::*;
 
-use super::{BuildingKindBuildings, HouseholdJob, SettlementBuildings};
+use super::{BuildingKindBuildings, Coins, HouseholdJob, SettlementBuildings};
 
 /// The settlement that owns this building. Bevy mirrors it to [`SettlementBuildings`].
 #[derive(Component, Debug)]
@@ -165,10 +165,11 @@ pub struct BuildingReserves(pub BTreeMap<Entity, u32>);
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingProvisions(pub BTreeMap<Entity, u32>);
 
-/// The kingdom's gold. Only on steward's offices; starts from `treasury` in `settlements.ron`. Gold is
-/// not a resource: it takes no room in storehouses.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
-pub struct BuildingTreasury(pub f64);
+/// The kingdom's money: the coins it holds, how many of each. Only on steward's offices; starts from
+/// `treasury` in `settlements.ron`. Coins are not a resource: they take no room in storehouses. Pay from
+/// and into it with `Coinage`.
+#[derive(Component, Debug, Clone, PartialEq, Eq, Default)]
+pub struct BuildingTreasury(pub Coins);
 
 /// What the kingdom offers to sell and wants to buy today, set by its steward (`listing_offers`). On
 /// steward's offices, where the other kingdoms' stewards read it (`trading_kingdoms`), and on ports,

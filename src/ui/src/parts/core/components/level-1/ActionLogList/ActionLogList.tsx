@@ -1,5 +1,5 @@
 import type { ActionLogEntryView } from "@/types";
-import { formatDate, formatGold, formatNumber } from "@/utils/format";
+import { formatCoins, formatDate, formatNumber } from "@/utils/format";
 
 interface ActionLogListProps {
   /** Newest first. */
@@ -70,7 +70,7 @@ const ActionLogList = ({ entries }: ActionLogListProps) => {
                         {formatNumber(g.amount)} {g.name}
                       </span>
                     ))}
-                    {e.gold !== null && <span className="block">for {formatGold(e.gold)}</span>}
+                    {e.money !== null && <span className="block">for {formatCoins(e.money)}</span>}
                   </span>
                 </li>
               );

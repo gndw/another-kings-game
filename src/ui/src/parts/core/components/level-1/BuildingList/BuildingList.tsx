@@ -1,5 +1,5 @@
 import type { BuildingView, ProductionView, ResourceAmountView } from "@/types";
-import { formatGold, formatNumber } from "@/utils/format";
+import { formatCoins, formatNumber } from "@/utils/format";
 import StockpileCard from "../StockpileCard/StockpileCard";
 
 interface BuildingListProps {
@@ -49,7 +49,7 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
             </div>
             {b.administers && <div className="text-muted-foreground">Runs the town's logistics</div>}
             {b.stewards && <div className="text-muted-foreground">Runs the kingdom's trade</div>}
-            {b.treasury !== null && <div className="tabular-nums">Treasury: {formatGold(b.treasury)}</div>}
+            {b.treasury !== null && <div className="tabular-nums">Treasury: {formatCoins(b.treasury)}</div>}
             {b.cargoPerDay !== null && <div className="text-muted-foreground tabular-nums">Ships up to {formatNumber(b.cargoPerDay)} goods overseas / day</div>}
             {b.market && (
               <div className="text-[10px] text-muted-foreground tabular-nums">

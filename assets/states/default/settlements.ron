@@ -1,5 +1,5 @@
 // Settlements of the Varrow Isles when the game starts: part of the default state. The definitions it
-// refers to (map.ron, buildings.ron, resources.ron) are in assets/def. A land holds at most one
+// refers to (map.ron, buildings.ron, resources.ron, currencies.ron) are in assets/def. A land holds at most one
 // settlement. Who lives in them is in households.ron: after changing what one has built, match its
 // households to the work there is.
 //
@@ -17,7 +17,8 @@
 //            start with 240 days of food for the households, to last until the harvest, and 20 days
 //            of fuel.
 //            Buildings' internal storage starts empty.
-//            The steward's office may have a `treasury`: the gold its kingdom starts with.
+//            The steward's office may have a `treasury`: the coins its kingdom starts
+//            with, how many of each currency (currencies.ron).
 //            A seasonal building (one with `season`, like the farm) may have `worked_days`: the
 //            full days of work already done on the crop in the ground when the game starts, at most
 //            the days since sowing (93 from 1 October to 1 January). Fewer means a poorer harvest;
@@ -37,7 +38,7 @@
         // for it, so Varrow buys more from Westreach, and its port's stone from Thornmark.
         buildings: [
             (kind: "town_administration"),
-            (kind: "stewards_office", treasury: 5000),
+            (kind: "stewards_office", treasury: { "gold": 4500, "silver": 4000, "copper": 10000 }),
             (kind: "port"),
             (kind: "farm", count: 280, worked_days: 93),
             (kind: "logging_camp", count: 2),
@@ -57,7 +58,7 @@
         // Varrow, paid for with cattle and Emberfell's wood, which is also all its fuel.
         buildings: [
             (kind: "town_administration"),
-            (kind: "stewards_office", treasury: 3000),
+            (kind: "stewards_office", treasury: { "gold": 2700, "silver": 2500, "copper": 5000 }),
             (kind: "farm", count: 7, worked_days: 93),
             (kind: "pasture", count: 50),
             (kind: "storehouse", count: 4, stockpile: { "crop": 115000, "wood": 6000, "stone": 1000 }),
@@ -75,7 +76,7 @@
         // little fuel. It buys the rest from its neighbours, and sells them stone for Varrow's port.
         buildings: [
             (kind: "town_administration"),
-            (kind: "stewards_office", treasury: 3000),
+            (kind: "stewards_office", treasury: { "gold": 2700, "silver": 2500, "copper": 5000 }),
             (kind: "farm", count: 12, worked_days: 93),
             (kind: "logging_camp", count: 1),
             (kind: "pasture", count: 60),

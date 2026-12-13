@@ -30,10 +30,10 @@
 //                       nothing uses yet, and stone in a town without a port) may fill, so they never crowd out food and fuel.
 // stewards: true for the steward's office, which runs a kingdom's trade: each day it ships
 //           surplus from its kingdom's towns to the towns that demand it, then lists what the kingdom
-//           can sell and must buy, for other stewards and its port. It holds the kingdom's gold
+//           can sell and must buy, for other stewards and its port. It holds the kingdom's coins
 //           (`treasury` in settlements.ron). Only a kingdom's
 //           capital has one, and every capital does.
-// port: for a port, which trades its kingdom's goods overseas, for gold, as the steward lists them:
+// port: for a port, which trades its kingdom's goods overseas, for money, as the steward lists them:
 //       `cargo_per_day` is how many goods one ships a day, in and out together, with all its
 //       workers. The rest are shares of a resource's `price` (resources.ron): `sells_at` and
 //       `buys_at` overseas, and `resale_at`, what it pays other kingdoms for goods it sells on with

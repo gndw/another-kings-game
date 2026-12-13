@@ -6,7 +6,7 @@ use serde::Serialize;
 use crate::components::*;
 use crate::messages::Action;
 use crate::resources::{ActionLog, Calendar};
-use super::{KingdomRefView, ResourceAmountView};
+use super::{CoinsView, KingdomRefView, ResourceAmountView};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,9 +28,9 @@ pub struct ActionLogEntryView {
     /// For `shipped`: the name of the town the goods went to; for `received`, the one they came
     /// from.
     pub other_settlement: Option<String>,
-    /// For `sold` and `bought`: the name of the other kingdom (`None`: overseas), and the gold paid.
+    /// For `sold` and `bought`: the name of the other kingdom (`None`: overseas), and the money paid.
     pub other_kingdom: Option<String>,
-    pub gold: Option<f64>,
+    pub money: Option<Vec<CoinsView>>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -76,9 +76,9 @@ impl ActionLogEntryView {
                     Action::Sold { goods, .. } => (ActionKindView::Sold, goods, None, None),
                     Action::Bought { goods, .. } => (ActionKindView::Bought, goods, None, None),
                 };
-                let (other_kingdom, gold) = match e.action {
-                    Action::Sold { to: other, gold, .. } | Action::Bought { from: other, gold, .. } => {
-                        (other.and_then(kingdom_name), Some(gold))
+                let (other_kingdom, money) = match e.action {
+                    Action::Sold { to: other, money, .. } | Action::Bought { from: other, money, .. } => {
+                        (other.and_then(kingdom_name), Some(CoinsView::of_sum(world, money)))
                     }
                     _ => (None, None),
                 };
@@ -96,7 +96,7 @@ impl ActionLogEntryView {
                     to,
                     other_settlement,
                     other_kingdom,
-                    gold,
+                    money,
                 })
             })
             .collect()

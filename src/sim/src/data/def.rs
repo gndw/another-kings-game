@@ -2,7 +2,7 @@
 //! game, and the state a game starts from in `assets/states/<name>` (`start.ron`,
 //! `settlements.ron`, `households.ron`, `kingdoms.ron`, `roads.ron`).
 //! Of the definitions, `map.ron` holds the lands and their scenery;
-//! `grounds.ron`, `resources.ron`, `populations.ron` and `buildings.ron` the economy's definitions;
+//! `grounds.ron`, `currencies.ron`, `resources.ron`, `populations.ron` and `buildings.ron` the economy's definitions;
 //! `calendar.ron` the calendar and clock. And how they are loaded, checked and spawned.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -13,7 +13,7 @@ use bevy_ecs::prelude::*;
 use serde::Deserialize;
 
 use crate::components::*;
-use crate::resources::{Calendar, CalendarMonth, GameClock, GameDate, YearDay};
+use crate::resources::{Calendar, CalendarMonth, Coinage, GameClock, GameDate, YearDay};
 
 
 pub const MAP_FILE: &str = "map.ron";
@@ -23,6 +23,7 @@ pub const KINGDOMS_FILE: &str = "kingdoms.ron";
 pub const START_FILE: &str = "start.ron";
 pub const ROADS_FILE: &str = "roads.ron";
 pub const GROUNDS_FILE: &str = "grounds.ron";
+pub const CURRENCIES_FILE: &str = "currencies.ron";
 pub const RESOURCES_FILE: &str = "resources.ron";
 pub const POPULATIONS_FILE: &str = "populations.ron";
 pub const BUILDINGS_FILE: &str = "buildings.ron";
@@ -58,6 +59,7 @@ impl std::error::Error for DataError {}
 pub struct DataDef {
     pub calendar: CalendarDef,
     pub grounds: Vec<GroundDef>,
+    pub currencies: Vec<CurrencyDef>,
     pub resources: Vec<ResourceDef>,
     pub populations: Vec<PopulationDef>,
     pub buildings: Vec<BuildingDef>,
@@ -114,11 +116,19 @@ pub struct GroundDef {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct CurrencyDef {
+    pub id: String,
+    pub name: String,
+    /// What one coin is worth, in the smallest coin.
+    pub value: u64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct ResourceDef {
     pub id: String,
     pub name: String,
-    /// In gold per 1,000.
-    pub price: f64,
+    /// What 1,000 of it are worth: how many coins of each currency, by `id`.
+    pub price: BTreeMap<String, u64>,
 }
 
 /// A population class: what its households need each day.
@@ -271,9 +281,10 @@ pub struct SettlementBuildingDef {
     /// starts. Left out, nothing was sown.
     #[serde(default)]
     pub worked_days: Option<u32>,
-    /// For the steward's office: the gold its kingdom starts with; none if left out.
+    /// For the steward's office: the coins its kingdom starts with, how many of each currency
+    /// by `id`; none if left out.
     #[serde(default)]
-    pub treasury: Option<u32>,
+    pub treasury: Option<BTreeMap<String, u64>>,
     /// The goods it starts with, by resource `id`; only storage buildings (with `capacity`) have
     /// one, and it must fit in the building.
     #[serde(default)]
@@ -395,6 +406,7 @@ fn read(dir: &Path, file: &str) -> Result<String, DataError> {
 pub struct DataSources<'a> {
     pub calendar: &'a str,
     pub grounds: &'a str,
+    pub currencies: &'a str,
     pub resources: &'a str,
     pub populations: &'a str,
     pub buildings: &'a str,
@@ -423,6 +435,7 @@ impl DataDef {
         let map = DataDef {
             calendar: parse(CALENDAR_FILE, src.calendar)?,
             grounds: parse(GROUNDS_FILE, src.grounds)?,
+            currencies: parse(CURRENCIES_FILE, src.currencies)?,
             resources: parse(RESOURCES_FILE, src.resources)?,
             populations: parse(POPULATIONS_FILE, src.populations)?,
             buildings: parse(BUILDINGS_FILE, src.buildings)?,
@@ -450,6 +463,7 @@ impl DataDef {
         Self::from_ron(DataSources {
             calendar: &read(CALENDAR_FILE)?,
             grounds: &read(GROUNDS_FILE)?,
+            currencies: &read(CURRENCIES_FILE)?,
             resources: &read(RESOURCES_FILE)?,
             populations: &read(POPULATIONS_FILE)?,
             buildings: &read(BUILDINGS_FILE)?,
@@ -508,13 +522,40 @@ impl DataDef {
                 problems.push(format!("duplicate ground id `{}`", g.id));
             }
         }
+        let mut currency_ids = HashSet::new();
+        let mut coin_values = HashSet::new();
+        for c in &self.currencies {
+            if !currency_ids.insert(c.id.as_str()) {
+                problems.push(format!("duplicate currency id `{}`", c.id));
+            }
+            if c.value == 0 {
+                problems.push(format!("currency `{}` has value 0; it must be above 0", c.id));
+            }
+            if !coin_values.insert(c.value) {
+                problems.push(format!("currency `{}` has value {}, like another; each must differ", c.id, c.value));
+            }
+        }
+        if !coin_values.contains(&1) {
+            problems.push("no currency has value 1, so not every sum could be paid".to_string());
+        }
+        let check_coins = |problems: &mut Vec<String>, what: &str, coins: &BTreeMap<String, u64>| {
+            for (currency, &n) in coins {
+                if !currency_ids.contains(currency.as_str()) {
+                    problems.push(format!("{what} has unknown currency `{currency}`"));
+                }
+                if n == 0 {
+                    problems.push(format!("{what} has 0 `{currency}`; leave it out instead"));
+                }
+            }
+        };
         let mut resource_ids = HashSet::new();
         for r in &self.resources {
             if !resource_ids.insert(r.id.as_str()) {
                 problems.push(format!("duplicate resource id `{}`", r.id));
             }
-            if !(r.price > 0.0) {
-                problems.push(format!("resource `{}` has price {}; it must be above 0", r.id, r.price));
+            check_coins(&mut problems, &format!("resource `{}` price", r.id), &r.price);
+            if r.price.is_empty() {
+                problems.push(format!("resource `{}` has no price; it must be above 0", r.id));
             }
         }
         let mut population_ids = HashSet::new();
@@ -587,7 +628,7 @@ impl DataDef {
                     problems.push(format!("building `{}` ships 0 `cargo_per_day`; it must be above 0", b.id));
                 }
                 if !(p.resale_at > 0.0 && p.resale_at <= p.sells_at && p.sells_at <= p.buys_at) {
-                    problems.push(format!("building `{}` needs 0 < `resale_at` <= `sells_at` <= `buys_at`, or its trade would lose or invent gold", b.id));
+                    problems.push(format!("building `{}` needs 0 < `resale_at` <= `sells_at` <= `buys_at`, or its trade would lose money or invent it", b.id));
                 }
             }
             if b.administers && b.stewards {
@@ -727,6 +768,9 @@ impl DataDef {
                 };
                 if sb.treasury.is_some() && !b.stewards {
                     problems.push(format!("settlement `{}` `{}` has a `treasury`, but only a steward's office may", s.id, sb.kind));
+                }
+                if let Some(treasury) = &sb.treasury {
+                    check_coins(&mut problems, &format!("settlement `{}` `{}` treasury", s.id, sb.kind), treasury);
                 }
                 if let Some(worked) = sb.worked_days {
                     match b.season {
@@ -988,7 +1032,7 @@ impl DataDef {
     }
 
     /// Insert the calendar, the start date and the clock (slowest speed, paused) as resources, and
-    /// spawn one entity per ground, resource, population class, building kind, land, settlement, household, building, kingdom, road, river, mountain, hill, forest,
+    /// spawn one entity per ground, currency, resource, population class, building kind, land, settlement, household, building, kingdom, road, river, mountain, hill, forest,
     /// marsh and field patch.
     pub fn spawn(&self, world: &mut World) {
         world.insert_resource(Calendar { months: self.calendar.months.clone(), speeds: self.calendar.speeds.clone() });
@@ -1000,12 +1044,23 @@ impl DataDef {
             .map(|g| (g.id.as_str(), world.spawn((GroundId(g.id.clone()), GroundName(g.name.clone()))).id()))
             .collect();
         let ground_entity: HashMap<_, _> = ground_entities.iter().copied().collect();
+        let currency_entity: HashMap<_, _> = self
+            .currencies
+            .iter()
+            .map(|c| (c.id.as_str(), world.spawn((CurrencyId(c.id.clone()), CurrencyName(c.name.clone()), CurrencyValue(c.value))).id()))
+            .collect();
+        let coins = |of: &BTreeMap<String, u64>| -> Coins { of.iter().map(|(id, &n)| (currency_entity[id.as_str()], n)).collect() };
+        // The most valuable coin first.
+        let mut currencies: Vec<(Entity, u64)> = self.currencies.iter().map(|c| (currency_entity[c.id.as_str()], c.value)).collect();
+        currencies.sort_by(|a, b| b.1.cmp(&a.1));
+        let coinage = Coinage { currencies };
+        world.insert_resource(coinage.clone());
         let resource_entity: HashMap<_, _> = self
             .resources
             .iter()
             .enumerate()
             .map(|(i, r)| {
-                (r.id.as_str(), world.spawn((ResourceId(r.id.clone()), ResourceName(r.name.clone()), ResourceOrder(i), ResourcePrice(r.price))).id())
+                (r.id.as_str(), world.spawn((ResourceId(r.id.clone()), ResourceName(r.name.clone()), ResourceOrder(i), ResourcePrice(coinage.worth(&coins(&r.price))))).id())
             })
             .collect();
         let amounts = |list: &[ResourceAmountDef]| -> Vec<ResourceAmount> {
@@ -1137,9 +1192,9 @@ impl DataDef {
                 if kind.is_some_and(|k| k.administers) {
                     building.insert((BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
                 }
-                // The steward's office holds the kingdom's gold; it and the ports list what is for trade.
+                // The steward's office holds the kingdom's money; it and the ports list what is for trade.
                 if kind.is_some_and(|k| k.stewards) {
-                    building.insert((BuildingTreasury(b.treasury.unwrap_or(0) as f64), BuildingMarket::default()));
+                    building.insert((BuildingTreasury(b.treasury.as_ref().map(&coins).unwrap_or_default()), BuildingMarket::default()));
                 }
                 if kind.is_some_and(|k| k.port.is_some()) {
                     building.insert(BuildingMarket::default());

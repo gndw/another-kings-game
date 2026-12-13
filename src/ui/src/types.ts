@@ -23,6 +23,13 @@ export interface ResourceAmountView {
   amount: number;
 }
 
+/** Some coins of one currency (`currencies.ron`). Lists of them have the most valuable first. */
+export interface CoinsView {
+  id: string;
+  name: string;
+  amount: number;
+}
+
 /** A kind of building (`buildings.ron`): what it produces (empty for storage). */
 export interface BuildingKindRefView {
   id: string;
@@ -97,8 +104,8 @@ export interface BuildingView {
   demands: ResourceAmountView[];
   /** Whether it is the steward's office, which runs the kingdom's trade (only in a capital). */
   stewards: boolean;
-  /** The kingdom's gold, in the steward's office; null elsewhere. */
-  treasury: number | null;
+  /** The coins the kingdom holds, in the steward's office; null elsewhere. */
+  treasury: CoinsView[] | null;
   /** How many goods it can ship overseas a day with the workers it has; null if it is no port. */
   cargoPerDay: number | null;
   /** What the kingdom offers and wants today; only on the steward's office and ports. */
@@ -276,8 +283,8 @@ export interface KingdomRowView {
   capitalName: string;
   landCount: number;
   settlementCount: number;
-  /** The gold in its steward's office. */
-  treasury: number;
+  /** The coins in its steward's office. */
+  treasury: CoinsView[];
 }
 
 /** The date and the time controls (`get_clock`, and the `clock` event after each tick). */
@@ -315,7 +322,7 @@ export interface ActionLogEntryView {
   to: string | null;
   /** For `shipped`: the town the goods went to; for `received`, the town they came from. */
   otherSettlement: string | null;
-  /** For `sold` and `bought`: the other kingdom (null: overseas), and the gold paid. */
+  /** For `sold` and `bought`: the other kingdom (null: overseas), and the money paid. */
   otherKingdom: string | null;
-  gold: number | null;
+  money: CoinsView[] | null;
 }

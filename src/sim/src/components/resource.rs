@@ -14,10 +14,10 @@ pub struct ResourceName(pub String);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ResourceOrder(pub usize);
 
-/// What it is worth, in gold per 1,000: what kingdoms pay each other for it. Ports trade at a share
-/// of it (`BuildingKindPort`).
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
-pub struct ResourcePrice(pub f64);
+/// What 1,000 of it are worth, in the smallest coin (see `Coinage`): what kingdoms pay each other for
+/// it. Ports trade at a share of it (`BuildingKindPort`).
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ResourcePrice(pub u64);
 
 /// An amount of one resource: what a building produces, consumes or costs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

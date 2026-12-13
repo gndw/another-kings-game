@@ -7,7 +7,7 @@ import {
   TableRow,
 } from "@/parts/core/components/ui/table";
 import type { KingdomRowView } from "@/types";
-import { formatGold } from "@/utils/format";
+import { formatCoins } from "@/utils/format";
 
 interface KingdomTableProps {
   kingdoms: KingdomRowView[];
@@ -44,7 +44,7 @@ const KingdomTable = ({ kingdoms }: KingdomTableProps) => {
               <TableCell>{k.capitalName}</TableCell>
               <TableCell className="text-right tabular-nums">{k.landCount}</TableCell>
               <TableCell className="text-right tabular-nums">{k.settlementCount}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatGold(k.treasury)}</TableCell>
+              <TableCell className="text-right tabular-nums">{formatCoins(k.treasury)}</TableCell>
               <TableCell className="text-xs text-muted-foreground">{k.id}</TableCell>
             </TableRow>
           ))}

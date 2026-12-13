@@ -9,6 +9,7 @@ use tauri::{AppHandle, Emitter};
 /// The definitions are embedded at compile time; edit `assets/def/*.ron` and rebuild.
 const CALENDAR_RON: &str = include_str!("../../../assets/def/calendar.ron");
 const GROUNDS_RON: &str = include_str!("../../../assets/def/grounds.ron");
+const CURRENCIES_RON: &str = include_str!("../../../assets/def/currencies.ron");
 const RESOURCES_RON: &str = include_str!("../../../assets/def/resources.ron");
 const POPULATIONS_RON: &str = include_str!("../../../assets/def/populations.ron");
 const BUILDINGS_RON: &str = include_str!("../../../assets/def/buildings.ron");
@@ -145,6 +146,7 @@ pub fn run() {
     let data = DataDef::from_ron(DataSources {
         calendar: CALENDAR_RON,
         grounds: GROUNDS_RON,
+        currencies: CURRENCIES_RON,
         resources: RESOURCES_RON,
         populations: POPULATIONS_RON,
         buildings: BUILDINGS_RON,
