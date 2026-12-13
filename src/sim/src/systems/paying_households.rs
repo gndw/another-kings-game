@@ -11,8 +11,8 @@ pub fn paying_households(
     settlements: Query<(&SettlementBuildings, &SettlementHouseholds)>,
     buildings: Query<(&BuildingOfKind, &BuildingStatus)>,
     administrations: Query<(), With<BuildingKindAdministration>>,
-    populations: Query<&PopulationNeeds>,
-    mut households: Query<(&HouseholdClass, &HouseholdSize, &mut HouseholdInventory), With<HouseholdJob>>,
+    lifestyles: Query<&LifestyleNeeds>,
+    mut households: Query<(&HouseholdLifestyle, &HouseholdSize, &mut HouseholdInventory), With<HouseholdJob>>,
     mut stockpiles: Query<&mut BuildingStockpile>,
     mut log: MessageWriter<ActionMessage>,
 ) {
@@ -32,8 +32,8 @@ pub fn paying_households(
         // A day's pay is a day of what the household needs.
         let mut owed: BTreeMap<Entity, u32> = BTreeMap::new();
         for &worker in workers.clone() {
-            let Ok((class, size, _)) = households.get(worker) else { continue };
-            for need in populations.get(class.0).map(|n| n.of(size.0)).unwrap_or_default() {
+            let Ok((lifestyle, size, _)) = households.get(worker) else { continue };
+            for need in lifestyles.get(lifestyle.0).map(|n| n.of(size.0)).unwrap_or_default() {
                 *owed.entry(need.resource).or_default() += need.amount;
             }
         }
@@ -54,8 +54,8 @@ pub fn paying_households(
         // add up to exactly what was taken.
         let mut counted: BTreeMap<Entity, u32> = BTreeMap::new();
         for &worker in workers {
-            let Ok((class, size, mut inventory)) = households.get_mut(worker) else { continue };
-            for need in populations.get(class.0).map(|n| n.of(size.0)).unwrap_or_default() {
+            let Ok((lifestyle, size, mut inventory)) = households.get_mut(worker) else { continue };
+            for need in lifestyles.get(lifestyle.0).map(|n| n.of(size.0)).unwrap_or_default() {
                 let part = |n: u32| (n as u64 * paid[&need.resource] as u64 / owed[&need.resource] as u64) as u32;
                 let before = counted.entry(need.resource).or_default();
                 inventory.put(need.resource, part(*before + need.amount) - part(*before));

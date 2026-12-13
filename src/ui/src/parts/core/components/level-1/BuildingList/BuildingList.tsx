@@ -59,6 +59,9 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
               </div>
             )}
             {b.demands.length > 0 && <div className="text-[10px] tabular-nums">Wants: {amounts(b.demands)}</div>}
+            {b.efficiency !== null && (
+              <div className={`tabular-nums ${b.efficiency < 1 ? "text-foreground" : "text-muted-foreground"}`}>Efficiency {Math.round(b.efficiency * 100)}%</div>
+            )}
             {b.production && describeProduction(b.production).map((line) => (
               <div key={line} className="text-muted-foreground tabular-nums">{line}</div>
             ))}

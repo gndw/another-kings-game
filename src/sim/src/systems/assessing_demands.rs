@@ -12,8 +12,8 @@ pub fn assessing_demands(
     settlements: Query<(&SettlementBuildings, Option<&SettlementHouseholds>)>,
     buildings: Query<(&BuildingOfKind, &BuildingCount)>,
     kinds: Query<(Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
-    populations: Query<&PopulationNeeds>,
-    workers: Query<(&HouseholdClass, &HouseholdSize), With<HouseholdJob>>,
+    lifestyles: Query<&LifestyleNeeds>,
+    workers: Query<(&HouseholdLifestyle, &HouseholdSize), With<HouseholdJob>>,
     stockpiles: Query<&BuildingStockpile>,
     mut administrations: Query<(&mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
 ) {
@@ -38,8 +38,8 @@ pub fn assessing_demands(
         // What the town pays its working households a day: what they need.
         let mut needs: BTreeMap<Entity, u32> = BTreeMap::new();
         for household in households.into_iter().flat_map(|h| h.iter()) {
-            let Ok((class, size)) = workers.get(household) else { continue };
-            for need in populations.get(class.0).map(|n| n.of(size.0)).unwrap_or_default() {
+            let Ok((lifestyle, size)) = workers.get(household) else { continue };
+            for need in lifestyles.get(lifestyle.0).map(|n| n.of(size.0)).unwrap_or_default() {
                 *needs.entry(need.resource).or_default() += need.amount;
             }
         }

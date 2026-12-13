@@ -52,8 +52,9 @@
 //         workers keep their job and pay. One that isn't there on the sowing date
 //         grows nothing until the next.
 //           Either way the output is ready on time, but only in the share of the work that was done:
-//           a day counts in full if the building has all its workers and their households had all
-//           they need.
+//           a day counts in full if the building has all its workers, all at full efficiency
+//           (populations.ron). Otherwise it counts as the share of workers times their average
+//           efficiency.
 // consumes: what one uses up each day to work (not its workers' food: they live on
 //           their pay). If its internal storage doesn't hold it, it goes inactive that day.
 // workers: who works one, as (population, count): `population` is the `id` of a class in

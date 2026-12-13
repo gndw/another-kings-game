@@ -33,6 +33,8 @@ pub struct HouseholdsView {
     pub count: u32,
     /// How many of each population class, by name.
     pub classes: Vec<HouseholdClassView>,
+    /// How many live each lifestyle, the most efficient first.
+    pub lifestyles: Vec<HouseholdLifestyleView>,
     /// Everyone in them, working or not.
     pub people: u32,
     /// How well they lived today, from 0 to 1, on average.
@@ -55,10 +57,23 @@ pub struct HouseholdClassView {
     pub count: u32,
 }
 
+/// How many of a settlement's households live one lifestyle.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HouseholdLifestyleView {
+    /// The lifestyle's id and name.
+    pub id: String,
+    pub name: String,
+    /// How well it lets one work, from 0 to 1.
+    pub efficiency: f32,
+    pub count: u32,
+}
+
 impl HouseholdsView {
     pub fn of_settlement(world: &World, settlement: Entity) -> Self {
-        let mut view = HouseholdsView { count: 0, classes: Vec::new(), people: 0, fed: 1.0, hungry: 0, employed: 0, goods: Vec::new() };
+        let mut view = HouseholdsView { count: 0, classes: Vec::new(), lifestyles: Vec::new(), people: 0, fed: 1.0, hungry: 0, employed: 0, goods: Vec::new() };
         let mut classes: BTreeMap<Entity, u32> = BTreeMap::new();
+        let mut lifestyles: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut goods: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut fed_total = 0.0;
         for household in world.get::<SettlementHouseholds>(settlement).into_iter().flat_map(|h| h.iter()) {
@@ -71,6 +86,9 @@ impl HouseholdsView {
             fed_total += fed;
             if let Some(class) = h.get::<HouseholdClass>() {
                 *classes.entry(class.0).or_default() += 1;
+            }
+            if let Some(lifestyle) = h.get::<HouseholdLifestyle>() {
+                *lifestyles.entry(lifestyle.0).or_default() += 1;
             }
             for (&r, &n) in h.get::<HouseholdInventory>().into_iter().flat_map(|i| &i.0) {
                 *goods.entry(r).or_default() += n;
@@ -87,6 +105,19 @@ impl HouseholdsView {
             })
             .collect();
         view.classes.sort_by(|a, b| a.name.cmp(&b.name));
+        view.lifestyles = lifestyles
+            .into_iter()
+            .filter_map(|(lifestyle, count)| {
+                let l = world.get_entity(lifestyle).ok()?;
+                Some(HouseholdLifestyleView {
+                    id: l.get::<LifestyleId>()?.0.clone(),
+                    name: l.get::<LifestyleName>()?.0.clone(),
+                    efficiency: l.get::<LifestyleEfficiency>()?.0,
+                    count,
+                })
+            })
+            .collect();
+        view.lifestyles.sort_by(|a, b| b.efficiency.total_cmp(&a.efficiency).then_with(|| a.name.cmp(&b.name)));
         view.goods = ResourceAmountView::listed(world, &goods);
         view
     }

@@ -1,5 +1,5 @@
 //! ECS components. Naming rule: every component is prefixed with the entity it belongs to
-//! (`Building*`, `BuildingKind*`, `Currency*`, `Field*`, `Forest*`, `Ground*`, `Hill*`, `Household*`, `Kingdom*`, `Land*`, `Marsh*`, `Mountain*`, `Population*`, `Resource*`, `River*`, `Road*`, `Settlement*`), and lives in that entity's file.
+//! (`Building*`, `BuildingKind*`, `Currency*`, `Field*`, `Forest*`, `Ground*`, `Hill*`, `Household*`, `Kingdom*`, `Land*`, `Lifestyle*`, `Marsh*`, `Mountain*`, `Population*`, `Resource*`, `River*`, `Road*`, `Settlement*`), and lives in that entity's file.
 
 mod building;
 mod buildingkind;
@@ -11,6 +11,7 @@ mod hill;
 mod household;
 mod kingdom;
 mod land;
+mod lifestyle;
 mod marsh;
 mod mountain;
 mod population;
@@ -29,6 +30,7 @@ pub use hill::*;
 pub use household::*;
 pub use kingdom::*;
 pub use land::*;
+pub use lifestyle::*;
 pub use marsh::*;
 pub use mountain::*;
 pub use population::*;

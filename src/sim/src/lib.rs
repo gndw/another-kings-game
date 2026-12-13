@@ -32,6 +32,7 @@ impl Simulation {
                 systems::sowing_fields,
                 systems::feeding_households,
                 systems::staffing_buildings,
+                systems::measuring_efficiency,
                 systems::feeding_buildings,
                 systems::consuming_resources,
                 systems::producing_resources,
@@ -51,7 +52,9 @@ impl Simulation {
         // Before the first day, staff the buildings and work out each town's reserves, so the game
         // opens with people at work and day 1's harvest is stored as goods the town needs.
         let mut on_start = Schedule::default();
-        on_start.add_systems((systems::staffing_buildings, systems::assessing_demands, systems::listing_offers).chain());
+        on_start.add_systems(
+            (systems::staffing_buildings, systems::measuring_efficiency, systems::assessing_demands, systems::listing_offers).chain(),
+        );
         on_start.run(&mut world);
 
         let mut tick = Schedule::default();

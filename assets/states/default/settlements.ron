@@ -1,7 +1,7 @@
 // Settlements of the Varrow Isles when the game starts: part of the default state. The definitions it
 // refers to (map.ron, buildings.ron, resources.ron, currencies.ron) are in assets/def. A land holds at most one
 // settlement. Who lives in them is in households.ron: after changing what one has built, match its
-// households to the work there is.
+// households to the work there is, or some live without a job and some places stay empty.
 //
 // land: the `id` of a land in map.ron
 // position: where the settlement is drawn; must lie inside its land.

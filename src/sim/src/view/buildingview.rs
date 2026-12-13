@@ -56,6 +56,8 @@ pub struct BuildingView {
     /// How many workers it got today, out of how many it needs.
     pub staff_assigned: u32,
     pub staff_needed: u32,
+    /// How well its workers work, from 0 to 1, on average; `None` if it produces nothing.
+    pub efficiency: Option<f32>,
     /// What it consumes each day to stay active (its workers live on
     /// their pay).
     pub consumes: Vec<ResourceAmountView>,
@@ -253,6 +255,7 @@ impl BuildingView {
                 .unwrap_or_default(),
             staff_assigned: staff.assigned,
             staff_needed: staff.needed,
+            efficiency: b.get::<BuildingEfficiency>().map(|e| e.0),
             consumes: daily_needs(kind.get::<BuildingKindConsumes>(), count)
                 .into_iter()
                 .filter_map(|(r, n)| ResourceAmountView::of(world, r, n))

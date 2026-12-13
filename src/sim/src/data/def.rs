@@ -5,7 +5,7 @@
 //! `grounds.ron`, `currencies.ron`, `resources.ron`, `populations.ron` and `buildings.ron` the economy's definitions;
 //! `calendar.ron` the calendar and clock. And how they are loaded, checked and spawned.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::path::Path;
 
@@ -131,12 +131,26 @@ pub struct ResourceDef {
     pub price: BTreeMap<String, u64>,
 }
 
-/// A population class: what its households need each day.
+/// A population class: how its households live.
 #[derive(Debug, Clone, Deserialize)]
 pub struct PopulationDef {
     pub id: String,
     pub name: String,
-    /// Every size its households can have, with what one that size needs each day.
+    /// The `id` of the lifestyle a household takes up when it gets a job, and of the one it lives
+    /// without a job.
+    pub with_job: String,
+    pub without_job: String,
+    pub lifestyles: Vec<LifestyleDef>,
+}
+
+/// A way households of a population class can live.
+#[derive(Debug, Clone, Deserialize)]
+pub struct LifestyleDef {
+    pub id: String,
+    pub name: String,
+    /// How well a worker works (0 to 1) when its household has all it needs.
+    pub efficiency: f32,
+    /// Every size a household can have, with what one that size needs each day.
     pub households: Vec<HouseholdNeedsDef>,
 }
 
@@ -262,6 +276,8 @@ pub struct HouseholdDef {
     pub class: String,
     /// One of the sizes its class lists.
     pub size: u32,
+    /// The `id` of one of its class's lifestyles.
+    pub lifestyle: String,
     /// The `id` of the kind of building it works in, one its settlement has; none if left out.
     #[serde(default)]
     pub job: Option<String>,
@@ -563,25 +579,45 @@ impl DataDef {
             if !population_ids.insert(p.id.as_str()) {
                 problems.push(format!("duplicate population id `{}`", p.id));
             }
-            if p.households.is_empty() {
-                problems.push(format!("population `{}` lists no household sizes", p.id));
-            }
-            let mut sizes = HashSet::new();
-            for h in &p.households {
-                let what = format!("population `{}` household of {}", p.id, h.size);
-                if h.size == 0 {
-                    problems.push(format!("{what}: a household has at least 1 person"));
-                }
-                if !sizes.insert(h.size) {
+            let mut lifestyle_ids = HashSet::new();
+            let mut class_sizes: Option<BTreeSet<u32>> = None;
+            for l in &p.lifestyles {
+                let what = format!("population `{}` lifestyle `{}`", p.id, l.id);
+                if !lifestyle_ids.insert(l.id.as_str()) {
                     problems.push(format!("{what} is listed twice"));
                 }
-                for a in &h.needs {
-                    if !resource_ids.contains(a.resource.as_str()) {
-                        problems.push(format!("{what} needs unknown resource `{}`", a.resource));
+                if !(0.0..=1.0).contains(&l.efficiency) {
+                    problems.push(format!("{what} has efficiency {}; it goes from 0 to 1", l.efficiency));
+                }
+                if l.households.is_empty() {
+                    problems.push(format!("{what} lists no household sizes"));
+                }
+                let mut sizes = BTreeSet::new();
+                for h in &l.households {
+                    let what = format!("{what} household of {}", h.size);
+                    if h.size == 0 {
+                        problems.push(format!("{what}: a household has at least 1 person"));
                     }
-                    if a.amount == 0 {
-                        problems.push(format!("{what} needs 0 of `{}`; leave it out instead", a.resource));
+                    if !sizes.insert(h.size) {
+                        problems.push(format!("{what} is listed twice"));
                     }
+                    for a in &h.needs {
+                        if !resource_ids.contains(a.resource.as_str()) {
+                            problems.push(format!("{what} needs unknown resource `{}`", a.resource));
+                        }
+                        if a.amount == 0 {
+                            problems.push(format!("{what} needs 0 of `{}`; leave it out instead", a.resource));
+                        }
+                    }
+                }
+                // A household keeps its size when its lifestyle changes.
+                if class_sizes.get_or_insert_with(|| sizes.clone()) != &sizes {
+                    problems.push(format!("{what} lists other household sizes than the first lifestyle"));
+                }
+            }
+            for (field, id) in [("with_job", &p.with_job), ("without_job", &p.without_job)] {
+                if !lifestyle_ids.contains(id.as_str()) {
+                    problems.push(format!("population `{}` `{field}` is unknown lifestyle `{id}`", p.id));
                 }
             }
         }
@@ -844,7 +880,6 @@ impl DataDef {
             let places = |b: &BuildingDef| b.workers.iter().filter(|w| w.population == class).map(|w| w.count).sum::<u32>();
             s.buildings.iter().filter(|b| b.kind == kind).map(|b| buildings_by_id.get(kind).map_or(0, |k| places(k) * b.count)).sum()
         };
-        let mut living: BTreeMap<(&str, &str), u32> = BTreeMap::new();
         let mut working: BTreeMap<(&str, &str, &str), u32> = BTreeMap::new();
         for (i, h) in self.households.iter().enumerate() {
             let what = format!("household {} (in `{}`)", i + 1, h.settlement);
@@ -857,12 +892,18 @@ impl DataDef {
                     problems.push(format!("{what} is of unknown population class `{}`", h.class));
                     continue;
                 }
-                Some(p) if !p.households.iter().any(|s| s.size == h.size) => {
-                    problems.push(format!("{what} has size {}, which `{}` doesn't list", h.size, h.class));
-                }
-                Some(_) => {}
+                Some(p) => match p.lifestyles.iter().find(|l| l.id == h.lifestyle) {
+                    None => problems.push(format!("{what} has unknown lifestyle `{}`", h.lifestyle)),
+                    Some(l) => {
+                        if !l.households.iter().any(|s| s.size == h.size) {
+                            problems.push(format!("{what} has size {}, which `{}` doesn't list", h.size, h.class));
+                        }
+                        if h.job.is_none() && h.lifestyle != p.without_job {
+                            problems.push(format!("{what} has no job, so its lifestyle must be `{}`", p.without_job));
+                        }
+                    }
+                },
             }
-            *living.entry((&h.settlement, &h.class)).or_default() += 1;
             if let Some(job) = &h.job {
                 if settlement.buildings.iter().any(|b| b.kind == *job) {
                     *working.entry((&h.settlement, job, &h.class)).or_default() += 1;
@@ -883,16 +924,6 @@ impl DataDef {
             let places = workplaces(settlements_by_id[id], kind, class);
             if count > places {
                 problems.push(format!("settlement `{id}` has {count} `{class}` households working in `{kind}`, which has work for only {places}"));
-            }
-        }
-        // A household without a job has no way to live yet, so a town may not start with more than it can
-        // give work.
-        for ((id, class), count) in living {
-            let s = settlements_by_id[id];
-            let kinds: HashSet<_> = s.buildings.iter().map(|b| b.kind.as_str()).collect();
-            let jobs: u32 = kinds.into_iter().map(|kind| workplaces(s, kind, class)).sum();
-            if count > jobs {
-                problems.push(format!("settlement `{id}` has {count} `{class}` households, but its buildings have work for only {jobs}"));
             }
         }
 
@@ -1032,7 +1063,7 @@ impl DataDef {
     }
 
     /// Insert the calendar, the start date and the clock (slowest speed, paused) as resources, and
-    /// spawn one entity per ground, currency, resource, population class, building kind, land, settlement, household, building, kingdom, road, river, mountain, hill, forest,
+    /// spawn one entity per ground, currency, resource, population class, lifestyle, building kind, land, settlement, household, building, kingdom, road, river, mountain, hill, forest,
     /// marsh and field patch.
     pub fn spawn(&self, world: &mut World) {
         world.insert_resource(Calendar { months: self.calendar.months.clone(), speeds: self.calendar.speeds.clone() });
@@ -1066,25 +1097,33 @@ impl DataDef {
         let amounts = |list: &[ResourceAmountDef]| -> Vec<ResourceAmount> {
             list.iter().map(|a| ResourceAmount { resource: resource_entity[a.resource.as_str()], amount: a.amount }).collect()
         };
-        let population_entity: HashMap<_, _> = self
-            .populations
-            .iter()
-            .map(|p| {
-                let entity = world
+        let mut population_entity = HashMap::new();
+        let mut lifestyle_entity = HashMap::new();
+        for p in &self.populations {
+            for l in &p.lifestyles {
+                let mut sizes: Vec<SizeNeeds> =
+                    l.households.iter().map(|h| SizeNeeds { size: h.size, needs: amounts(&h.needs) }).collect();
+                sizes.sort_by_key(|s| s.size);
+                let lifestyle = world
                     .spawn((
-                        PopulationId(p.id.clone()),
-                        PopulationName(p.name.clone()),
-                        PopulationNeeds({
-                            let mut sizes: Vec<SizeNeeds> =
-                                p.households.iter().map(|h| SizeNeeds { size: h.size, needs: amounts(&h.needs) }).collect();
-                            sizes.sort_by_key(|s| s.size);
-                            sizes
-                        }),
+                        LifestyleId(l.id.clone()),
+                        LifestyleName(l.name.clone()),
+                        LifestyleEfficiency(l.efficiency),
+                        LifestyleNeeds(sizes),
                     ))
                     .id();
-                (p.id.as_str(), entity)
-            })
-            .collect();
+                lifestyle_entity.insert((p.id.as_str(), l.id.as_str()), (lifestyle, l.efficiency));
+            }
+            let of = |id: &str| lifestyle_entity[&(p.id.as_str(), id)].0;
+            let population = world
+                .spawn((
+                    PopulationId(p.id.clone()),
+                    PopulationName(p.name.clone()),
+                    PopulationLifestyles { with_job: of(&p.with_job), without_job: of(&p.without_job) },
+                ))
+                .id();
+            population_entity.insert(p.id.as_str(), population);
+        }
         let mut building_kind_entity = HashMap::new();
         for b in &self.buildings {
             let mut kind = world.spawn((
@@ -1199,6 +1238,10 @@ impl DataDef {
                 if kind.is_some_and(|k| k.port.is_some()) {
                     building.insert(BuildingMarket::default());
                 }
+                // How efficient the workers of one that produces are is worked out each day.
+                if kind.is_some_and(|k| !k.produces.is_empty()) {
+                    building.insert(BuildingEfficiency(1.0));
+                }
                 // Batches are already under way; a crop is as far along as its `worked_days` say.
                 if let Some(per_days) = kind.and_then(|k| k.per_days) {
                     building.insert(BuildingCycle::running(per_days));
@@ -1219,12 +1262,15 @@ impl DataDef {
             }
         }
         for h in &self.households {
+            let (lifestyle, efficiency) = lifestyle_entity[&(h.class.as_str(), h.lifestyle.as_str())];
             let mut household = world.spawn((
                 HouseholdSettlement(settlement_entities[h.settlement.as_str()]),
                 HouseholdClass(population_entity[h.class.as_str()]),
+                HouseholdLifestyle(lifestyle),
                 HouseholdSize(h.size),
                 HouseholdInventory(h.inventory.iter().map(|(id, &n)| (resource_entity[id.as_str()], n)).collect()),
                 HouseholdFed(1.0),
+                HouseholdEfficiency(efficiency),
             ));
             if let Some(job) = &h.job {
                 household.insert(HouseholdJob(building_entities[&(h.settlement.as_str(), job.as_str())]));

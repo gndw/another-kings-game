@@ -5,11 +5,12 @@ interface HouseholdCardProps {
   households: HouseholdsView;
 }
 
-/** A settlement's households: how many of each class, how well they lived today, their jobs and goods. */
+/** A settlement's households: how many of each class, how they live, their jobs and goods. */
 const HouseholdCard = ({ households }: HouseholdCardProps) => {
 
   const fed = Math.round(households.fed * 100);
   const jobless = households.count - households.employed;
+  const lifestyles = households.lifestyles.map((l) => `${formatNumber(l.count)} ${l.name.toLowerCase()}`).join(" · ");
   const owned = households.goods.map((g) => `${formatNumber(g.amount)} ${g.name}`).join(", ") || "nothing";
 
   return (
@@ -26,6 +27,7 @@ const HouseholdCard = ({ households }: HouseholdCardProps) => {
         {formatNumber(households.people)} people · {formatNumber(households.employed)} working
         {jobless > 0 && ` · ${formatNumber(jobless)} without a job`}
       </div>
+      {lifestyles && <div className="text-muted-foreground">Living: {lifestyles}</div>}
       {households.hungry > 0 && <div>{formatNumber(households.hungry)} hungry households</div>}
       <div className="text-muted-foreground">Own {owned}</div>
     </div>

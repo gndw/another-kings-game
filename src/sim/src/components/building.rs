@@ -50,6 +50,11 @@ impl BuildingStaff {
     }
 }
 
+/// How well its workers work today, from 0 to 1: the average of their `HouseholdEfficiency`
+/// (`measuring_efficiency`). It scales what the building produces. Only on buildings that produce.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct BuildingEfficiency(pub f32);
+
 /// Whether it worked today: a building with workers whose internal storage held all it
 /// consumes is `Active`; one without is `Inactive` and gets no work done. A storehouse holds its goods either way.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -65,8 +70,8 @@ pub enum BuildingCrop {
     /// Nothing grows: between harvest and sowing, or because it wasn't there to sow.
     #[default]
     Resting,
-    /// `worked` is the full days of work done on it so far: a day with all its workers, all well
-    /// fed, counts as 1.
+    /// `worked` is the full days of work done on it so far: a day with all its workers, all at full
+    /// efficiency, counts as 1.
     Growing { worked: f32 },
     /// It is being brought in, an equal part each day. `grown` is the share (0 to 1) of a full
     /// crop it grew to, `days` how many days of the harvest have passed.
@@ -81,7 +86,7 @@ pub struct BuildingCycle {
     /// The day of the cycle, from 1 to its length; 0 before the first day.
     pub day: u32,
     /// The work done on each of the last days, one full cycle of them, oldest first: 1 for a day
-    /// with all its workers, all well fed.
+    /// with all its workers, all at full efficiency.
     pub work: VecDeque<f32>,
 }
 

@@ -13,6 +13,7 @@ mod feeding_buildings;
 mod feeding_households;
 mod kingdom_stores;
 mod listing_offers;
+mod measuring_efficiency;
 mod paying_households;
 mod producing_resources;
 mod recording_actions;
@@ -30,6 +31,7 @@ pub use feeding_buildings::*;
 pub use feeding_households::*;
 pub use kingdom_stores::*;
 pub use listing_offers::*;
+pub use measuring_efficiency::*;
 pub use paying_households::*;
 pub use producing_resources::*;
 pub use recording_actions::*;
@@ -40,7 +42,7 @@ pub use trading_kingdoms::*;
 pub use trading_port::*;
 
 /// The schedule run every day, after the date has moved on. Add daily systems to it in
-/// `Simulation::new`. It runs `sowing_fields`, `feeding_households`, `staffing_buildings`, `feeding_buildings`,
+/// `Simulation::new`. It runs `sowing_fields`, `feeding_households`, `staffing_buildings`, `measuring_efficiency`, `feeding_buildings`,
 /// `consuming_resources`, `producing_resources`, `assessing_demands`, `stewarding_trade`,
 /// `listing_offers`, `trading_kingdoms`, `trading_port` and `paying_households`, in that order.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]

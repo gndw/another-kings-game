@@ -3,26 +3,56 @@
 // Add a class here and use it in households.ron and buildings.ron; no code changes needed.
 //
 // A household is the people under one roof. One of them works; the others are children, the old and
-// those who keep house. It lives on what it owns: each day it uses up its needs, and if it has a job
-// the town pays it the same again from the storehouses. A household without a job gets nothing.
+// those who keep house. It lives on what it owns: each day it uses up what its lifestyle needs, and if
+// it has a job the town pays it the same again from the storehouses.
 // The households themselves are part of each state (households.ron).
 //
 // id: what households.ron and buildings.ron refer to.
 // name: shown in the UI.
-// households: every size (people) a household of the class can have, with what one that size needs
-//             each day, as (resource, amount), in whole numbers. 1 crop is about 1 kg of grain; 1 wood
-//             is about 1 kg of firewood. Children eat less and everyone shares one fire, so a bigger
-//             household needs less for each person.
+// with_job, without_job: the `id` of the lifestyle a household takes up when it gets a job, and of the
+//                        one it lives without a job.
+// lifestyles: the ways a household of the class can live:
+//   id: what households.ron refers to.
+//   name: shown in the UI.
+//   efficiency: how well its worker works, from 0 to 1, when the household has all it needs. The less of
+//               it it has, the closer that falls to the efficiency of the lifestyle without a job.
+//   households: every size (people) a household can have, the same ones in every lifestyle, with what
+//               one that size needs each day, as (resource, amount), in whole numbers; an empty list if
+//               nothing. 1 crop is about 1 kg of grain; 1 wood is about 1 kg of firewood. Children eat
+//               less and everyone shares one fire, so a bigger household needs less for each person.
 [
     (
         id: "peasant",
         name: "Peasant",
-        households: [
-            (size: 1, needs: [(resource: "crop", amount: 1), (resource: "wood", amount: 1)]),
-            (size: 2, needs: [(resource: "crop", amount: 2), (resource: "wood", amount: 1)]),
-            (size: 3, needs: [(resource: "crop", amount: 2), (resource: "wood", amount: 1)]),
-            (size: 4, needs: [(resource: "crop", amount: 3), (resource: "wood", amount: 2)]),
-            (size: 5, needs: [(resource: "crop", amount: 4), (resource: "wood", amount: 2)]),
+        with_job: "modest",
+        without_job: "wretched",
+        lifestyles: [
+            (
+                // Enough bread and a warm hearth.
+                id: "modest",
+                name: "Modest",
+                efficiency: 1.0,
+                households: [
+                    (size: 1, needs: [(resource: "crop", amount: 1), (resource: "wood", amount: 1)]),
+                    (size: 2, needs: [(resource: "crop", amount: 2), (resource: "wood", amount: 1)]),
+                    (size: 3, needs: [(resource: "crop", amount: 2), (resource: "wood", amount: 1)]),
+                    (size: 4, needs: [(resource: "crop", amount: 3), (resource: "wood", amount: 2)]),
+                    (size: 5, needs: [(resource: "crop", amount: 4), (resource: "wood", amount: 2)]),
+                ],
+            ),
+            (
+                // The worst there is: living on scraps and what it can beg or gather.
+                id: "wretched",
+                name: "Wretched",
+                efficiency: 0.25,
+                households: [
+                    (size: 1, needs: []),
+                    (size: 2, needs: []),
+                    (size: 3, needs: []),
+                    (size: 4, needs: []),
+                    (size: 5, needs: []),
+                ],
+            ),
         ],
     ),
 ]

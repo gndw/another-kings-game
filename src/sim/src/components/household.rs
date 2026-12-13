@@ -16,7 +16,13 @@ pub struct HouseholdSettlement(pub Entity);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct HouseholdClass(pub Entity);
 
-/// How many people it has, working or not. One of the sizes its class lists in `PopulationNeeds`.
+/// How it lives (a lifestyle entity of its class): what it needs each day and how well its worker works.
+/// It takes up its class's `with_job` when it gets a job, and lives its `without_job` while it has none
+/// (`staffing_buildings`).
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HouseholdLifestyle(pub Entity);
+
+/// How many people it has, working or not. One of the sizes its lifestyle lists in `LifestyleNeeds`.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HouseholdSize(pub u32);
 
@@ -49,6 +55,11 @@ impl HouseholdInventory {
 }
 
 /// How well it lived today, from 0 (nothing) to 1 (all it needs): the smallest share it had of any of
-/// its needs. Its worker does that share of a day's work.
+/// its needs.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct HouseholdFed(pub f32);
+
+/// How well its worker works today, from 0 to 1: its lifestyle's efficiency if it had all it needs, and
+/// less the less it had (`feeding_households`).
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct HouseholdEfficiency(pub f32);

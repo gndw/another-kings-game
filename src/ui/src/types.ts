@@ -117,6 +117,8 @@ export interface BuildingView {
   /** How many workers it got today, out of how many it needs. */
   staffAssigned: number;
   staffNeeded: number;
+  /** How well its workers work, from 0 to 1, on average; null if it produces nothing. */
+  efficiency: number | null;
   /** What it consumes each day to stay active (its workers live on their pay). */
   consumes: ResourceAmountView[];
 }
@@ -256,6 +258,8 @@ export interface HouseholdsView {
   count: number;
   /** How many of each population class, by name. */
   classes: HouseholdClassView[];
+  /** How many live each lifestyle, the most efficient first. */
+  lifestyles: HouseholdLifestyleView[];
   /** Everyone in them, working or not. */
   people: number;
   /** How well they lived today, from 0 to 1, on average. */
@@ -272,6 +276,15 @@ export interface HouseholdsView {
 export interface HouseholdClassView {
   id: string;
   name: string;
+  count: number;
+}
+
+/** How many of a settlement's households live one lifestyle (`populations.ron`). */
+export interface HouseholdLifestyleView {
+  id: string;
+  name: string;
+  /** How well it lets one work, from 0 to 1. */
+  efficiency: number;
   count: number;
 }
 
