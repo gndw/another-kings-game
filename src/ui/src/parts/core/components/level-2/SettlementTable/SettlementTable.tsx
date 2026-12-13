@@ -12,11 +12,12 @@ import type { SettlementRowView } from "@/types";
 
 interface SettlementTableProps {
   settlements: SettlementRowView[];
+  onOpen: (settlementId: string) => void;
 }
 
 const HEAD = "text-[11px] tracking-[0.15em] text-muted-foreground uppercase";
 
-const SettlementTable = ({ settlements }: SettlementTableProps) => {
+const SettlementTable = ({ settlements, onOpen }: SettlementTableProps) => {
 
   return (
     <div className="rounded-sm border bg-card">
@@ -41,11 +42,11 @@ const SettlementTable = ({ settlements }: SettlementTableProps) => {
             </TableRow>
           )}
           {settlements.map((s, i) => (
-            <TableRow key={s.id}>
+            <TableRow key={s.id} className="cursor-pointer" onClick={() => onOpen(s.id)}>
               <TableCell className="text-right text-muted-foreground tabular-nums">{i + 1}</TableCell>
               <TableCell className="font-semibold">
                 <span className="inline-flex items-center gap-2">
-                  {s.name}
+                  <button type="button" className="cursor-pointer font-semibold hover:underline">{s.name}</button>
                   {s.isCapital && <Badge variant="outline" className="h-5 px-1.5 text-[10px] tracking-[0.15em] uppercase">Capital</Badge>}
                 </span>
               </TableCell>

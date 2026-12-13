@@ -11,11 +11,12 @@ pub fn consuming_resources(
         &BuildingCount,
         &BuildingStaff,
         &mut BuildingInternalStorage,
+        &mut BuildingSupplied,
         Option<&mut BuildingEfficiency>,
     )>,
     kinds: Query<&BuildingKindConsumes>,
 ) {
-    for (building, of_kind, count, staff, mut storage, efficiency) in &mut buildings {
+    for (building, of_kind, count, staff, mut storage, mut supplied, efficiency) in &mut buildings {
         // Without workers it uses up nothing.
         let Ok(consumes) = kinds.get(of_kind.0) else { continue };
         if staff.share() == 0.0 {
@@ -31,6 +32,7 @@ pub fn consuming_resources(
             share = share.min(got as f32 / n as f32);
             used.push((r, got));
         }
+        supplied.0 = share;
         log.write_batch(ActionMessage::of(building, used, Action::Consumed));
 
         // Short of any of it, its workers get that much less done today.

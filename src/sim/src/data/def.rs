@@ -1329,7 +1329,7 @@ impl DataDef {
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
                 // The administration's demands and reserves are worked out each day.
                 if kind.is_some_and(|k| k.administers) {
-                    building.insert((BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
+                    building.insert((BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
                 }
                 // The steward's office holds the kingdom's money; it and the ports list what is for trade.
                 if kind.is_some_and(|k| k.stewards) {
@@ -1352,6 +1352,10 @@ impl DataDef {
                 }
                 if kind.is_some_and(|k| k.season.is_some()) {
                     building.insert(b.worked_days.map_or(BuildingCrop::Resting, |days| BuildingCrop::Growing { worked: days as f32 }));
+                }
+                // Nothing is short before the first day.
+                if kind.is_some_and(|k| !k.consumes.is_empty()) {
+                    building.insert(BuildingSupplied(1.0));
                 }
                 // Internal storage starts empty.
                 if kind.is_some_and(|k| !k.produces.is_empty() || !k.consumes.is_empty()) {

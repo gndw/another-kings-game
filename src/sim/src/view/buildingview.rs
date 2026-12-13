@@ -50,6 +50,8 @@ pub struct BuildingView {
     pub internal_storage: Vec<InternalStorageView>,
     /// What it is producing; `None` if it produces nothing.
     pub production: Option<ProductionView>,
+    /// How much of what it consumes it had today, from 0 to 1; `None` if it consumes nothing.
+    pub supplied: Option<f32>,
     /// Who works it: how many of each class it needs.
     pub workers: Vec<WorkersView>,
     /// How many workers it got today, out of how many it needs.
@@ -85,6 +87,16 @@ pub struct MarketView {
     pub demand: Vec<ResourceAmountView>,
     /// How much of anything it also buys from other kingdoms to resell overseas.
     pub resale: u32,
+}
+
+impl MarketView {
+    pub fn of(world: &World, market: &BuildingMarket) -> Self {
+        MarketView {
+            supply: ResourceAmountView::listed(world, &market.supply),
+            demand: ResourceAmountView::listed(world, &market.demand),
+            resale: market.resale,
+        }
+    }
 }
 
 /// What a building holds of one resource in its internal storage, out of its room for it.
@@ -194,11 +206,7 @@ impl BuildingView {
             retails: kind.contains::<BuildingKindMarketplace>(),
             stewards: kind.contains::<BuildingKindStewardship>(),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
-            market: b.get::<BuildingMarket>().map(|m| MarketView {
-                supply: ResourceAmountView::listed(world, &m.supply),
-                demand: ResourceAmountView::listed(world, &m.demand),
-                resale: m.resale,
-            }),
+            market: b.get::<BuildingMarket>().map(|m| MarketView::of(world, m)),
             internal_storage: kind
                 .get::<BuildingKindInternalStorage>()
                 .map(|kind_storage| {
@@ -219,6 +227,7 @@ impl BuildingView {
                 })
                 .unwrap_or_default(),
             production: ProductionView::of(world, kind, count, work, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()),
+            supplied: b.get::<BuildingSupplied>().map(|s| s.0),
             workers: kind
                 .get::<BuildingKindWorkers>()
                 .map(|w| {

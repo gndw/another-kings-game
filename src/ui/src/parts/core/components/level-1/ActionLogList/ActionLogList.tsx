@@ -64,16 +64,22 @@ const ActionLogList = ({ entries }: ActionLogListProps) => {
               const trade = ["shipped", "received", "sold", "bought"].includes(e.kind);
               return (
                 <li key={i} className={`col-span-3 grid grid-cols-subgrid ${trade ? "text-foreground" : "text-muted-foreground"}`}>
-                  <span className="text-[10px] tracking-wider uppercase">{tag}</span>
-                  <span className="truncate" title={subject}>{subject}</span>
-                  <span className="text-right">
+                  <span className="col-start-1 row-start-1 text-[10px] tracking-wider uppercase">{tag}</span>
+                  <span className="col-start-2 row-start-1 truncate" title={subject}>{subject}</span>
+                  <span className="col-start-3 row-start-1 text-right">
                     {e.goods.map((g) => (
                       <span key={g.id} className="block">
                         {formatNumber(g.amount)} {g.name}
                       </span>
                     ))}
-                    {e.money !== null && <span className="block">{e.goods.length > 0 && "for "}{formatCoins(e.money)}</span>}
                   </span>
+                  {/* Sums are long: below the goods they span both columns, leaving room for names. */}
+                  {e.money !== null && (
+                    <span className={`col-span-2 col-start-2 text-right ${e.goods.length > 0 ? "row-start-2" : "row-start-1"}`}>
+                      {e.goods.length > 0 && "for "}
+                      {formatCoins(e.money)}
+                    </span>
+                  )}
                 </li>
               );
             })}
