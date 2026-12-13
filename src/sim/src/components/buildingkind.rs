@@ -110,6 +110,25 @@ pub struct BuildingKindUnneededGoodsShare(pub f32);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindStewardship;
 
+/// Trades overseas for its kingdom. Only on ports. The shares are of `ResourcePrice`; selling below
+/// and buying above it makes neighbours the better partners, and keeps reselling from paying forever.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BuildingKindPort {
+    /// How many goods one port can ship a day, in and out together, with all its workers.
+    pub cargo_per_day: u32,
+    pub sells_at: f64,
+    pub buys_at: f64,
+    /// What it pays other kingdoms for goods it resells.
+    pub resale_at: f64,
+}
+
+impl BuildingKindPort {
+    /// The goods `count` ports can ship today with `staffed` (0 to 1) of their workers.
+    pub fn cargo(&self, count: u32, staffed: f32) -> u32 {
+        scale(self.cargo_per_day * count, staffed)
+    }
+}
+
 /// How much it can store, all resources together. Only on storage kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindCapacity(pub u32);

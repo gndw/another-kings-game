@@ -147,6 +147,37 @@ pub struct BuildingDemands(pub BTreeMap<Entity, u32>);
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingReserves(pub BTreeMap<Entity, u32>);
 
+/// What its town must keep before the kingdom sells any of it, amount by resource entity: like
+/// `BuildingReserves`, but always enough to last until the next harvest, even while this one is
+/// still coming in. Only on administration buildings; set by `assessing_demands`.
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingProvisions(pub BTreeMap<Entity, u32>);
+
+/// The kingdom's gold. Only on steward's offices; starts from `treasury` in `settlements.ron`. Gold is
+/// not a resource: it takes no room in storehouses.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
+pub struct BuildingTreasury(pub f64);
+
+/// What the kingdom offers to sell and wants to buy today, set by its steward (`listing_offers`). On
+/// steward's offices, where the other kingdoms' stewards read it (`trading_kingdoms`), and on ports,
+/// for what is left to trade overseas (`trading_port`).
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingMarket {
+    pub supply: BTreeMap<Entity, u32>,
+    pub demand: BTreeMap<Entity, u32>,
+    /// How much of anything it also buys from other kingdoms to resell overseas: the cargo room its
+    /// ports have to spare. 0 for a kingdom without a port, and on the ports themselves.
+    pub resale: u32,
+}
+
+impl BuildingMarket {
+    /// Take `amount` of `resource` off the list it is on.
+    pub fn traded(&mut self, resource: Entity, amount: u32) {
+        take(&mut self.supply, resource, amount);
+        take(&mut self.demand, resource, amount);
+    }
+}
+
 /// What a building holds of its own, amount by resource entity: what was delivered for it
 /// to consume, and its output, until the administration collects it. Each resource up to its kind's
 /// `BuildingKindInternalStorage` capacity times its count. Only on buildings whose kind has one;

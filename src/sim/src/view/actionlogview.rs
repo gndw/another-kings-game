@@ -28,6 +28,9 @@ pub struct ActionLogEntryView {
     /// For `shipped`: the name of the town the goods went to; for `received`, the one they came
     /// from.
     pub other_settlement: Option<String>,
+    /// For `sold` and `bought`: the name of the other kingdom (`None`: overseas), and the gold paid.
+    pub other_kingdom: Option<String>,
+    pub gold: Option<f64>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -39,6 +42,8 @@ pub enum ActionKindView {
     Delivered,
     Shipped,
     Received,
+    Sold,
+    Bought,
 }
 
 impl ActionLogEntryView {
@@ -52,6 +57,7 @@ impl ActionLogEntryView {
             Some(world.get::<BuildingKindName>(kind)?.0.clone())
         };
         let settlement_name = |s: Entity| world.get::<SettlementName>(s).map(|n| n.0.clone());
+        let kingdom_name = |k: Entity| world.get::<KingdomName>(k).map(|n| n.0.clone());
         let calendar = world.resource::<Calendar>();
         world
             .resource::<ActionLog>()
@@ -67,6 +73,14 @@ impl ActionLogEntryView {
                     Action::Delivered { to, goods } => (ActionKindView::Delivered, goods, building_name(*to), None),
                     Action::Shipped { to, goods } => (ActionKindView::Shipped, goods, None, settlement_name(*to)),
                     Action::Received { from, goods } => (ActionKindView::Received, goods, None, settlement_name(*from)),
+                    Action::Sold { goods, .. } => (ActionKindView::Sold, goods, None, None),
+                    Action::Bought { goods, .. } => (ActionKindView::Bought, goods, None, None),
+                };
+                let (other_kingdom, gold) = match e.action {
+                    Action::Sold { to: other, gold, .. } | Action::Bought { from: other, gold, .. } => {
+                        (other.and_then(kingdom_name), Some(gold))
+                    }
+                    _ => (None, None),
                 };
                 Some(ActionLogEntryView {
                     year: e.date.year,
@@ -81,6 +95,8 @@ impl ActionLogEntryView {
                     goods: goods.iter().filter_map(|a| ResourceAmountView::of(world, a.resource, a.amount)).collect(),
                     to,
                     other_settlement,
+                    other_kingdom,
+                    gold,
                 })
             })
             .collect()

@@ -107,6 +107,8 @@ pub struct GroundDef {
 pub struct ResourceDef {
     pub id: String,
     pub name: String,
+    /// In gold per 1,000.
+    pub price: f64,
 }
 
 /// A population class: what one person of it needs each day.
@@ -163,6 +165,9 @@ pub struct BuildingDef {
     /// Whether it is the steward's office, which runs a kingdom's trade between its towns.
     #[serde(default)]
     pub stewards: bool,
+    /// For a port: how it trades overseas.
+    #[serde(default)]
+    pub port: Option<PortDef>,
     /// What it produces at a time: a batch every `per_days`, or a harvest a year if it has a
     /// `season`. It has exactly one of the two if it produces, else neither.
     #[serde(default)]
@@ -180,6 +185,16 @@ pub struct BuildingDef {
     /// What it costs to build.
     #[serde(default)]
     pub building_requirements: Vec<ResourceAmountDef>,
+}
+
+/// How a port trades overseas: the goods one ships a day, and the shares of a resource's price it
+/// sells at, buys at, and pays other kingdoms for goods it resells.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct PortDef {
+    pub cargo_per_day: u32,
+    pub sells_at: f64,
+    pub buys_at: f64,
+    pub resale_at: f64,
 }
 
 /// When a seasonal building sows and harvests, every year.
@@ -227,6 +242,9 @@ pub struct SettlementBuildingDef {
     /// starts. Left out, nothing was sown.
     #[serde(default)]
     pub worked_days: Option<u32>,
+    /// For the steward's office: the gold its kingdom starts with; none if left out.
+    #[serde(default)]
+    pub treasury: Option<u32>,
     /// The goods it starts with, by resource `id`; only storage buildings (with `capacity`) have
     /// one, and it must fit in the building.
     #[serde(default)]
@@ -429,6 +447,9 @@ impl DataDef {
             if !resource_ids.insert(r.id.as_str()) {
                 problems.push(format!("duplicate resource id `{}`", r.id));
             }
+            if !(r.price > 0.0) {
+                problems.push(format!("resource `{}` has price {}; it must be above 0", r.id, r.price));
+            }
         }
         let mut population_ids = HashSet::new();
         for p in &self.populations {
@@ -479,8 +500,19 @@ impl DataDef {
             if b.capacity == Some(0) {
                 problems.push(format!("building `{}` has capacity 0; leave it out instead", b.id));
             }
-            if b.produces.is_empty() && b.capacity.is_none() && !b.administers && !b.stewards {
-                problems.push(format!("building `{}` neither produces, stores, administers nor stewards anything", b.id));
+            if b.produces.is_empty() && b.capacity.is_none() && !b.administers && !b.stewards && b.port.is_none() {
+                problems.push(format!("building `{}` neither produces, stores, administers, stewards nor trades anything", b.id));
+            }
+            if let Some(p) = b.port {
+                if b.stewards {
+                    problems.push(format!("building `{}` may steward a kingdom or be a port, not both", b.id));
+                }
+                if p.cargo_per_day == 0 {
+                    problems.push(format!("building `{}` ships 0 `cargo_per_day`; it must be above 0", b.id));
+                }
+                if !(p.resale_at > 0.0 && p.resale_at <= p.sells_at && p.sells_at <= p.buys_at) {
+                    problems.push(format!("building `{}` needs 0 < `resale_at` <= `sells_at` <= `buys_at`, or its trade would lose or invent gold", b.id));
+                }
             }
             if b.administers && b.stewards {
                 problems.push(format!("building `{}` may administer a town or steward a kingdom, not both", b.id));
@@ -625,6 +657,9 @@ impl DataDef {
                     problems.push(format!("settlement `{}` has unknown building `{}`", s.id, sb.kind));
                     continue;
                 };
+                if sb.treasury.is_some() && !b.stewards {
+                    problems.push(format!("settlement `{}` `{}` has a `treasury`, but only a steward's office may", s.id, sb.kind));
+                }
                 if let Some(worked) = sb.worked_days {
                     match b.season {
                         None => problems.push(format!("settlement `{}` `{}` has `worked_days`, but only seasonal buildings may", s.id, sb.kind)),
@@ -843,7 +878,7 @@ impl DataDef {
             .iter()
             .enumerate()
             .map(|(i, r)| {
-                (r.id.as_str(), world.spawn((ResourceId(r.id.clone()), ResourceName(r.name.clone()), ResourceOrder(i))).id())
+                (r.id.as_str(), world.spawn((ResourceId(r.id.clone()), ResourceName(r.name.clone()), ResourceOrder(i), ResourcePrice(r.price))).id())
             })
             .collect();
         let amounts = |list: &[ResourceAmountDef]| -> Vec<ResourceAmount> {
@@ -907,6 +942,14 @@ impl DataDef {
             if b.stewards {
                 kind.insert(BuildingKindStewardship);
             }
+            if let Some(p) = b.port {
+                kind.insert(BuildingKindPort {
+                    cargo_per_day: p.cargo_per_day,
+                    sells_at: p.sells_at,
+                    buys_at: p.buys_at,
+                    resale_at: p.resale_at,
+                });
+            }
             if !b.workers.is_empty() {
                 kind.insert(BuildingKindWorkers(
                     b.workers
@@ -966,7 +1009,14 @@ impl DataDef {
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
                 // The administration's demands and reserves are worked out each day.
                 if kind.is_some_and(|k| k.administers) {
-                    building.insert((BuildingDemands::default(), BuildingReserves::default()));
+                    building.insert((BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
+                }
+                // The steward's office holds the kingdom's gold; it and the ports list what is for trade.
+                if kind.is_some_and(|k| k.stewards) {
+                    building.insert((BuildingTreasury(b.treasury.unwrap_or(0) as f64), BuildingMarket::default()));
+                }
+                if kind.is_some_and(|k| k.port.is_some()) {
+                    building.insert(BuildingMarket::default());
                 }
                 // Batches are already under way; a crop is as far along as its `worked_days` say.
                 if let Some(per_days) = kind.and_then(|k| k.per_days) {

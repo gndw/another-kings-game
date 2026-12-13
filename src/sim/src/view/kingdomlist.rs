@@ -14,6 +14,8 @@ pub struct KingdomRowView {
     pub capital_name: String,
     pub land_count: usize,
     pub settlement_count: usize,
+    /// The gold in its steward's office.
+    pub treasury: f64,
 }
 
 impl KingdomRowView {
@@ -36,6 +38,13 @@ impl KingdomRowView {
                     capital_name: capital.get::<SettlementName>()?.0.clone(),
                     land_count: lands.map_or(0, |l| l.lands().len()),
                     settlement_count: settlements.map_or(0, |s| s.settlements().len()),
+                    treasury: capital
+                        .get::<SettlementBuildings>()
+                        .into_iter()
+                        .flat_map(|bs| bs.iter())
+                        .filter_map(|b| world.get::<BuildingTreasury>(b))
+                        .map(|t| t.0)
+                        .sum(),
                 })
             })
             .collect();

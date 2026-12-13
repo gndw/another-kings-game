@@ -1,5 +1,5 @@
 import type { ActionLogEntryView } from "@/types";
-import { formatDate, formatNumber } from "@/utils/format";
+import { formatDate, formatGold, formatNumber } from "@/utils/format";
 
 interface ActionLogListProps {
   /** Newest first. */
@@ -21,13 +21,17 @@ const describe = (e: ActionLogEntryView): { tag: string; subject: string } => {
       return { tag: "Shipped", subject: `to ${e.otherSettlement ?? "?"}` };
     case "received":
       return { tag: "Received", subject: `from ${e.otherSettlement ?? "?"}` };
+    case "sold":
+      return { tag: "Sold", subject: `to ${e.otherKingdom ?? "overseas"}` };
+    case "bought":
+      return { tag: "Bought", subject: `from ${e.otherKingdom ?? "overseas"}` };
   }
 };
 
 /**
  * A land's action log, grouped by day, newest first. Each entry is one row: a tag for what
  * happened, what it happened to, and the goods, aligned on the right so amounts read down a column.
- * Trade between towns stands out; everything else is muted.
+ * Trade stands out; everything else is muted.
  */
 const ActionLogList = ({ entries }: ActionLogListProps) => {
 
@@ -55,7 +59,7 @@ const ActionLogList = ({ entries }: ActionLogListProps) => {
           <ul className="grid grid-cols-[4.5rem_1fr_auto] gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
             {day.entries.map((e, i) => {
               const { tag, subject } = describe(e);
-              const trade = e.kind === "shipped" || e.kind === "received";
+              const trade = ["shipped", "received", "sold", "bought"].includes(e.kind);
               return (
                 <li key={i} className={`col-span-3 grid grid-cols-subgrid ${trade ? "text-foreground" : "text-muted-foreground"}`}>
                   <span className="text-[10px] tracking-wider uppercase">{tag}</span>
@@ -66,6 +70,7 @@ const ActionLogList = ({ entries }: ActionLogListProps) => {
                         {formatNumber(g.amount)} {g.name}
                       </span>
                     ))}
+                    {e.gold !== null && <span className="block">for {formatGold(e.gold)}</span>}
                   </span>
                 </li>
               );

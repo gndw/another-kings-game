@@ -14,11 +14,12 @@ pub fn assessing_demands(
     kinds: Query<(Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
     populations: Query<&PopulationNeeds>,
     stockpiles: Query<&BuildingStockpile>,
-    mut administrations: Query<(&mut BuildingDemands, &mut BuildingReserves)>,
+    mut administrations: Query<(&mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
 ) {
     // How long until the next harvest of each resource that comes by season. While a harvest is coming
     // in, only until it is all in: saving for the next one starts then.
     let mut until_harvest: BTreeMap<Entity, u32> = BTreeMap::new();
+    let mut until_next_harvest: BTreeMap<Entity, u32> = BTreeMap::new();
     for (produces, season) in &seasonal {
         let until_next = calendar.days_until(date.year_day(), season.harvest);
         let since_last = calendar.days_until(season.harvest, season.harvest) - until_next;
@@ -28,6 +29,7 @@ pub fn assessing_demands(
         };
         for a in &produces.0 {
             until_harvest.entry(a.resource).and_modify(|d| *d = days.min(*d)).or_insert(days);
+            until_next_harvest.entry(a.resource).and_modify(|d| *d = until_next.min(*d)).or_insert(until_next);
         }
     }
 
@@ -62,11 +64,18 @@ pub fn assessing_demands(
 
         // A town without an administration keeps no reserves and posts no demands.
         let Some((administration, days)) = administration else { continue };
-        let Ok((mut demands, mut reserves)) = administrations.get_mut(administration) else { continue };
+        let Ok((mut demands, mut reserves, mut provisions)) = administrations.get_mut(administration) else { continue };
 
         // The reserve is that many days of the town's needs; for a resource that comes by season,
         // on top of what must last until the next harvest.
-        reserves.0 = needs.iter().map(|(&r, &n)| (r, n * (days + until_harvest.get(&r).copied().unwrap_or(0)))).collect();
+        let lasting = |until: &BTreeMap<Entity, u32>| -> BTreeMap<Entity, u32> {
+            needs.iter().map(|(&r, &n)| (r, n * (days + until.get(&r).copied().unwrap_or(0)))).collect()
+        };
+        reserves.0 = lasting(&until_harvest);
+
+        // What it must keep before any is sold always lasts until the next harvest, so a harvest isn't
+        // sold off while it comes in.
+        provisions.0 = lasting(&until_next_harvest);
 
         // Below half the reserve, demand the whole shortfall: one full top-up when stock runs low,
         // rather than a little every day. The steward fills it.

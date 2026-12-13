@@ -40,6 +40,12 @@ pub struct BuildingView {
     pub demands: Vec<ResourceAmountView>,
     /// Whether it is the steward's office, which runs the kingdom's trade.
     pub stewards: bool,
+    /// The kingdom's gold, in the steward's office; `None` elsewhere.
+    pub treasury: Option<f64>,
+    /// How many goods it can ship overseas a day with the workers it has; `None` if it is no port.
+    pub cargo_per_day: Option<u32>,
+    /// What the kingdom offers and wants today; only on the steward's office and ports.
+    pub market: Option<MarketView>,
     /// What it holds of its own, resource by resource, what it produces first;
     /// empty if it has no internal storage.
     pub internal_storage: Vec<InternalStorageView>,
@@ -82,6 +88,16 @@ pub struct ProductionView {
     /// For a seasonal building, the next sowing or first day of harvest.
     pub day: Option<u32>,
     pub month_name: Option<String>,
+}
+
+/// What a kingdom offers to sell and wants to buy, in `resources.ron` order.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MarketView {
+    pub supply: Vec<ResourceAmountView>,
+    pub demand: Vec<ResourceAmountView>,
+    /// How much of anything it also buys from other kingdoms to resell overseas.
+    pub resale: u32,
 }
 
 /// What a building holds of one resource in its internal storage, out of its room for it.
@@ -191,15 +207,15 @@ impl BuildingView {
                 StockpileView::new(world, c.0 * count, &s.0)
             }),
             administers: kind.contains::<BuildingKindAdministration>(),
-            demands: b
-                .get::<BuildingDemands>()
-                .map(|d| {
-                    let mut list: Vec<_> = d.0.iter().map(|(&r, &n)| (world.get::<ResourceOrder>(r).map_or(usize::MAX, |o| o.0), r, n)).collect();
-                    list.sort();
-                    list.into_iter().filter_map(|(_, r, n)| ResourceAmountView::of(world, r, n)).collect()
-                })
-                .unwrap_or_default(),
+            demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
             stewards: kind.contains::<BuildingKindStewardship>(),
+            treasury: b.get::<BuildingTreasury>().map(|t| t.0),
+            cargo_per_day: kind.get::<BuildingKindPort>().map(|p| p.cargo(count, staff.share())),
+            market: b.get::<BuildingMarket>().map(|m| MarketView {
+                supply: ResourceAmountView::listed(world, &m.supply),
+                demand: ResourceAmountView::listed(world, &m.demand),
+                resale: m.resale,
+            }),
             internal_storage: kind
                 .get::<BuildingKindInternalStorage>()
                 .map(|kind_storage| {

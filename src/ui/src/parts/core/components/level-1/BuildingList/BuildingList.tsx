@@ -1,5 +1,5 @@
 import type { BuildingView, ProductionView, ResourceAmountView } from "@/types";
-import { formatNumber } from "@/utils/format";
+import { formatGold, formatNumber } from "@/utils/format";
 import StockpileCard from "../StockpileCard/StockpileCard";
 
 interface BuildingListProps {
@@ -49,6 +49,15 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
             </div>
             {b.administers && <div className="text-muted-foreground">Runs the town's logistics</div>}
             {b.stewards && <div className="text-muted-foreground">Runs the kingdom's trade</div>}
+            {b.treasury !== null && <div className="tabular-nums">Treasury: {formatGold(b.treasury)}</div>}
+            {b.cargoPerDay !== null && <div className="text-muted-foreground tabular-nums">Ships up to {formatNumber(b.cargoPerDay)} goods overseas / day</div>}
+            {b.market && (
+              <div className="text-[10px] text-muted-foreground tabular-nums">
+                <div>Supply: {amounts(b.market.supply) || "nothing"}</div>
+                <div>Demand: {amounts(b.market.demand) || "nothing"}</div>
+                {b.market.resale > 0 && <div>Resells up to {formatNumber(b.market.resale)} goods for other kingdoms</div>}
+              </div>
+            )}
             {b.demands.length > 0 && <div className="text-[10px] tabular-nums">Wants: {amounts(b.demands)}</div>}
             {b.production && describeProduction(b.production).map((line) => (
               <div key={line} className="text-muted-foreground tabular-nums">{line}</div>

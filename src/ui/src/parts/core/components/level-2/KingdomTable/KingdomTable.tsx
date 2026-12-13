@@ -7,6 +7,7 @@ import {
   TableRow,
 } from "@/parts/core/components/ui/table";
 import type { KingdomRowView } from "@/types";
+import { formatGold } from "@/utils/format";
 
 interface KingdomTableProps {
   kingdoms: KingdomRowView[];
@@ -26,13 +27,14 @@ const KingdomTable = ({ kingdoms }: KingdomTableProps) => {
             <TableHead className={HEAD}>Capital</TableHead>
             <TableHead className={`text-right ${HEAD}`}>Lands</TableHead>
             <TableHead className={`text-right ${HEAD}`}>Settlements</TableHead>
+            <TableHead className={`text-right ${HEAD}`}>Treasury</TableHead>
             <TableHead className={HEAD}>Id</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {kingdoms.length === 0 && (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">No kingdoms.</TableCell>
+              <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">No kingdoms.</TableCell>
             </TableRow>
           )}
           {kingdoms.map((k, i) => (
@@ -42,6 +44,7 @@ const KingdomTable = ({ kingdoms }: KingdomTableProps) => {
               <TableCell>{k.capitalName}</TableCell>
               <TableCell className="text-right tabular-nums">{k.landCount}</TableCell>
               <TableCell className="text-right tabular-nums">{k.settlementCount}</TableCell>
+              <TableCell className="text-right tabular-nums">{formatGold(k.treasury)}</TableCell>
               <TableCell className="text-xs text-muted-foreground">{k.id}</TableCell>
             </TableRow>
           ))}

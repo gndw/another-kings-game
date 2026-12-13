@@ -1,4 +1,5 @@
 import { useLoad } from "@/hooks/useLoad";
+import { useDay } from "@/hooks/useDay";
 import { getKingdoms } from "@/services/sim-service";
 import PageTemplate from "../../../templates/PageTemplate/PageTemplate";
 import PageTitle from "../../../components/level-1/PageTitle/PageTitle";
@@ -7,7 +8,8 @@ import LoadStatusContainer from "../../LoadStatusContainer";
 
 const KingdomsContainer = () => {
 
-  const { data, error } = useLoad(getKingdoms);
+  // Treasuries change every day.
+  const { data, error } = useLoad(getKingdoms, useDay());
 
   if (!data) {
     return <LoadStatusContainer what="kingdoms" error={error} />;

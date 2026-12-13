@@ -25,13 +25,20 @@
 //               is the town's demand, which the kingdom's steward fills from other towns; above it
 //               is surplus the steward may ship away.
 // unneeded_goods_share: for the town administration, the most of the storehouses' capacity (0 to 1)
-//                       that goods its town keeps no reserve of (stone, ore, livestock, while
-//                       nothing uses them) may fill, so they never crowd out food and fuel.
+//                       that goods its town keeps no reserve of (ore and livestock, which
+//                       nothing uses yet, and stone in a town without a port) may fill, so they never crowd out food and fuel.
 // stewards: true for the steward's office, which runs a kingdom's trade: each day it ships
-//           surplus from its kingdom's towns to the towns that demand it. Only a kingdom's
+//           surplus from its kingdom's towns to the towns that demand it, then lists what the kingdom
+//           can sell and must buy, for other stewards and its port. It holds the kingdom's gold
+//           (`treasury` in settlements.ron). Only a kingdom's
 //           capital has one, and every capital does.
+// port: for a port, which trades its kingdom's goods overseas, for gold, as the steward lists them:
+//       `cargo_per_day` is how many goods one ships a day, in and out together, with all its
+//       workers. The rest are shares of a resource's `price` (resources.ron): `sells_at` and
+//       `buys_at` overseas, and `resale_at`, what it pays other kingdoms for goods it sells on with
+//       the cargo room it has to spare. Only build one in a town by the sea.
 // produces: what one makes at a time, as (resource, amount): a batch or a harvest. A building must
-//           produce, store, administer or steward. It is made into the building's own internal
+//           produce, store, administer, steward or be a port. It is made into the building's own internal
 //           storage, where it waits for the administration to collect it. A building that produces
 //           has either `per_days` or `season`:
 // per_days: it works all year round and brings in a batch every so many days. One building stands
@@ -77,6 +84,17 @@
         stewards: true,
         workers: [(population: "peasant", count: 10)],
         building_requirements: [(resource: "wood", amount: 200), (resource: "stone", amount: 200)],
+    ),
+    (
+        // Trades overseas for its kingdom, and for others at a cut.
+        id: "port",
+        name: "Port",
+        is_need_ground: false,
+        port: (cargo_per_day: 20000, sells_at: 0.8, buys_at: 1.2, resale_at: 0.7),
+        // Stone to mend the quays and ballast the ships; wood to repair them.
+        consumes: [(resource: "stone", amount: 500), (resource: "wood", amount: 500)],
+        workers: [(population: "peasant", count: 50)],
+        building_requirements: [(resource: "wood", amount: 1000), (resource: "stone", amount: 1000)],
     ),
     (
         id: "farm",

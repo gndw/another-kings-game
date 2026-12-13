@@ -15,6 +15,7 @@
 //            the goods its whole count starts with, by resource `id`, which must fit. Here they
 //            start with 240 days of food, to last until the harvest, and 20 days of fuel.
 //            Buildings' internal storage starts empty.
+//            The steward's office may have a `treasury`: the gold its kingdom starts with.
 //            A seasonal building (one with `season`, like the farm) may have `worked_days`: the
 //            full days of work already done on the crop in the ground when the game starts, at most
 //            the days since sowing (93 from 1 October to 1 January). Fewer means a poorer harvest;
@@ -30,16 +31,17 @@
         // Port and trade. A sheltered landing on the strait facing Fennmoor, on the mouth of
         // the Kingsflow, which brings Greyspire's ore down to the sea; Ashwood's timber comes by road.
         position: (588, 462),
-        // Port city: feeds most of itself; the rest of its grain comes from Brightvale and its wood
-        // from Ashwood.
+        // Port city: feeds most of itself; the rest of its grain comes from Brightvale. Ashwood's wood
+        // isn't enough for it, so Varrow buys more from Westreach, and its port's stone from Thornmark.
         population: { "peasant": 10000 },
         buildings: [
             (kind: "town_administration"),
-            (kind: "stewards_office"),
+            (kind: "stewards_office", treasury: 5000),
+            (kind: "port"),
             (kind: "farm", count: 280, worked_days: 93),
-            (kind: "logging_camp", count: 20),
+            (kind: "logging_camp", count: 10),
             (kind: "pasture", count: 10),
-            (kind: "storehouse", count: 55, stockpile: { "crop": 2400000, "wood": 200000, "stone": 1000 }),
+            (kind: "storehouse", count: 55, stockpile: { "crop": 2400000, "wood": 200000, "stone": 15000 }),
         ],
     ),
     (
@@ -50,13 +52,14 @@
         // the Brightwater meets the sea, guarding the crossing to Emberfell. The marsh
         // around it gives salt pans and eels.
         position: (152, 552),
-        // Fortress: grows its own grain; all its fuel comes from Emberfell's woods.
+        // Fortress: marsh and cattle, with grain for less than half its people; the rest is bought from
+        // Varrow, paid for with cattle and Emberfell's wood, which is also all its fuel.
         population: { "peasant": 1500 },
         buildings: [
             (kind: "town_administration"),
-            (kind: "stewards_office"),
-            (kind: "farm", count: 51, worked_days: 93),
-            (kind: "pasture", count: 20),
+            (kind: "stewards_office", treasury: 3000),
+            (kind: "farm", count: 20, worked_days: 93),
+            (kind: "pasture", count: 30),
             (kind: "storehouse", count: 9, stockpile: { "crop": 360000, "wood": 30000, "stone": 1000 }),
         ],
     ),
@@ -68,15 +71,16 @@
         // Thornbeck leaves it, guarding the north-eastern neck below hills of sheep pasture
         // and stone quarries; fish from the lake.
         position: (750, 165),
-        // Alone in its kingdom, so it must feed and fuel itself.
+        // Herds and stone: alone in its kingdom, it grows grain for half its people and cuts less than
+        // half its fuel. It buys the rest from its neighbours, and sells them stone for Varrow's port.
         population: { "peasant": 2000 },
         buildings: [
             (kind: "town_administration"),
-            (kind: "stewards_office"),
-            (kind: "farm", count: 68, worked_days: 93),
-            (kind: "logging_camp", count: 6),
-            (kind: "pasture", count: 20),
-            (kind: "quarry", count: 4),
+            (kind: "stewards_office", treasury: 3000),
+            (kind: "farm", count: 28, worked_days: 93),
+            (kind: "logging_camp", count: 2),
+            (kind: "pasture", count: 40),
+            (kind: "quarry", count: 8),
             (kind: "storehouse", count: 12, stockpile: { "crop": 480000, "wood": 40000, "stone": 1000 }),
         ],
     ),
@@ -87,12 +91,12 @@
         // Food. A ford where the Brightwater splits, on flood-rich farmland that grows the
         // grain feeding Kingsport, with cattle on its pastures.
         position: (395, 532),
-        // The breadbasket: its surplus grain feeds Kingsport and Greyspire.
+        // The breadbasket: its surplus grain feeds Kingsport, Greyspire and the neighbouring kingdoms.
         population: { "peasant": 4000 },
         buildings: [
             (kind: "town_administration"),
             (kind: "farm", count: 230, worked_days: 93),
-            (kind: "logging_camp", count: 11),
+            (kind: "logging_camp", count: 8),
             (kind: "pasture", count: 40),
             (kind: "storehouse", count: 38, stockpile: { "crop": 960000, "wood": 80000, "stone": 1000 }),
         ],
@@ -120,12 +124,13 @@
         // Fishing and sulphur. A harbour on the north-east shore of the volcanic main island,
         // facing Westhold across the water.
         position: (112, 590),
-        // Island woods: fuels itself and Westhold across the water.
+        // Island woods: fuels itself and Westhold across the water, and sells wood to Varrow and
+        // Thornmark. Most of its grain is bought.
         population: { "peasant": 500 },
         buildings: [
             (kind: "town_administration"),
-            (kind: "farm", count: 17, worked_days: 93),
-            (kind: "logging_camp", count: 6),
+            (kind: "farm", count: 5, worked_days: 93),
+            (kind: "logging_camp", count: 20),
             (kind: "storehouse", count: 5, stockpile: { "crop": 120000, "wood": 10000, "stone": 1000 }),
         ],
     ),
@@ -142,8 +147,7 @@
             (kind: "town_administration"),
             (kind: "farm", count: 15, worked_days: 93),
             (kind: "logging_camp", count: 6),
-            (kind: "iron_mine", count: 10),
-            (kind: "quarry", count: 5),
+            (kind: "iron_mine", count: 13),
             (kind: "storehouse", count: 12, stockpile: { "crop": 480000, "wood": 40000, "stone": 1000 }),
         ],
     ),

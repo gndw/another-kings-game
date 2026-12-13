@@ -1,5 +1,7 @@
 //! Short references to resources, embedded wherever one is shown.
 
+use std::collections::BTreeMap;
+
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
@@ -33,5 +35,12 @@ impl ResourceAmountView {
     pub fn of(world: &World, resource: Entity, amount: u32) -> Option<Self> {
         let r = ResourceRefView::of(world, resource)?;
         Some(ResourceAmountView { id: r.id, name: r.name, amount })
+    }
+
+    /// The views of `amounts` (by resource entity), in `resources.ron` order.
+    pub fn listed(world: &World, amounts: &BTreeMap<Entity, u32>) -> Vec<Self> {
+        let mut list: Vec<_> = amounts.iter().collect();
+        list.sort_by_key(|(r, _)| world.get::<ResourceOrder>(**r).copied());
+        list.into_iter().filter_map(|(&r, &n)| Self::of(world, r, n)).collect()
     }
 }

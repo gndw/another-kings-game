@@ -4,10 +4,12 @@
 //
 // id: what buildings.ron, populations.ron and settlements.ron (`stockpile`) refer to.
 // name: shown in the UI.
+// price: what it is worth, in gold per 1,000: what kingdoms pay each other for it. Ports trade at a
+//        share of it (`port` in buildings.ron). Rough values, chosen for balance.
 [
-    (id: "crop", name: "Crop"),
-    (id: "livestock", name: "Livestock"),
-    (id: "wood", name: "Wood"),
-    (id: "stone", name: "Stone"),
-    (id: "iron_ore", name: "Iron ore"),
+    (id: "crop", name: "Crop", price: 10),
+    (id: "livestock", name: "Livestock", price: 60),
+    (id: "wood", name: "Wood", price: 3),
+    (id: "stone", name: "Stone", price: 4),
+    (id: "iron_ore", name: "Iron ore", price: 20),
 ]

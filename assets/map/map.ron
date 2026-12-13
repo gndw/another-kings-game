@@ -518,8 +518,7 @@
     ],
 
     // Roads: the routes between settlements, hand-drawn, by land or by sea. Roads are two-way;
-    // list each pair once. Drawn only, for now: trade doesn't use them, and stays within a kingdom
-    // while roads also cross borders.
+    // list each pair once. Drawn only, for now: trade doesn't use them.
     //
     // from, to: `id`s of settlements in settlements.ron; the road starts and ends on them.
     // path: the points the road runs through between them, in map units, in order from

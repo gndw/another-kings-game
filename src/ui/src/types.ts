@@ -47,6 +47,14 @@ export interface WorkersView {
   count: number;
 }
 
+/** What a kingdom offers to sell and wants to buy. */
+export interface MarketView {
+  supply: ResourceAmountView[];
+  demand: ResourceAmountView[];
+  /** How much of anything it also buys from other kingdoms to resell overseas. */
+  resale: number;
+}
+
 /** What a building is producing, and what comes in next. */
 export interface ProductionView {
   /** Days each of them takes to make a batch, taking turns; null if it produces by season. */
@@ -89,6 +97,12 @@ export interface BuildingView {
   demands: ResourceAmountView[];
   /** Whether it is the steward's office, which runs the kingdom's trade (only in a capital). */
   stewards: boolean;
+  /** The kingdom's gold, in the steward's office; null elsewhere. */
+  treasury: number | null;
+  /** How many goods it can ship overseas a day with the workers it has; null if it is no port. */
+  cargoPerDay: number | null;
+  /** What the kingdom offers and wants today; only on the steward's office and ports. */
+  market: MarketView | null;
   /** What it holds of its own (output not yet collected, goods it will consume): room for a day of each. Empty if it neither produces nor consumes. */
   internalStorage: InternalStorageView[];
   /** Who works it: how many of each class it needs. */
@@ -251,6 +265,8 @@ export interface KingdomRowView {
   capitalName: string;
   landCount: number;
   settlementCount: number;
+  /** The gold in its steward's office. */
+  treasury: number;
 }
 
 /** The date and the time controls (`get_clock`, and the `clock` event after each tick). */
@@ -268,7 +284,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "eaten" | "delivered" | "shipped" | "received";
+export type ActionKind = "consumed" | "produced" | "eaten" | "delivered" | "shipped" | "received" | "sold" | "bought";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {
@@ -288,4 +304,7 @@ export interface ActionLogEntryView {
   to: string | null;
   /** For `shipped`: the town the goods went to; for `received`, the town they came from. */
   otherSettlement: string | null;
+  /** For `sold` and `bought`: the other kingdom (null: overseas), and the gold paid. */
+  otherKingdom: string | null;
+  gold: number | null;
 }

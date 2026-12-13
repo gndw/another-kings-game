@@ -30,11 +30,17 @@ pub enum Action {
     /// storehouse (`administering_production`).
     Delivered { to: Entity, goods: Vec<ResourceAmount> },
     /// The kingdom's steward shipped these from the building's town to the settlement `to`
-    /// (`stewarding_trade`). Written on the sending town's administration.
+    /// (`stewarding_trade`), or to another kingdom's capital or a port, once sold. Written on the sending town's administration.
     Shipped { to: Entity, goods: Vec<ResourceAmount> },
     /// The kingdom's steward brought these into the building's town from the settlement `from`.
     /// Written on the receiving town's administration.
     Received { from: Entity, goods: Vec<ResourceAmount> },
+    /// The kingdom sold these for `gold`, to the kingdom `to` or, if `None`, overseas. Written on the
+    /// steward's office (`trading_kingdoms`, or a port's resale) or the port (`trading_port`).
+    Sold { to: Option<Entity>, goods: Vec<ResourceAmount>, gold: f64 },
+    /// The kingdom bought these for `gold`, from the kingdom `from` or, if `None`, overseas. Written
+    /// like `Sold`.
+    Bought { from: Option<Entity>, goods: Vec<ResourceAmount>, gold: f64 },
 }
 
 impl ActionMessage {
