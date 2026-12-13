@@ -41,11 +41,11 @@ pub fn stewarding_trade(
 
                     // Log the shipment on both towns.
                     let goods = [(resource, sent)];
-                    log.write_batch(ActionMessage::of(towns[from].administration, goods, |goods| Action::Shipped {
+                    log.write_batch(ActionMessage::of(towns[from].keeper, goods, |goods| Action::Shipped {
                         to: towns[to].settlement,
                         goods,
                     }));
-                    log.write_batch(ActionMessage::of(towns[to].administration, goods, |goods| Action::Received {
+                    log.write_batch(ActionMessage::of(towns[to].keeper, goods, |goods| Action::Received {
                         from: towns[from].settlement,
                         goods,
                     }));

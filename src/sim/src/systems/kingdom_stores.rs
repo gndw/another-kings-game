@@ -12,7 +12,8 @@ use crate::messages::{Action, ActionMessage};
 /// One town of a kingdom, as its steward sees it.
 pub struct Town {
     pub settlement: Entity,
-    pub administration: Entity,
+    /// The storage building that keeps its reserves.
+    pub keeper: Entity,
     /// Its storehouses, in order, with their capacity.
     pub stores: Vec<(Entity, u32)>,
 }
@@ -22,32 +23,32 @@ pub struct KingdomStores<'w, 's> {
     kingdoms: Query<'w, 's, &'static KingdomSettlements>,
     settlements: Query<'w, 's, &'static SettlementBuildings>,
     buildings: Query<'w, 's, (&'static BuildingOfKind, &'static BuildingCount)>,
-    kinds: Query<'w, 's, (Option<&'static BuildingKindCapacity>, Has<BuildingKindAdministration>)>,
+    kinds: Query<'w, 's, (Option<&'static BuildingKindCapacity>, Has<BuildingKindReserveDays>)>,
     stockpiles: Query<'w, 's, &'static mut BuildingStockpile>,
-    administrations: Query<'w, 's, (&'static mut BuildingDemands, &'static BuildingReserves, &'static BuildingProvisions, &'static mut BuildingDeliveries)>,
+    keepers: Query<'w, 's, (&'static mut BuildingDemands, &'static BuildingReserves, &'static BuildingProvisions, &'static mut BuildingDeliveries)>,
 }
 
 impl KingdomStores<'_, '_> {
-    /// The kingdom's towns that have an administration.
+    /// The kingdom's towns that keep reserves.
     pub fn towns(&self, kingdom: Entity) -> Vec<Town> {
         let Ok(settlements) = self.kingdoms.get(kingdom) else { return Vec::new() };
         settlements.settlements().iter().filter_map(|&settlement| self.town(settlement)).collect()
     }
 
     fn town(&self, settlement: Entity) -> Option<Town> {
-        let mut administration = None;
+        let mut keeper = None;
         let mut stores = Vec::new();
         for building in self.settlements.get(settlement).ok()?.iter() {
             let Ok((of_kind, count)) = self.buildings.get(building) else { continue };
-            let Ok((capacity, administers)) = self.kinds.get(of_kind.0) else { continue };
-            if administers {
-                administration.get_or_insert(building);
+            let Ok((capacity, keeps)) = self.kinds.get(of_kind.0) else { continue };
+            if keeps {
+                keeper.get_or_insert(building);
             }
             if let Some(c) = capacity {
                 stores.push((building, c.0 * count.0));
             }
         }
-        Some(Town { settlement, administration: administration?, stores })
+        Some(Town { settlement, keeper: keeper?, stores })
     }
 
     /// What the town's storehouses hold of `resource`.
@@ -64,15 +65,15 @@ impl KingdomStores<'_, '_> {
     }
 
     pub fn reserve(&self, town: &Town, resource: Entity) -> u32 {
-        self.administrations.get(town.administration).ok().and_then(|(_, r, _, _)| r.0.get(&resource).copied()).unwrap_or(0)
+        self.keepers.get(town.keeper).ok().and_then(|(_, r, _, _)| r.0.get(&resource).copied()).unwrap_or(0)
     }
 
     pub fn provisions(&self, town: &Town, resource: Entity) -> u32 {
-        self.administrations.get(town.administration).ok().and_then(|(_, _, p, _)| p.0.get(&resource).copied()).unwrap_or(0)
+        self.keepers.get(town.keeper).ok().and_then(|(_, _, p, _)| p.0.get(&resource).copied()).unwrap_or(0)
     }
 
     pub fn demands(&self, town: &Town) -> BTreeMap<Entity, u32> {
-        self.administrations.get(town.administration).map(|(d, _, _, _)| d.0.clone()).unwrap_or_default()
+        self.keepers.get(town.keeper).map(|(d, _, _, _)| d.0.clone()).unwrap_or_default()
     }
 
     /// What the town holds of `resource` above its own reserve.
@@ -90,7 +91,7 @@ impl KingdomStores<'_, '_> {
             }
         }
         let sent = amount - owed;
-        if let Ok((_, _, _, mut deliveries)) = self.administrations.get_mut(town.administration) {
+        if let Ok((_, _, _, mut deliveries)) = self.keepers.get_mut(town.keeper) {
             deliveries.leave(resource, sent);
         }
         sent
@@ -106,7 +107,7 @@ impl KingdomStores<'_, '_> {
             }
         }
         let placed = amount - unplaced;
-        if let Ok((mut demands, _, _, mut deliveries)) = self.administrations.get_mut(town.administration) {
+        if let Ok((mut demands, _, _, mut deliveries)) = self.keepers.get_mut(town.keeper) {
             deliveries.arrive(resource, placed, origin);
             match demands.0.get(&resource).map_or(0, |d| d.saturating_sub(placed)) {
                 0 => demands.0.remove(&resource),
@@ -136,7 +137,7 @@ impl KingdomStores<'_, '_> {
             let sent = self.take(town, resource, left.min(surplus));
             left -= sent;
             if town.settlement != to {
-                shipments.sent.entry((town.administration, to)).or_default().push((resource, sent));
+                shipments.sent.entry((town.keeper, to)).or_default().push((resource, sent));
             }
         }
     }
@@ -153,7 +154,7 @@ impl KingdomStores<'_, '_> {
             let got = self.put(town, resource, left.min(want), origin);
             left -= got;
             if town.settlement != from {
-                shipments.received.entry((town.administration, from)).or_default().push((resource, got));
+                shipments.received.entry((town.keeper, from)).or_default().push((resource, got));
             }
         }
     }
@@ -172,7 +173,7 @@ impl KingdomStores<'_, '_> {
     }
 }
 
-/// Goods moved between towns, by administration and the settlement at the other end, so that a day's
+/// Goods moved between towns, by the building that keeps a town's reserves and the settlement at the other end, so that a day's
 /// trade is one log entry for each pair.
 #[derive(Default)]
 pub struct Shipments {
@@ -182,11 +183,11 @@ pub struct Shipments {
 
 impl Shipments {
     pub fn log(self, log: &mut MessageWriter<ActionMessage>) {
-        for ((administration, to), goods) in self.sent {
-            log.write_batch(ActionMessage::of(administration, goods, |goods| Action::Shipped { to, goods }));
+        for ((keeper, to), goods) in self.sent {
+            log.write_batch(ActionMessage::of(keeper, goods, |goods| Action::Shipped { to, goods }));
         }
-        for ((administration, from), goods) in self.received {
-            log.write_batch(ActionMessage::of(administration, goods, |goods| Action::Received { from, goods }));
+        for ((keeper, from), goods) in self.received {
+            log.write_batch(ActionMessage::of(keeper, goods, |goods| Action::Received { from, goods }));
         }
     }
 }

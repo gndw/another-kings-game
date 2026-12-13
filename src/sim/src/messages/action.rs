@@ -22,20 +22,20 @@ pub enum Action {
     Consumed(Vec<ResourceAmount>),
     /// The building made these into its internal storage (`producing_resources`).
     Produced(Vec<ResourceAmount>),
-    /// The town administration paid the town's workers `money` in wages, all together (`paying_wages`).
-    /// Written on the administration.
+    /// The steward paid the kingdom's workers `money` in wages, all together (`paying_wages`). Written on
+    /// the steward's office.
     Paid { money: u64 },
     /// The market sold these to the town's households for `money`, all together (`shopping_households`).
     Retailed { goods: Vec<ResourceAmount>, money: u64 },
-    /// The town administration carried these from the building to `to`: from a storehouse to a
-    /// building's internal storage for its needs (`feeding_buildings`), or from a producer to a
-    /// storehouse (`administering_production`).
+    /// The town's carts carried these from the building to `to`: from a storehouse to the market's shelves
+    /// (`stocking_markets`) or to a building that consumes them (`feeding_buildings`), or from a producer
+    /// to a storehouse (`collecting_production`).
     Delivered { to: Entity, goods: Vec<ResourceAmount> },
     /// The kingdom's steward shipped these from the building's town to the settlement `to`
-    /// (`stewarding_trade`), or to another kingdom's capital or a port, once sold. Written on the sending town's administration.
+    /// (`stewarding_trade`), or to another kingdom's capital or a port, once sold. Written on the storage building that keeps the sending town's reserves.
     Shipped { to: Entity, goods: Vec<ResourceAmount> },
     /// The kingdom's steward brought these into the building's town from the settlement `from`.
-    /// Written on the receiving town's administration.
+    /// Written on the one that keeps the receiving town's.
     Received { from: Entity, goods: Vec<ResourceAmount> },
     /// The kingdom sold these for `money` (in the smallest coin), to the kingdom `to` or, if `None`, overseas. Written on the
     /// steward's office (`trading_kingdoms`, or a port's resale) or the port (`trading_port`).

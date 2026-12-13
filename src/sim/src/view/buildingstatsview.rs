@@ -29,8 +29,8 @@ pub struct BuildingStatsView {
     /// from overseas.
     pub bought: Vec<ResourceAmountView>,
     pub spent: Vec<CoinsView>,
-    /// The goods it moved, out of how many it could: by the town administration and the steward's
-    /// office, sold by the market (logistics), or by a port (cargo); `None` elsewhere.
+    /// The goods it handled, out of how many it could: moved by the carters' yard, traded by the steward's
+    /// office, sold by the market, or shipped by a port; `None` elsewhere.
     pub moved: Option<MovedView>,
     /// How much more (or less) of each resource it holds than at the start; `None` if it stores nothing.
     pub stock_change: Option<Vec<ResourceChangeView>>,

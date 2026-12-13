@@ -6,8 +6,11 @@
 //! `BuildingKindGround` + `BuildingKindAcres` if it needs ground, `BuildingKindProduces` if it
 //! produces, `BuildingKindConsumes` if it consumes, `BuildingKindWorkers` if it has workers,
 //! `BuildingKindInternalStorage` if it holds goods of its own, `BuildingKindCapacity` if it
-//! stores for the settlement, `BuildingKindAdministration` (+ `BuildingKindReserveDays`) if it
-//! runs the settlement, `BuildingKindStewardship` if it runs a kingdom's trade.
+//! stores for the settlement (+ `BuildingKindReserveDays` if it keeps its reserves), `BuildingKindCarts`
+//! if it has carts, `BuildingKindMarketplace` if it sells to households, `BuildingKindStewardship` if it
+//! runs a kingdom's trade.
+
+use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 
@@ -94,27 +97,31 @@ impl BuildingKindInternalStorage {
     }
 }
 
-/// Marks the kind that runs a settlement (the town administration): it collects what the
-/// settlement's buildings produce and decides where it goes, and each day feeds the buildings
-/// from the storehouses. Every settlement has exactly one.
+/// The carts of a carters' yard: they carry goods between a town's buildings. One for each worker.
 #[derive(Component, Debug, Clone, Copy)]
-pub struct BuildingKindAdministration;
+pub struct BuildingKindCarts {
+    /// How many goods one takes at a time, driven by a worker of efficiency 1.
+    pub load: u32,
+    /// How many times a day one goes back and forth within its town.
+    pub trips_per_day: u32,
+}
 
-/// How many days of its town's needs the administration keeps in the storehouses, on top of the days
-/// until the next harvest for a resource that comes by season. Below half of that, the
+/// How many days of its town's needs are kept in the storehouses, on top of the days until the
+/// next harvest for a resource that comes by season. Below half of that, the
 /// shortfall is its town's demand (`BuildingDemands`) until it is filled; above it, the rest is surplus the kingdom's
-/// steward may ship elsewhere. Only on `BuildingKindAdministration` kinds.
+/// steward may ship elsewhere. Only on the kind of storage building that keeps a town's reserves; every
+/// settlement has exactly one.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindReserveDays(pub u32);
 
-/// How many goods one can move a day, with all its workers at efficiency 1. Only on
-/// `BuildingKindAdministration`, `BuildingKindStewardship` and `BuildingKindMarketplace` kinds.
+/// How many goods one can handle a day, with all its workers at efficiency 1: what a market sells and a
+/// steward's office trades. Only on `BuildingKindMarketplace` and `BuildingKindStewardship` kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindLogistics(pub u32);
 
-/// The most of its town's storehouse capacity (0 to 1) the administration lets goods the town
-/// keeps no reserve of (stone, ore, livestock, while nothing uses them) fill, so they never crowd
-/// out the food and fuel the town and its kingdom need. Only on `BuildingKindAdministration` kinds.
+/// The most of its town's storehouse capacity (0 to 1) that goods the town
+/// keeps no reserve of (stone, ore, livestock, while nothing uses them) may fill, so they never crowd
+/// out the food and fuel the town and its kingdom need. Only next to `BuildingKindReserveDays`.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindUnneededGoodsShare(pub f32);
 
@@ -124,10 +131,23 @@ pub struct BuildingKindUnneededGoodsShare(pub f32);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindStewardship;
 
-/// Marks the kind where a town's households buy what they need from its storehouses (the market). Not to
-/// be confused with `BuildingMarket`, what a kingdom offers other kingdoms.
+/// Where a town's households buy what they need (the market), off its shelves, which carts fill from the
+/// storehouses. Not to be confused with `BuildingMarket`, what a kingdom offers other kingdoms.
 #[derive(Component, Debug, Clone, Copy)]
-pub struct BuildingKindMarketplace;
+pub struct BuildingKindMarketplace {
+    /// How many goods the shelves of one hold, all resources together.
+    pub shelves: u32,
+}
+
+impl BuildingKindMarketplace {
+    /// How much of each resource the shelves of `count` markets hold when full: split the way the town's
+    /// households use them (`daily`, amounts by resource entity).
+    pub fn shelves_for(&self, count: u32, daily: &BTreeMap<Entity, u32>) -> Vec<(Entity, u32)> {
+        let total: u32 = daily.values().sum();
+        let room = self.shelves * count;
+        daily.iter().map(|(&r, &n)| (r, (room as f64 * n as f64 / total.max(1) as f64).round() as u32)).collect()
+    }
+}
 
 /// Trades overseas for its kingdom. Only on ports. The shares are of `ResourcePrice`; selling below
 /// and buying above it makes neighbours the better partners, and keeps reselling from paying forever.

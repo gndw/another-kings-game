@@ -20,15 +20,16 @@ const describe = (b: BuildingView, s: BuildingStatsView | null): string => {
     if (b.production.harvestDaysLeft === null) return `harvest ${inDays(b.production.daysLeft)}`;
   }
   if (!s) return "";
+  if (b.carts && s.moved) return `${formatNumber(s.moved.used)} goods moved`;
   if (b.production) return s.produced.map((g) => `+${formatNumber(g.amount)} ${g.name.toLowerCase()}`).join(", ") || "nothing made";
   const money = [s.earned.length > 0 && `+${roughly(s.earned)}`, s.spent.length > 0 && `−${roughly(s.spent)}`].filter(Boolean);
   return money.join(" · ") || "no trade";
 };
 
-/** The buildings that store, make or trade something, one line each. */
+/** The buildings that store, make, move or trade something, one line each. */
 const BuildingSummary = ({ buildings, stats }: BuildingSummaryProps) => {
 
-  const shown = buildings.filter((b) => b.stockpile || b.production || b.market || b.retails);
+  const shown = buildings.filter((b) => b.stockpile || b.production || b.market || b.retails || b.carts);
   if (shown.length === 0) {
     return <div className="text-muted-foreground">Nothing built</div>;
   }

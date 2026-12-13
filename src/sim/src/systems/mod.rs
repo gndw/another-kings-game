@@ -2,13 +2,12 @@
 //! `advancing_date` moves the date on and runs [`OnDay`] for the new day; then
 //! `recording_actions` records the tick's `ActionMessage`s in the `ActionLog`, and `recording_history` adds
 //! the day to each building's `BuildingHistory`.
-//! Observers live here too: `administering_production` reacts to `BuildingProduced`.
 
 use bevy_ecs::schedule::ScheduleLabel;
 
-mod administering_production;
 mod advancing_date;
 mod assessing_demands;
+mod collecting_production;
 mod consuming_resources;
 mod feeding_buildings;
 mod feeding_households;
@@ -25,12 +24,13 @@ mod shopping_households;
 mod sowing_fields;
 mod staffing_buildings;
 mod stewarding_trade;
+mod stocking_markets;
 mod trading_kingdoms;
 mod trading_port;
 
-pub use administering_production::*;
 pub use advancing_date::*;
 pub use assessing_demands::*;
+pub use collecting_production::*;
 pub use consuming_resources::*;
 pub use feeding_buildings::*;
 pub use feeding_households::*;
@@ -47,12 +47,13 @@ pub use shopping_households::*;
 pub use sowing_fields::*;
 pub use staffing_buildings::*;
 pub use stewarding_trade::*;
+pub use stocking_markets::*;
 pub use trading_kingdoms::*;
 pub use trading_port::*;
 
 /// The schedule run every day, after the date has moved on. Add daily systems to it in
-/// `Simulation::new`. It runs `sowing_fields`, `feeding_households`, `staffing_buildings`, `measuring_efficiency`, `renewing_logistics`, `feeding_buildings`,
-/// `consuming_resources`, `producing_resources`, `assessing_demands`, `stewarding_trade`,
+/// `Simulation::new`. It runs `sowing_fields`, `feeding_households`, `staffing_buildings`, `measuring_efficiency`, `renewing_logistics`, `stocking_markets`, `feeding_buildings`,
+/// `consuming_resources`, `producing_resources`, `collecting_production`, `assessing_demands`, `stewarding_trade`,
 /// `listing_offers`, `trading_kingdoms`, `trading_port`, `paying_wages` and `shopping_households`, in that order.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct OnDay;

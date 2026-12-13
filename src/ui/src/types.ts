@@ -62,6 +62,18 @@ export interface MarketView {
   resale: number;
 }
 
+/** What a carters' yard did today, in goods. */
+export interface CartsView {
+  /** How many carts it has a driver for. */
+  count: number;
+  /** How many goods they can move a day together. */
+  capacity: number;
+  /** Brought to the market, brought to buildings that consume it, and collected from those that made it. */
+  market: number;
+  supplies: number;
+  collecting: number;
+}
+
 /** What a building is producing, and what comes in next. */
 export interface ProductionView {
   /** Days each of them takes to make a batch, taking turns; null if it produces by season. */
@@ -94,9 +106,9 @@ export interface BuildingView {
   stockpile: StockpileView | null;
   /** What it is producing; null if it produces nothing. */
   production: ProductionView | null;
-  /** Whether it is the town administration, which runs the settlement's logistics. */
-  administers: boolean;
-  /** For the town administration: what the town wants from the rest of the kingdom. */
+  /** What its carts did today; null without carts. */
+  carts: CartsView | null;
+  /** For the storehouses that keep the town's reserves: what the town wants from the rest of the kingdom. */
   demands: ResourceAmountView[];
   /** Whether it is the steward's office, which runs the kingdom's trade (only in a capital). */
   stewards: boolean;
@@ -106,7 +118,7 @@ export interface BuildingView {
   treasury: CoinsView[] | null;
   /** What the kingdom offers and wants today; only on the steward's office and ports. */
   market: MarketView | null;
-  /** What it holds of its own (output not yet collected, goods it will consume): room for a day of each. Empty if it neither produces nor consumes. */
+  /** What it holds of its own: output not yet collected, goods it will consume, or what is on the market's shelves. Empty for the rest. */
   internalStorage: InternalStorageView[];
   /** How much of what it consumes it had today, from 0 to 1; null if it consumes nothing. */
   supplied: number | null;
@@ -123,7 +135,7 @@ export interface BuildingStatsView {
   kindId: string;
   /** How many days these cover: those asked for, or fewer if its history is shorter. */
   days: number;
-  /** How well its workers worked, 1 being a full day's work, on average; null where it makes no difference (storehouses, markets). */
+  /** How well its workers worked, 1 being a full day's work, on average; null where it makes no difference (storehouses). */
   efficiency: number | null;
   produced: ResourceAmountView[];
   consumed: ResourceAmountView[];
@@ -133,7 +145,7 @@ export interface BuildingStatsView {
   /** What it bought, for `spent`: the steward's office from other kingdoms, the port from them or from overseas. */
   bought: ResourceAmountView[];
   spent: CoinsView[];
-  /** The goods it moved, out of how many it could: by the two offices, sold by the market (logistics) or by a port (cargo); null elsewhere. */
+  /** The goods it handled, out of how many it could: moved by the carters' yard, traded by the steward's office, sold by the market or shipped by a port; null elsewhere. */
   moved: { used: number; capacity: number } | null;
   /** How much more (or less, below 0) of each resource it holds than at the start; null if it stores nothing. */
   stockChange: { id: string; name: string; change: number }[] | null;

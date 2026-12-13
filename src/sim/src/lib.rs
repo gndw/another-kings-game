@@ -1,6 +1,5 @@
 pub mod components;
 pub mod data;
-pub mod events;
 pub mod messages;
 pub mod resources;
 pub mod systems;
@@ -34,9 +33,11 @@ impl Simulation {
                 systems::staffing_buildings,
                 systems::measuring_efficiency,
                 systems::renewing_logistics,
+                systems::stocking_markets,
                 systems::feeding_buildings,
                 systems::consuming_resources,
                 systems::producing_resources,
+                systems::collecting_production,
                 systems::assessing_demands,
                 systems::stewarding_trade,
                 systems::listing_offers,
@@ -48,8 +49,6 @@ impl Simulation {
                 .chain(),
         );
         world.add_schedule(on_day);
-        // The town administration reacts to each building's production as it happens.
-        world.add_observer(systems::administering_production);
 
         // Before the first day, staff the buildings and work out each town's reserves, so the game
         // opens with people at work and day 1's harvest is stored as goods the town needs.

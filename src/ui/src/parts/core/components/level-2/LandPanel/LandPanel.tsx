@@ -4,8 +4,9 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import type { TimeRange } from "@/constants/timeRanges";
 import type { BuildingStatsView, LandView, SettlementRowView } from "@/types";
 import { formatCoins, formatPeriod } from "@/utils/format";
-import { settlementWarnings } from "@/utils/settlement";
+import { cartage, settlementWarnings } from "@/utils/settlement";
 import BuildingSummary from "../../level-1/BuildingSummary/BuildingSummary";
+import CartSummary from "../../level-1/CartSummary/CartSummary";
 import GroundSummary from "../../level-1/GroundSummary/GroundSummary";
 import HouseholdSummary from "../../level-1/HouseholdSummary/HouseholdSummary";
 import Section from "../../level-1/Section/Section";
@@ -60,6 +61,9 @@ const LandPanel = ({ land, settlement, buildingStats, timeRange, onTimeRangeChan
             {treasury && <div className="tabular-nums"><span className="font-semibold">Treasury</span> {formatCoins(treasury)}</div>}
             <Section title="Supply · a day">
               <SupplyList supply={settlement.supply} />
+            </Section>
+            <Section title="Carts · today">
+              <CartSummary cartage={cartage(settlement)} />
             </Section>
             <Section title={`Buildings · ${period}`}>
               <BuildingSummary buildings={settlement.buildings} stats={buildingStats} />
