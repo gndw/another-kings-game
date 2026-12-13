@@ -88,3 +88,9 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
 - Dev build speed depends on `crate-type = ["rlib"]` in `src/tauri/Cargo.toml` and on `debug = false` for dependencies in the root `Cargo.toml`. Keep both. There, `opt-level = 1` for dependencies and the sim keeps a day with thousands of households fast in dev builds (about 2 ms instead of 34); keep it too.
 - `make check`: `cargo build` plus a TypeScript typecheck
 - `make build`: release bundle
+
+## Pull requests
+
+- Show notable UI changes as screenshots in the PR description, before and after where it helps.
+- Attach them with `gh`'s own `--attach` (needs gh 2.99.0 or later: check `gh --version`, update with `winget upgrade GitHub.cli`). It uploads images and videos to GitHub; never commit screenshots or push them to a branch. It works on `gh pr create`, `gh pr edit` and `gh pr comment` (and the same for `gh issue`).
+- Put each image where it belongs in the body file as plain Markdown with its local path, `![Land panel, after](shots/panel-after.png)`, and pass the same path to `--attach`, once per file: `gh pr create --base feature-dev --title "…" --body-file pr.md --attach shots/panel-before.png --attach shots/panel-after.png`. `gh` swaps each path for the uploaded URL; a file the body doesn't mention goes at the end (its alt text after a `#`: `--attach 'a.png#Alt text'`).
