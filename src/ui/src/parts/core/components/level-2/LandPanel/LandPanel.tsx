@@ -4,16 +4,13 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import type { TimeRange } from "@/constants/timeRanges";
 import type { BuildingStatsView, ConvoyView, LandView, SettlementRowView } from "@/types";
 import { formatCoins, formatPeriod } from "@/utils/format";
-import { roadTraffic } from "@/utils/convoys";
-import { cartage, settlementWarnings } from "@/utils/settlement";
+import { settlementWarnings } from "@/utils/settlement";
 import BuildingSummary from "../../level-1/BuildingSummary/BuildingSummary";
-import CartSummary from "../../level-1/CartSummary/CartSummary";
 import GroundSummary from "../../level-1/GroundSummary/GroundSummary";
 import HouseholdSummary from "../../level-1/HouseholdSummary/HouseholdSummary";
 import Section from "../../level-1/Section/Section";
 import SupplyList from "../../level-1/SupplyList/SupplyList";
 import TimeRangeFilter from "../../level-1/TimeRangeFilter/TimeRangeFilter";
-import TrafficList from "../../level-1/TrafficList/TrafficList";
 import WarningList from "../../level-1/WarningList/WarningList";
 
 interface LandPanelProps {
@@ -22,7 +19,7 @@ interface LandPanelProps {
   settlement: SettlementRowView | null;
   /** What its buildings did over `timeRange`; null while loading. */
   buildingStats: BuildingStatsView[] | null;
-  /** The carts on the road between towns. */
+  /** The carts on the road between towns: warnings leave out goods that are on their way. */
   convoys: ConvoyView[];
   timeRange: TimeRange;
   onTimeRangeChange: (range: TimeRange) => void;
@@ -65,12 +62,6 @@ const LandPanel = ({ land, settlement, buildingStats, convoys, timeRange, onTime
             {treasury && <div className="tabular-nums"><span className="font-semibold">Treasury</span> {formatCoins(treasury)}</div>}
             <Section title="Supply · a day">
               <SupplyList supply={settlement.supply} />
-            </Section>
-            <Section title="Carts · today">
-              <CartSummary cartage={cartage(settlement)} />
-            </Section>
-            <Section title="On the road">
-              <TrafficList traffic={roadTraffic(convoys, settlement.id).filter((t) => !t.isExport)} />
             </Section>
             <Section title={`Buildings · ${period}`}>
               <BuildingSummary buildings={settlement.buildings} stats={buildingStats} />

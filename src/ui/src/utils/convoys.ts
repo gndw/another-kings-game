@@ -1,38 +1,4 @@
-import type { ConvoyView, RoadView } from "@/types";
-import { roadPoint } from "./geometry";
-
-/** Where one or more convoys are on the map: those at the same spot, going the same way, are drawn as one. */
-export interface ConvoyMark {
-  key: string;
-  x: number;
-  y: number;
-  /** Whether any of them carries goods. */
-  isLoaded: boolean;
-  /** Whether they go left across the map. */
-  isWestward: boolean;
-}
-
-/** How far to the side of the road carts are drawn, in map units, so that those coming and going pass each other. */
-const ROAD_SIDE = 6;
-
-export const convoyMarks = (convoys: ConvoyView[], roads: RoadView[]): ConvoyMark[] => {
-  const marks = new Map<string, ConvoyMark>();
-  for (const c of convoys) {
-    const road = roads.find((r) => r.id === c.roadId);
-    // At the ends of a road they are in town, under its marker.
-    if (!road || c.position <= 0 || c.position >= 1) continue;
-    const key = `${c.roadId} ${c.position.toFixed(3)} ${c.isForwards}`;
-    const there = marks.get(key);
-    if (there) {
-      there.isLoaded ||= c.isLoaded;
-      continue;
-    }
-    const { point: [x, y], direction: [dx, dy] } = roadPoint(road.points, c.position);
-    const side = c.isForwards ? ROAD_SIDE : -ROAD_SIDE;
-    marks.set(key, { key, x: x - dy * side, y: y + dx * side, isLoaded: c.isLoaded, isWestward: dx < 0 === c.isForwards });
-  }
-  return [...marks.values()];
-};
+import type { ConvoyView } from "@/types";
 
 /** Goods on the road to or from a town: of one kind, the same way, to or from the same town. */
 export interface Traffic {

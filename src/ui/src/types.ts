@@ -217,8 +217,6 @@ export interface ConvoyView {
   resource: ResourceRefView;
   /** How much of it; 0 on the way home after a delivery. */
   amount: number;
-  /** Whether the goods are on the carts now. */
-  isLoaded: boolean;
   /** Whether they come home with the goods, rather than take them away. */
   isFetching: boolean;
   /** Whether the goods are to be sold overseas. */
@@ -226,10 +224,6 @@ export interface ConvoyView {
   /** Days until the goods arrive (0: they wait to be unloaded), and until the carts are home. */
   arrivesIn: number;
   homeIn: number;
-  /** Where they are now: the road, how far along it from its first end (0) to its second (1), and whether they head for the second. */
-  roadId: string;
-  position: number;
-  isForwards: boolean;
 }
 
 /** A river (`map.ron`). `points` runs from its source to its mouth. */

@@ -37,7 +37,7 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
 
   return (
     <MapLayout
-      map={<MapView map={map} convoys={convoys} selectedLandId={selectedLandId} onSelectLand={setSelectedLandId} />}
+      map={<MapView map={map} selectedLandId={selectedLandId} onSelectLand={setSelectedLandId} />}
       right={
         land && (
           <LandPanel
