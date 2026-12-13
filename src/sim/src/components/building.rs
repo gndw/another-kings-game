@@ -250,6 +250,47 @@ impl BuildingInternalStorage {
     }
 }
 
+/// What reached its town's storehouses from elsewhere today, and what left them for other towns, kingdoms
+/// or overseas, amounts by resource entity. Only on administration buildings. Filled in as goods move
+/// (`KingdomStores`); `recording_history` empties it into the history at the end of the day.
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingDeliveries {
+    /// From other towns of its kingdom.
+    pub kingdom: BTreeMap<Entity, u32>,
+    /// Bought from other kingdoms.
+    pub abroad: BTreeMap<Entity, u32>,
+    /// Bought overseas, through a port.
+    pub overseas: BTreeMap<Entity, u32>,
+    pub sent: BTreeMap<Entity, u32>,
+}
+
+/// Where goods that reach a town come from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Origin {
+    Kingdom,
+    Abroad,
+    Overseas,
+}
+
+impl BuildingDeliveries {
+    pub fn arrive(&mut self, resource: Entity, amount: u32, origin: Origin) {
+        let from = match origin {
+            Origin::Kingdom => &mut self.kingdom,
+            Origin::Abroad => &mut self.abroad,
+            Origin::Overseas => &mut self.overseas,
+        };
+        if amount > 0 {
+            *from.entry(resource).or_default() += amount;
+        }
+    }
+
+    pub fn leave(&mut self, resource: Entity, amount: u32) {
+        if amount > 0 {
+            *self.sent.entry(resource).or_default() += amount;
+        }
+    }
+}
+
 /// What it did on each of the last days, oldest first, up to a year of them. Starts from
 /// `histories.ron`; a day is added at the end of each (`recording_history`). Only the UI reads it.
 #[derive(Component, Debug, Clone, Default)]
@@ -291,6 +332,8 @@ pub struct BuildingDay {
     /// How much more of each resource it held at its end than the day before (below 0: less), if it
     /// stores goods; only what changed.
     pub stock_change: BTreeMap<Entity, i64>,
+    /// For the town administration: what its town received and sent.
+    pub deliveries: BuildingDeliveries,
 }
 
 pub(super) fn take(goods: &mut BTreeMap<Entity, u32>, resource: Entity, amount: u32) -> u32 {

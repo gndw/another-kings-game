@@ -13,6 +13,7 @@ pub mod moneyview;
 pub mod resourceview;
 pub mod settlementlist;
 pub mod stockpileview;
+pub mod supplyview;
 
 pub use actionlogview::*;
 pub use buildingstatsview::*;
@@ -27,3 +28,4 @@ pub use moneyview::*;
 pub use resourceview::*;
 pub use settlementlist::*;
 pub use stockpileview::*;
+pub use supplyview::*;

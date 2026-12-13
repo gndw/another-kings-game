@@ -68,7 +68,7 @@ pub fn trading_kingdoms(
 
                 // Move the goods, and take the trade off both lists.
                 stores.export(seller_towns, resource, amount, *buyer_capital, &mut shipments);
-                stores.import(buyer_towns, resource, amount, *seller_capital, &mut shipments);
+                stores.import(buyer_towns, resource, amount, *seller_capital, Origin::Abroad, &mut shipments);
                 buyer_market.traded(resource, amount);
                 seller_market.traded(resource, amount);
                 left -= amount;

@@ -35,7 +35,7 @@ pub fn stewarding_trade(
                         break;
                     }
                     let sent = stores.take(&towns[from], resource, amount);
-                    stores.put(&towns[to], resource, sent);
+                    stores.put(&towns[to], resource, sent, Origin::Kingdom);
                     left -= sent;
                     logistics.used += sent;
 

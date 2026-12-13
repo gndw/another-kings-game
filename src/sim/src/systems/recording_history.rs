@@ -19,6 +19,7 @@ pub fn recording_history(
         Option<&BuildingEfficiency>,
         Option<&BuildingLogistics>,
         Option<&BuildingStockpile>,
+        Option<&mut BuildingDeliveries>,
         &mut BuildingHistory,
     )>,
 ) {
@@ -47,7 +48,7 @@ pub fn recording_history(
         }
     }
 
-    for (building, of_kind, count, staff, efficiency, logistics, stockpile, mut history) in &mut buildings {
+    for (building, of_kind, count, staff, efficiency, logistics, stockpile, deliveries, mut history) in &mut buildings {
         let mut day = days.remove(&building).unwrap_or_default();
 
         // How many goods it moved out of how many it could: an office's logistics, or a port's cargo.
@@ -66,6 +67,11 @@ pub fn recording_history(
                 }
             }
             history.held = stockpile.0.clone();
+        }
+
+        // What its town received and sent today; tomorrow starts from nothing.
+        if let Some(mut deliveries) = deliveries {
+            day.deliveries = std::mem::take(&mut *deliveries);
         }
 
         // How well it worked. Keep a year of days.
