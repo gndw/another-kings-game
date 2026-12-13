@@ -141,9 +141,6 @@ pub struct ResourceDef {
 pub struct PopulationDef {
     pub id: String,
     pub name: String,
-    /// The `id` of the lifestyle the steward pays its households without a job enough for; none if left out.
-    #[serde(default)]
-    pub relief: Option<String>,
     pub lifestyles: Vec<LifestyleDef>,
 }
 
@@ -713,9 +710,6 @@ impl DataDef {
                 if class_sizes.get_or_insert_with(|| sizes.clone()) != &sizes {
                     problems.push(format!("{what} lists other household sizes than the first lifestyle"));
                 }
-            }
-            if let Some(relief) = p.relief.as_ref().filter(|r| !p.lifestyles.iter().any(|l| l.id == **r)) {
-                problems.push(format!("population `{}` gets `relief` for unknown lifestyle `{relief}`", p.id));
             }
             if p.lifestyles.is_empty() {
                 problems.push(format!("population `{}` has no lifestyles", p.id));
@@ -1289,9 +1283,6 @@ impl DataDef {
                     PopulationLifestyles(ways.into_iter().map(|(l, _)| l).collect()),
                 ))
                 .id();
-            if let Some(relief) = &p.relief {
-                world.entity_mut(population).insert(PopulationRelief(lifestyle_entity[&(p.id.as_str(), relief.as_str())].0));
-            }
             population_entity.insert(p.id.as_str(), population);
         }
         let highest = lifestyle_entity.values().map(|(_, e)| *e).fold(1.0, f32::max);

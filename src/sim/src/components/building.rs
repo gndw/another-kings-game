@@ -222,7 +222,7 @@ pub struct BuildingDemands(pub BTreeMap<Entity, u32>);
 /// town's reserves; set by `assessing_demands`.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingNeeds {
-    /// What its households can buy with their wages, or the relief for those without a job.
+    /// What its households can buy with their wages.
     pub households: BTreeMap<Entity, u32>,
     /// What its buildings consume.
     pub buildings: BTreeMap<Entity, u32>,

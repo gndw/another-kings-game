@@ -2,8 +2,6 @@ import type { BuildingStatsView, BuildingView, ConvoyView, SettlementRowView, Su
 import { roadTraffic } from "./convoys";
 import { formatNumber } from "./format";
 
-/** A lifestyle that lets one work less well than this is worth a warning. */
-const POOR_LIFESTYLE = 0.5;
 /** How full storehouses are, or how much of what it can an office or market handles, before it is worth a warning. */
 const NEARLY_ALL = 0.95;
 /** Fewer days left of a good than this, with none on the way, is worth a warning. */
@@ -143,7 +141,7 @@ export const cartage = (settlement: SettlementRowView): Cartage | null => {
 
 /** What is wrong in a town, most pressing first; empty if all is well. */
 export const settlementWarnings = (settlement: SettlementRowView, stats: BuildingStatsView[] | null, convoys: ConvoyView[]): string[] => {
-  const { households, buildings, stockpile } = settlement;
+  const { buildings, stockpile } = settlement;
   const warnings: string[] = [];
 
   // Goods that run out before the next delivery, or are low with none on the way.
@@ -189,12 +187,6 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
   const marketAtLimit = buildings.some((b) => b.retails && isAtLimit(b));
   for (const s of settlement.supply.filter((s) => !marketAtLimit && supplyVerdict(s) === "short")) {
     warnings.push(`Short of ${s.name.toLowerCase()}: gets only ${Math.floor(((s.makes + broughtIn(s)) / s.uses) * 100)}% of what it uses`);
-  }
-
-  // Households that can barely live. A few without a job are nothing to worry about: they live on relief, and
-  // take the extra jobs there are for a while.
-  for (const l of households.lifestyles.filter((l) => l.efficiency < POOR_LIFESTYLE)) {
-    warnings.push(`${formatNumber(l.count)} household${l.count === 1 ? " lives" : "s live"} ${l.name.toLowerCase()}`);
   }
 
   // Buildings held back by a lack of workers, supplies or logistics.

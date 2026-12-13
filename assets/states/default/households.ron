@@ -8,9 +8,8 @@
 //            it chooses for itself, by what it can afford.
 // job: the kind of building its worker works in, one its settlement has (settlements.ron). Buildings
 //      have no more workers than they need (`workers` in buildings.ron). Left out, it has none, and
-//      takes a free place on the first day if there is one, and lives on relief (`relief` in
-//      populations.ron) until then. In the default state 90 have none, ready for the extra jobs after
-//      the harvest.
+//      takes a free place on the first day if there is one, and lives on what it
+//      owns until then. In the default state 90 have none, ready for the extra jobs after the harvest.
 // inventory: the goods it owns, by resource `id`; left out, it owns nothing. It lives on these from the
 //            first day. Here each has between 15 and 45 days of what it needs.
 // coins: the money it has, how many of each currency (currencies.ron); left out, none. Here each has up

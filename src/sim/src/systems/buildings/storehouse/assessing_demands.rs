@@ -18,8 +18,7 @@ pub fn assessing_demands(
     prices: Query<&ResourcePrice>,
     populations: Query<&PopulationLifestyles>,
     lifestyles: Query<&LifestyleNeeds>,
-    shoppers: Query<(&HouseholdClass, &HouseholdSize, Option<&HouseholdJob>)>,
-    reliefs: Query<&PopulationRelief>,
+    shoppers: Query<(&HouseholdClass, &HouseholdSize, &HouseholdJob)>,
     employers: Query<&BuildingKindWorkers>,
     stockpiles: Query<&BuildingStockpile>,
     mut keepers: Query<(&mut BuildingNeeds, &mut BuildingExpected, &mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
@@ -41,7 +40,7 @@ pub fn assessing_demands(
         }
     }
 
-    // What a household buys a day when it spends its wage (or relief) on the best lifestyle that pays for, by class,
+    // What a household buys a day when it spends its wage on the best lifestyle that pays for, by class,
     // size and wage. It is what towns stock up on, also while their people live worse for lack of it.
     let mut bought: BTreeMap<(Entity, u32, u64), Vec<(Entity, u32)>> = BTreeMap::new();
     let buys = |class: Entity, size: u32, wage: u64| -> Vec<(Entity, u32)> {
@@ -55,17 +54,11 @@ pub fn assessing_demands(
     };
 
     for (settlement, settlement_buildings, households) in &settlements {
-        // What the town's households buy a day with their wage, or the relief for those without a job.
+        // What the town's households buy a day with their wage. Those without a job have none.
         let mut needs = BuildingNeeds::default();
         for household in households.into_iter().flat_map(|h| h.iter()) {
             let Ok((class, size, job)) = shoppers.get(household) else { continue };
-            let wage = match job {
-                Some(job) => buildings.get(job.0).ok().and_then(|(kind, _)| employers.get(kind.0).ok()).map_or(0, |w| w.wage(class.0)),
-                None => {
-                    let needs = reliefs.get(class.0).ok().and_then(|r| lifestyles.get(r.0).ok()).map(|l| l.of(size.0)).unwrap_or_default();
-                    basket_cost(needs.iter().map(|a| (a.resource, a.amount)), &prices)
-                }
-            };
+            let wage = buildings.get(job.0).ok().and_then(|(kind, _)| employers.get(kind.0).ok()).map_or(0, |w| w.wage(class.0));
             for &(r, n) in bought.entry((class.0, size.0, wage)).or_insert_with(|| buys(class.0, size.0, wage)).iter() {
                 *needs.households.entry(r).or_default() += n;
             }

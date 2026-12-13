@@ -27,9 +27,6 @@ pub enum Action {
     /// The steward paid the kingdom's workers `money` in wages, all together (`paying_wages`). Written on
     /// the steward's office.
     Paid { money: u64 },
-    /// The steward paid the kingdom's households without a job `money` to live on, all together
-    /// (`paying_wages`). Written on the steward's office.
-    Relieved { money: u64 },
     /// The building took on this many extra workers for a while, or let them go again (`staffing_buildings`).
     Hired { workers: u32 },
     LetGo { workers: u32 },

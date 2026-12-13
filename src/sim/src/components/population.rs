@@ -20,8 +20,3 @@ impl PopulationLifestyles {
         self.0.last().copied()
     }
 }
-
-/// The lifestyle the steward pays a household of this class without a job enough for (`paying_wages`). Only
-/// on classes that get relief.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct PopulationRelief(pub Entity);

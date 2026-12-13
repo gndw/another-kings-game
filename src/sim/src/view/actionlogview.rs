@@ -30,7 +30,7 @@ pub struct ActionLogEntryView {
     pub other_settlement: Option<String>,
     /// For `sold` and `bought`: the name of the other kingdom (`None`: overseas).
     pub other_kingdom: Option<String>,
-    /// The money paid, for trade, wages, relief and what the market sold.
+    /// The money paid, for trade, wages and what the market sold.
     pub money: Option<Vec<CoinsView>>,
     /// For `hired` and `letGo`: how many extra workers.
     pub workers: Option<u32>,
@@ -43,7 +43,6 @@ pub enum ActionKindView {
     Produced,
     Rotted,
     Paid,
-    Relieved,
     Hired,
     LetGo,
     Retailed,
@@ -80,7 +79,6 @@ impl ActionLogEntryView {
                     Action::Produced(g) => (ActionKindView::Produced, g, None, None),
                     Action::Rotted(g) => (ActionKindView::Rotted, g, None, None),
                     Action::Paid { .. } => (ActionKindView::Paid, &nothing, None, None),
-                    Action::Relieved { .. } => (ActionKindView::Relieved, &nothing, None, None),
                     Action::Hired { .. } => (ActionKindView::Hired, &nothing, None, None),
                     Action::LetGo { .. } => (ActionKindView::LetGo, &nothing, None, None),
                     Action::Retailed { goods, .. } => (ActionKindView::Retailed, goods, None, None),
@@ -94,7 +92,7 @@ impl ActionLogEntryView {
                     Action::Sold { to: other, money, .. } | Action::Bought { from: other, money, .. } => {
                         (other.and_then(kingdom_name), Some(CoinsView::of_sum(world, money)))
                     }
-                    Action::Paid { money } | Action::Relieved { money } | Action::Retailed { money, .. } => (None, Some(CoinsView::of_sum(world, money))),
+                    Action::Paid { money } | Action::Retailed { money, .. } => (None, Some(CoinsView::of_sum(world, money))),
                     _ => (None, None),
                 };
                 Some(ActionLogEntryView {

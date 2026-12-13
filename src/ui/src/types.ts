@@ -325,7 +325,7 @@ export interface SettlementRowView {
 export interface SupplyView {
   id: string;
   name: string;
-  /** What its households can buy with their wages or relief and what its buildings consume. */
+  /** What its households can buy with their wages and what its buildings consume. */
   uses: number;
   /** What its buildings make as well staffed as today, a harvest spread over the whole year. */
   makes: number;
@@ -400,7 +400,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "relieved" | "hired" | "letGo" | "retailed" | "delivered" | "shipped" | "received" | "sold" | "bought";
+export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "hired" | "letGo" | "retailed" | "delivered" | "shipped" | "received" | "sold" | "bought";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {
@@ -422,7 +422,7 @@ export interface ActionLogEntryView {
   otherSettlement: string | null;
   /** For `sold` and `bought`: the other kingdom (null: overseas). */
   otherKingdom: string | null;
-  /** The money paid, for trade, wages, relief and what the market sold. */
+  /** The money paid, for trade, wages and what the market sold. */
   money: CoinsView[] | null;
   /** For `hired` and `letGo`: how many extra workers. */
   workers: number | null;

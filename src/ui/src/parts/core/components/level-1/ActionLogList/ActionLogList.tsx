@@ -17,8 +17,6 @@ const describe = (e: ActionLogEntryView): { tag: string; subject: string } => {
       return { tag: "Rotted", subject: e.building };
     case "paid":
       return { tag: "Paid", subject: "Wages" };
-    case "relieved":
-      return { tag: "Paid", subject: "Poor relief" };
     case "hired":
       return { tag: "Hired", subject: `${formatNumber(e.workers ?? 0)} for ${e.building}` };
     case "letGo":
