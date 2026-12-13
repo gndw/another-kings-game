@@ -53,13 +53,15 @@ export interface ProductionView {
   perDays: number | null;
   /** What all of them make in those days, or in a season, with all the work done. */
   full: ResourceAmountView[];
-  /** Days until the next batch or harvest comes in, or, if nothing grows, until it sows. */
+  /** Days until the next batch or day of harvest comes in, or, if nothing grows, until it sows. */
   daysLeft: number;
   /** How many of them bring it in; 0 for a seasonal building with nothing growing. */
   ready: number;
-  /** What they will bring in if all the work is done from here on; empty if nothing grows. */
+  /** What they will bring in if all the work is done from here on: the whole crop while it grows, a day's part of it during the harvest; empty if nothing grows. */
   expected: ResourceAmountView[];
-  /** For a seasonal building, the date `daysLeft` counts to. */
+  /** During a harvest, how many days of it are still to come; null otherwise. */
+  harvestDaysLeft: number | null;
+  /** For a seasonal building, the next sowing or first day of harvest. */
   day: number | null;
   monthName: string | null;
 }

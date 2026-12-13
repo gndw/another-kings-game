@@ -70,13 +70,16 @@ pub struct ProductionView {
     pub per_days: Option<u32>,
     /// What all of them make in those days, or in a season, with all the work done.
     pub full: Vec<ResourceAmountView>,
-    /// Days until the next batch or harvest comes in, or, if nothing grows, until it sows.
+    /// Days until the next batch or day of harvest comes in, or, if nothing grows, until it sows.
     pub days_left: u32,
     /// How many of them bring it in; 0 for a seasonal building with nothing growing.
     pub ready: u32,
-    /// What they will bring in if all the work is done from here on; empty if nothing grows.
+    /// What they will bring in if all the work is done from here on: the whole crop while it grows,
+    /// a day's part of it during the harvest; empty if nothing grows.
     pub expected: Vec<ResourceAmountView>,
-    /// For a seasonal building, the date `days_left` counts to.
+    /// During a harvest, how many days of it are still to come.
+    pub harvest_days_left: Option<u32>,
+    /// For a seasonal building, the next sowing or first day of harvest.
     pub day: Option<u32>,
     pub month_name: Option<String>,
 }
@@ -132,24 +135,32 @@ impl ProductionView {
             let days_left = (1..=per_days).find(|&ahead| cycle.due(count, ahead) > 0)?;
             let ready = cycle.due(count, days_left);
             let expected = amounts(ready, cycle.share(days_left));
-            return Some(ProductionView { per_days: Some(per_days), full, days_left, ready, expected, day: None, month_name: None });
+            return Some(ProductionView { per_days: Some(per_days), full, days_left, ready, expected, harvest_days_left: None, day: None, month_name: None });
         }
 
-        // By season: the harvest, or the next sowing if nothing grows. The harvest day itself adds
-        // no work.
+        // By season: the next day of harvest, the start of it, or the next sowing if nothing grows.
+        // Work on the harvest days doesn't add to the crop, so the last day that does is the one before.
         let season = kind.get::<BuildingKindSeason>()?;
         let calendar = world.resource::<Calendar>();
-        let worked = crop.and_then(|c| c.0);
-        let date = if worked.is_some() { season.harvest } else { season.sow };
-        let days_left = calendar.days_until(world.resource::<GameDate>().year_day(), date);
-        let ready = worked.map_or(0, |_| count);
-        let share = worked.map_or(0.0, |w| (w + (days_left - 1) as f32) / calendar.days_until(season.sow, season.harvest) as f32);
+        let until = |date| calendar.days_until(world.resource::<GameDate>().year_day(), date);
+        let (date, days_left, ready, share, harvest_days_left) = match *crop? {
+            BuildingCrop::Resting => (season.sow, until(season.sow), 0, 0.0, None),
+            BuildingCrop::Growing { worked } => {
+                let days_left = until(season.harvest);
+                let share = (worked + (days_left - 1) as f32) / calendar.days_until(season.sow, season.harvest) as f32;
+                (season.harvest, days_left, count, share, None)
+            }
+            BuildingCrop::Harvesting { grown, days } => {
+                (season.harvest, 1, count, grown / season.harvest_days as f32, Some(season.harvest_days - days))
+            }
+        };
         Some(ProductionView {
             per_days: None,
             full,
             days_left,
             ready,
             expected: amounts(ready, share),
+            harvest_days_left,
             day: Some(date.day),
             month_name: calendar.month(date.month).map(|m| m.name.clone()),
         })

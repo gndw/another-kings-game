@@ -46,7 +46,10 @@ pub struct BuildingKindPerDays(pub u32);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindSeason {
     pub sow: YearDay,
+    /// The first day of the harvest.
     pub harvest: YearDay,
+    /// How many days it takes to bring the crop in.
+    pub harvest_days: u32,
 }
 
 /// What it consumes each day to work. Only on kinds that consume;

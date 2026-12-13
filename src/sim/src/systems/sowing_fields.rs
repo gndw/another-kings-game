@@ -13,7 +13,7 @@ pub fn sowing_fields(
         // grows nothing until the next.
         let Ok(season) = kinds.get(of_kind.0) else { continue };
         if date.year_day() == season.sow {
-            crop.0 = Some(0.0);
+            *crop = BuildingCrop::Growing { worked: 0.0 };
         }
     }
 }

@@ -21,7 +21,7 @@
 //              exactly one.
 // reserve_days: for the town administration, how many days of what its town needs (its people
 //               and its buildings) it keeps in the storehouses; for a resource that comes by season, on
-//               top of the days until its next harvest. Below half of that, the shortfall
+//               top of the days until its next harvest (or, during one, until it is all in). Below half of that, the shortfall
 //               is the town's demand, which the kingdom's steward fills from other towns; above it
 //               is surplus the steward may ship away.
 // unneeded_goods_share: for the town administration, the most of the storehouses' capacity (0 to 1)
@@ -38,8 +38,9 @@
 //           for several camps or pits across the land and an office in town, so this is the time to
 //           work a load and haul it in. The buildings of a town take turns, spread evenly over
 //           those days, so many of them give a steady supply and a few an occasional load.
-// season: it sows and harvests on the same two dates every year, as (sow, harvest). Between harvest
-//         and sowing it rests and its workers are free. One that isn't there on the sowing date
+// season: it sows and harvests on the same dates every year, as (sow, harvest, harvest_days). The
+//         crop grows until `harvest`, then comes in over `harvest_days`, an equal part each day;
+//         what isn't cut for lack of work is lost. Between harvest and sowing it rests and its workers are free. One that isn't there on the sowing date
 //         grows nothing until the next.
 //           Either way the output is ready on time, but only in the share of the work that was done:
 //           a day counts in full if the building has all its workers and the town ate its fill.
@@ -83,9 +84,10 @@
         is_need_ground: true,
         ground: "open_land",
         acres: 100,
-        // Bread grain: sown in autumn, harvested the next summer.
+        // Bread grain: sown in autumn, ripe the next summer. Seven people take about a month to cut
+        // and bind it.
         produces: [(resource: "crop", amount: 12775)],
-        season: (sow: (month: 10, day: 1), harvest: (month: 8, day: 1)),
+        season: (sow: (month: 10, day: 1), harvest: (month: 8, day: 1), harvest_days: 31),
         workers: [(population: "peasant", count: 7)],
         building_requirements: [(resource: "wood", amount: 50), (resource: "stone", amount: 20)],
     ),

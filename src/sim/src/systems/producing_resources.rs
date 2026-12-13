@@ -47,14 +47,24 @@ pub fn producing_resources(
             ready = Some((cycle.due(count.0, 0), cycle.share(0)));
         }
 
-        // A crop grows until its harvest date, when all of them bring it in at once and then rest
-        // until they sow again.
+        // A crop grows until its harvest date. From then on all of them bring in an equal part of it
+        // each day, as much as the day's work allows (what isn't cut is lost), and then rest.
         if let (Some(mut crop), Some(season)) = (crop, season) {
-            if season.harvest == date.year_day() {
-                let full = calendar.days_until(season.sow, season.harvest) as f32;
-                ready = crop.0.take().map(|worked| (count.0, worked / full));
-            } else if let Some(worked) = &mut crop.0 {
-                *worked += work;
+            if let BuildingCrop::Growing { worked } = *crop {
+                *crop = if season.harvest == date.year_day() {
+                    let full = calendar.days_until(season.sow, season.harvest) as f32;
+                    BuildingCrop::Harvesting { grown: (worked / full).min(1.0), days: 0 }
+                } else {
+                    BuildingCrop::Growing { worked: worked + work }
+                };
+            }
+            if let BuildingCrop::Harvesting { grown, days } = *crop {
+                ready = Some((count.0, grown * work / season.harvest_days as f32));
+                *crop = if days + 1 < season.harvest_days {
+                    BuildingCrop::Harvesting { grown, days: days + 1 }
+                } else {
+                    BuildingCrop::Resting
+                };
             }
         }
 

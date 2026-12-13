@@ -186,7 +186,9 @@ pub struct BuildingDef {
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct SeasonDef {
     pub sow: YearDay,
+    /// The first day of the harvest, which takes `harvest_days`.
     pub harvest: YearDay,
+    pub harvest_days: u32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -505,6 +507,11 @@ impl DataDef {
                 (false, None, Some(s)) => {
                     if !calendar.has(s.sow) || !calendar.has(s.harvest) {
                         problems.push(format!("building `{}` has a `season` date that is not in the calendar", b.id));
+                    } else if s.harvest_days == 0 || s.harvest_days > calendar.days_until(s.harvest, s.sow) {
+                        problems.push(format!(
+                            "building `{}` has `harvest_days` {}; it must be above 0 and end before the next sowing",
+                            b.id, s.harvest_days
+                        ));
                     }
                     if s.sow == s.harvest {
                         problems.push(format!("building `{}` sows and harvests on the same day", b.id));
@@ -874,7 +881,7 @@ impl DataDef {
                 kind.insert(BuildingKindPerDays(days));
             }
             if let Some(s) = b.season {
-                kind.insert(BuildingKindSeason { sow: s.sow, harvest: s.harvest });
+                kind.insert(BuildingKindSeason { sow: s.sow, harvest: s.harvest, harvest_days: s.harvest_days });
             }
             if !b.consumes.is_empty() {
                 kind.insert(BuildingKindConsumes(amounts(&b.consumes)));
@@ -966,7 +973,7 @@ impl DataDef {
                     building.insert(BuildingCycle::running(per_days));
                 }
                 if kind.is_some_and(|k| k.season.is_some()) {
-                    building.insert(BuildingCrop(b.worked_days.map(|days| days as f32)));
+                    building.insert(b.worked_days.map_or(BuildingCrop::Resting, |days| BuildingCrop::Growing { worked: days as f32 }));
                 }
                 // Internal storage starts empty.
                 if kind.is_some_and(|k| !k.produces.is_empty() || !k.consumes.is_empty()) {

@@ -16,7 +16,10 @@ const describeProduction = (p: ProductionView): string[] => {
     return [`+${amounts(p.full)} every ${p.perDays} days`, `Next: ${formatNumber(p.ready)} ready ${inDays(p.daysLeft)}, +${amounts(p.expected)}`];
   }
   if (p.ready === 0) return [`Resting: sows ${p.day} ${p.monthName}, ${inDays(p.daysLeft)}`];
-  return [`Growing: +${amounts(p.expected)}`, `Harvest ${p.day} ${p.monthName}, ${inDays(p.daysLeft)}`];
+  if (p.harvestDaysLeft !== null) {
+    return [`Harvesting: +${amounts(p.expected)} ${inDays(p.daysLeft)}`, `${formatNumber(p.harvestDaysLeft)} day${p.harvestDaysLeft === 1 ? "" : "s"} of harvest left`];
+  }
+  return [`Growing: +${amounts(p.expected)}`, `Harvest from ${p.day} ${p.monthName}, ${inDays(p.daysLeft)}`];
 };
 
 const BuildingList = ({ buildings }: BuildingListProps) => {

@@ -26,8 +26,8 @@ pub fn staffing_buildings(
             let Ok((of_kind, count, crop, mut staff)) = buildings.get_mut(building) else { continue };
             let Ok(workers) = kinds.get(of_kind.0) else { continue };
 
-            // A seasonal building with nothing growing needs nobody: its workers are free.
-            let workers = workers.filter(|_| crop.is_none_or(|c| c.0.is_some()));
+            // A seasonal building at rest needs nobody: its workers are free.
+            let workers = workers.filter(|_| crop != Some(&BuildingCrop::Resting));
 
             // Give the building as many of the workers it needs as are still free.
             let mut assigned = 0;

@@ -16,10 +16,16 @@ pub fn assessing_demands(
     stockpiles: Query<&BuildingStockpile>,
     mut administrations: Query<(&mut BuildingDemands, &mut BuildingReserves)>,
 ) {
-    // How long until the next harvest of each resource that comes by season.
+    // How long until the next harvest of each resource that comes by season. While a harvest is coming
+    // in, only until it is all in: saving for the next one starts then.
     let mut until_harvest: BTreeMap<Entity, u32> = BTreeMap::new();
     for (produces, season) in &seasonal {
-        let days = calendar.days_until(date.year_day(), season.harvest);
+        let until_next = calendar.days_until(date.year_day(), season.harvest);
+        let since_last = calendar.days_until(season.harvest, season.harvest) - until_next;
+        let days = match season.harvest_days.saturating_sub(since_last + 1) {
+            0 => until_next,
+            still_to_come => still_to_come,
+        };
         for a in &produces.0 {
             until_harvest.entry(a.resource).and_modify(|d| *d = days.min(*d)).or_insert(days);
         }

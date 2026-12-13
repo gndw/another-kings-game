@@ -47,11 +47,19 @@ pub enum BuildingStatus {
     Inactive,
 }
 
-/// The crop growing on a seasonal building: the full days of work done on it so far (a day with all
-/// its workers, all well fed, counts as 1). `None` with nothing growing: between harvest and
-/// sowing, or because it wasn't there to sow. Only on buildings whose kind has a season.
+/// Where the crop of a seasonal building stands. Only on buildings whose kind has a season.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
-pub struct BuildingCrop(pub Option<f32>);
+pub enum BuildingCrop {
+    /// Nothing grows: between harvest and sowing, or because it wasn't there to sow.
+    #[default]
+    Resting,
+    /// `worked` is the full days of work done on it so far: a day with all its workers, all well
+    /// fed, counts as 1.
+    Growing { worked: f32 },
+    /// It is being brought in, an equal part each day. `grown` is the share (0 to 1) of a full
+    /// crop it grew to, `days` how many days of the harvest have passed.
+    Harvesting { grown: f32, days: u32 },
+}
 
 /// The staggered batches of a building that produces all year round. Each of its `BuildingCount`
 /// takes `BuildingKindPerDays` to make a batch, but they don't finish together: their turns are
