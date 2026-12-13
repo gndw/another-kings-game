@@ -133,7 +133,7 @@ export interface BuildingStatsView {
   /** What it bought, for `spent`: the steward's office from other kingdoms, the port from them or from overseas. */
   bought: ResourceAmountView[];
   spent: CoinsView[];
-  /** The goods it moved, out of how many it could: by the two offices (logistics) or a port (cargo); null elsewhere. */
+  /** The goods it moved, out of how many it could: by the two offices, sold by the market (logistics) or by a port (cargo); null elsewhere. */
   moved: { used: number; capacity: number } | null;
   /** How much more (or less, below 0) of each resource it holds than at the start; null if it stores nothing. */
   stockChange: { id: string; name: string; change: number }[] | null;

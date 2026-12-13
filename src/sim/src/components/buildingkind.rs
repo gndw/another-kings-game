@@ -108,7 +108,7 @@ pub struct BuildingKindAdministration;
 pub struct BuildingKindReserveDays(pub u32);
 
 /// How many goods one can move a day, with all its workers at efficiency 1. Only on
-/// `BuildingKindAdministration` and `BuildingKindStewardship` kinds.
+/// `BuildingKindAdministration`, `BuildingKindStewardship` and `BuildingKindMarketplace` kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindLogistics(pub u32);
 

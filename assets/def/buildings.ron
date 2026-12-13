@@ -25,13 +25,14 @@
 //               top of the days until its next harvest (or, during one, until it is all in). Below half of that, the shortfall
 //               is the town's demand until it is filled, by the kingdom's steward, from other towns; above it
 //               is surplus the steward may ship away.
-// logistics_per_day: for the town administration and the steward's office, how many goods one can move a
+// logistics_per_day: for the town administration, the steward's office and the market, how many goods one can move a
 //                    day, with all its workers at full efficiency (populations.ron); with fewer or
 //                    poorer workers, that much less. For the administration it is everything carried
 //                    between the storehouses and other buildings (not what households buy); what it can't
 //                    collect waits in the building that made it. For the steward's office it is
 //                    everything shipped between its kingdom's towns, and bought from or sold to other
 //                    kingdoms. What its own port trades overseas goes by `cargo_per_day` instead.
+//                    For the market it is everything households buy: past it, they live worse.
 // unneeded_goods_share: for the town administration, the most of the storehouses' capacity (0 to 1)
 //                       that goods its town keeps no reserve of (ore and livestock, which
 //                       nothing uses yet, and stone in a town without a port) may fill, so they never crowd out food and fuel.
@@ -122,6 +123,8 @@
         name: "Market",
         is_need_ground: false,
         market: true,
+        // About what 300 households buy.
+        logistics_per_day: 1000,
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 50)],
     ),

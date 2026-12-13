@@ -1,9 +1,9 @@
-import type { BuildingStatsView, SettlementRowView, SupplyView } from "@/types";
+import type { BuildingStatsView, BuildingView, SettlementRowView, SupplyView } from "@/types";
 import { formatNumber } from "./format";
 
 /** A lifestyle that lets one work less well than this is worth a warning. */
 const POOR_LIFESTYLE = 0.5;
-/** How full storehouses are, or how much of its logistics an office uses, before it is worth a warning. */
+/** How full storehouses are, or how much of its logistics an office or market uses, before it is worth a warning. */
 const NEARLY_ALL = 0.95;
 /** How much of what it uses a town must get, all together, not to be short of it. */
 const ENOUGH = 0.9;
@@ -62,8 +62,16 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     warnings.push(`Low on ${d.name.toLowerCase()}: ${formatNumber(days)} day${days === 1 ? "" : "s"} left, wants ${formatNumber(d.amount)} more`);
   }
 
-  // Goods that neither its buildings nor trade bring in enough of.
-  for (const s of settlement.supply.filter((s) => supplyVerdict(s) === "short")) {
+  // Whether an office or market moves, or sells, all it can.
+  const isAtLimit = (b: BuildingView) => {
+    const moved = stats?.find((s) => s.kindId === b.kind.id)?.moved;
+    return (b.administers || b.stewards || b.retails) && !!moved && moved.capacity > 0 && moved.used >= moved.capacity * NEARLY_ALL;
+  };
+
+  // Goods that neither its buildings nor trade bring in enough of. Not while its market is at its limit:
+  // then the town brings in less because its people can't buy more.
+  const marketAtLimit = buildings.some((b) => b.retails && isAtLimit(b));
+  for (const s of settlement.supply.filter((s) => !marketAtLimit && supplyVerdict(s) === "short")) {
     warnings.push(`Short of ${s.name.toLowerCase()}: gets only ${Math.floor(((s.makes + broughtIn(s)) / s.uses) * 100)}% of what it uses`);
   }
 
@@ -79,9 +87,8 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     const empty = b.staffNeeded - b.staffAssigned;
     if (empty > 0) warnings.push(`${b.kind.name}: ${formatNumber(empty)} job${empty === 1 ? "" : "s"} empty`);
     if (b.supplied !== null && b.supplied < 1) warnings.push(`${b.kind.name}: only ${Math.floor(b.supplied * 100)}% of its supplies`);
-    const moved = stats?.find((s) => s.kindId === b.kind.id)?.moved;
-    if ((b.administers || b.stewards) && moved && moved.capacity > 0 && moved.used >= moved.capacity * NEARLY_ALL) {
-      warnings.push(`${b.kind.name}: can't move any more goods`);
+    if (isAtLimit(b)) {
+      warnings.push(`${b.kind.name}: can't ${b.retails ? "sell" : "move"} any more goods`);
     }
   }
 

@@ -51,7 +51,7 @@ pub fn recording_history(
     for (building, of_kind, count, staff, efficiency, logistics, stockpile, deliveries, mut history) in &mut buildings {
         let mut day = days.remove(&building).unwrap_or_default();
 
-        // How many goods it moved out of how many it could: an office's logistics, or a port's cargo.
+        // How many goods it moved out of how many it could: an office's or a market's logistics, or a port's cargo.
         if let Some(logistics) = logistics {
             day.moved = *logistics;
         } else if let Ok(port) = port_kinds.get(of_kind.0) {

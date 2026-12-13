@@ -197,7 +197,7 @@ pub struct BuildingDef {
     /// For the town administration: how many days of its town's needs it keeps in reserve.
     #[serde(default)]
     pub reserve_days: Option<u32>,
-    /// For the town administration and the steward's office: how many goods one can move a day, with all
+    /// For the town administration, the steward's office and the market: how many goods one can move a day, with all
     /// its workers at efficiency 1.
     pub logistics_per_day: Option<u32>,
     /// For the town administration: the most of the storehouses' capacity (0 to 1) that goods
@@ -732,11 +732,11 @@ impl DataDef {
                 (false, Some(_)) => problems.push(format!("building `{}` has `reserve_days`, but only the town administration keeps a reserve", b.id)),
                 _ => {}
             }
-            match (b.administers || b.stewards, b.logistics_per_day) {
-                (true, None) => problems.push(format!("building `{}` administers or stewards, so it needs `logistics_per_day`", b.id)),
+            match (b.administers || b.stewards || b.market, b.logistics_per_day) {
+                (true, None) => problems.push(format!("building `{}` administers, stewards or is a market, so it needs `logistics_per_day`", b.id)),
                 (true, Some(0)) => problems.push(format!("building `{}` moves 0 `logistics_per_day`; it must be above 0", b.id)),
                 (false, Some(_)) => problems.push(format!(
-                    "building `{}` has `logistics_per_day`, but only the town administration and the steward's office move goods",
+                    "building `{}` has `logistics_per_day`, but only the town administration, the steward's office and the market move goods",
                     b.id
                 )),
                 _ => {}
@@ -1351,7 +1351,7 @@ impl DataDef {
                 if kind.is_some_and(|k| k.port.is_some()) {
                     building.insert(BuildingMarket::default());
                 }
-                // How many goods the administration and the steward's office can move is renewed each day.
+                // How many goods the offices can move and the market can sell is renewed each day.
                 if kind.is_some_and(|k| k.logistics_per_day.is_some()) {
                     building.insert(BuildingLogistics::default());
                 }
