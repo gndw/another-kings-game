@@ -1,19 +1,18 @@
-// Population classes: the kinds of households that live in settlements (settlements.ron →
-// `households`) and work their buildings (buildings.ron → `workers`).
-// Add a class here and use it in settlements.ron and buildings.ron; no code changes needed.
+// Population classes: the kinds of households that live in settlements (households.ron)
+// and work their buildings (buildings.ron → `workers`).
+// Add a class here and use it in households.ron and buildings.ron; no code changes needed.
 //
 // A household is the people under one roof. One of them works; the others are children, the old and
 // those who keep house. It lives on what it owns: each day it uses up its needs, and if it has a job
 // the town pays it the same again from the storehouses. A household without a job gets nothing.
-// What it owns when the game starts is part of each state (start.ron).
+// The households themselves are part of each state (households.ron).
 //
-// id: what settlements.ron and buildings.ron refer to.
+// id: what households.ron and buildings.ron refer to.
 // name: shown in the UI.
 // households: every size (people) a household of the class can have, with what one that size needs
 //             each day, as (resource, amount), in whole numbers. 1 crop is about 1 kg of grain; 1 wood
 //             is about 1 kg of firewood. Children eat less and everyone shares one fire, so a bigger
-//             household needs less for each person. A new household gets one of the sizes at random,
-//             each as likely.
+//             household needs less for each person.
 [
     (
         id: "peasant",

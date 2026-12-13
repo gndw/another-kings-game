@@ -2,7 +2,8 @@
 // (populations.ron).
 // Add a resource here and use it in buildings.ron; no code changes needed.
 //
-// id: what buildings.ron, populations.ron and settlements.ron (`stockpile`) refer to.
+// id: what buildings.ron, populations.ron, settlements.ron (`stockpile`) and
+//     households.ron (`inventory`) refer to.
 // name: shown in the UI.
 // price: what it is worth, in gold per 1,000: what kingdoms pay each other for it. Ports trade at a
 //        share of it (`port` in buildings.ron). Rough values, chosen for balance.

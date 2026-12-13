@@ -1,6 +1,6 @@
 //! Shapes of the records in the RON files: the definitions in `assets/def`, which never change during a
 //! game, and the state a game starts from in `assets/states/<name>` (`start.ron`,
-//! `settlements.ron`, `kingdoms.ron`, `roads.ron`).
+//! `settlements.ron`, `households.ron`, `kingdoms.ron`, `roads.ron`).
 //! Of the definitions, `map.ron` holds the lands and their scenery;
 //! `grounds.ron`, `resources.ron`, `populations.ron` and `buildings.ron` the economy's definitions;
 //! `calendar.ron` the calendar and clock. And how they are loaded, checked and spawned.
@@ -18,6 +18,7 @@ use crate::resources::{Calendar, CalendarMonth, GameClock, GameDate, YearDay};
 
 pub const MAP_FILE: &str = "map.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
+pub const HOUSEHOLDS_FILE: &str = "households.ron";
 pub const KINGDOMS_FILE: &str = "kingdoms.ron";
 pub const START_FILE: &str = "start.ron";
 pub const ROADS_FILE: &str = "roads.ron";
@@ -63,6 +64,7 @@ pub struct DataDef {
     pub lands: Vec<LandDef>,
     pub start: StartDef,
     pub settlements: Vec<SettlementDef>,
+    pub households: Vec<HouseholdDef>,
     pub kingdoms: Vec<KingdomDef>,
     pub roads: Vec<RoadDef>,
     pub rivers: Vec<RiverDef>,
@@ -99,13 +101,10 @@ pub struct CalendarDef {
     pub months: Vec<CalendarMonth>,
 }
 
-/// `start.ron`: the first day of the game, and what households own on it.
+/// `start.ron`: the first day of the game.
 #[derive(Debug, Clone, Deserialize)]
 pub struct StartDef {
     pub date: GameDate,
-    /// How many days of its needs each household owns, by population class `id`; none if left out.
-    #[serde(default)]
-    pub household_days: BTreeMap<String, u32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -239,12 +238,26 @@ pub struct SettlementDef {
     /// The `id` of the land it sits in.
     pub land: String,
     pub position: Point,
-    /// Who lives there: how many households of each population class, by `id`.
-    #[serde(default)]
-    pub households: BTreeMap<String, u32>,
     /// What it has built.
     #[serde(default)]
     pub buildings: Vec<SettlementBuildingDef>,
+}
+
+/// A household, from `households.ron`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct HouseholdDef {
+    /// The `id` of the settlement it lives in.
+    pub settlement: String,
+    /// The `id` of its population class.
+    pub class: String,
+    /// One of the sizes its class lists.
+    pub size: u32,
+    /// The `id` of the kind of building it works in, one its settlement has; none if left out.
+    #[serde(default)]
+    pub job: Option<String>,
+    /// The goods it owns, by resource `id`.
+    #[serde(default)]
+    pub inventory: BTreeMap<String, u32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -348,28 +361,12 @@ fn one() -> u32 {
     1
 }
 
-/// Where the random household sizes start from: fixed, so every new game opens the same.
-const HOUSEHOLD_SEED: u64 = 1100;
-
-/// A small random number generator (SplitMix64).
-struct Random(u64);
-
-impl Random {
-    /// A random index below `n`, which must be above 0.
-    fn below(&mut self, n: usize) -> usize {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        ((z ^ (z >> 31)) % n as u64) as usize
-    }
-}
-
 /// The files of a state: what a game starts from. The definitions are the same for every state.
 #[derive(Debug, Clone)]
 pub struct StateFiles {
     pub start: String,
     pub settlements: String,
+    pub households: String,
     pub kingdoms: String,
     pub roads: String,
 }
@@ -381,6 +378,7 @@ impl StateFiles {
         Ok(StateFiles {
             start: read(START_FILE)?,
             settlements: read(SETTLEMENTS_FILE)?,
+            households: read(HOUSEHOLDS_FILE)?,
             kingdoms: read(KINGDOMS_FILE)?,
             roads: read(ROADS_FILE)?,
         })
@@ -404,6 +402,7 @@ pub struct DataSources<'a> {
     /// This and the rest are from the state (see [`StateFiles`]); those above are definitions.
     pub start: &'a str,
     pub settlements: &'a str,
+    pub households: &'a str,
     pub kingdoms: &'a str,
     pub roads: &'a str,
 }
@@ -430,6 +429,7 @@ impl DataDef {
             lands: land.lands,
             start: parse(START_FILE, src.start)?,
             settlements: parse(SETTLEMENTS_FILE, src.settlements)?,
+            households: parse(HOUSEHOLDS_FILE, src.households)?,
             kingdoms: parse(KINGDOMS_FILE, src.kingdoms)?,
             roads: parse(ROADS_FILE, src.roads)?,
             rivers: land.rivers,
@@ -456,6 +456,7 @@ impl DataDef {
             map: &read(MAP_FILE)?,
             start: &state.start,
             settlements: &state.settlements,
+            households: &state.households,
             kingdoms: &state.kingdoms,
             roads: &state.roads,
         })
@@ -541,12 +542,6 @@ impl DataDef {
                         problems.push(format!("{what} needs 0 of `{}`; leave it out instead", a.resource));
                     }
                 }
-            }
-        }
-
-        for class in self.start.household_days.keys() {
-            if !population_ids.contains(class.as_str()) {
-                problems.push(format!("start `household_days` refer to unknown population `{class}`"));
             }
         }
 
@@ -715,24 +710,6 @@ impl DataDef {
             if !capital && stewards > 0 {
                 problems.push(format!("settlement `{}` has a steward's office, but only a kingdom's capital may", s.id));
             }
-            for (class, &count) in &s.households {
-                if !population_ids.contains(class.as_str()) {
-                    problems.push(format!("settlement `{}` has households of unknown population class `{class}`", s.id));
-                }
-                if count == 0 {
-                    problems.push(format!("settlement `{}` has 0 `{class}` households; leave them out instead", s.id));
-                }
-                // A household without a job has no way to live yet, so a town may not start with any.
-                let jobs: u32 = s
-                    .buildings
-                    .iter()
-                    .filter_map(|sb| Some((buildings_by_id.get(sb.kind.as_str())?, sb.count)))
-                    .flat_map(|(b, n)| b.workers.iter().filter(|w| w.population == *class).map(move |w| w.count * n))
-                    .sum();
-                if count > jobs {
-                    problems.push(format!("settlement `{}` has {count} `{class}` households, but its buildings have work for only {jobs}", s.id));
-                }
-            }
             // Buildings that need ground stand on the grounds of the settlement's land, and together
             // never take more acres of a ground than the land holds.
             let mut used: BTreeMap<&str, u32> = BTreeMap::new();
@@ -816,6 +793,65 @@ impl DataDef {
         }
 
         let settlements_by_id: HashMap<_, _> = self.settlements.iter().map(|s| (s.id.as_str(), s)).collect();
+
+        // Each household must fit its settlement and class, and where it works.
+        let populations_by_id: HashMap<_, _> = self.populations.iter().map(|p| (p.id.as_str(), p)).collect();
+        let workplaces = |s: &SettlementDef, kind: &str, class: &str| -> u32 {
+            let places = |b: &BuildingDef| b.workers.iter().filter(|w| w.population == class).map(|w| w.count).sum::<u32>();
+            s.buildings.iter().filter(|b| b.kind == kind).map(|b| buildings_by_id.get(kind).map_or(0, |k| places(k) * b.count)).sum()
+        };
+        let mut living: BTreeMap<(&str, &str), u32> = BTreeMap::new();
+        let mut working: BTreeMap<(&str, &str, &str), u32> = BTreeMap::new();
+        for (i, h) in self.households.iter().enumerate() {
+            let what = format!("household {} (in `{}`)", i + 1, h.settlement);
+            let Some(settlement) = settlements_by_id.get(h.settlement.as_str()) else {
+                problems.push(format!("{what} lives in an unknown settlement"));
+                continue;
+            };
+            match populations_by_id.get(h.class.as_str()) {
+                None => {
+                    problems.push(format!("{what} is of unknown population class `{}`", h.class));
+                    continue;
+                }
+                Some(p) if !p.households.iter().any(|s| s.size == h.size) => {
+                    problems.push(format!("{what} has size {}, which `{}` doesn't list", h.size, h.class));
+                }
+                Some(_) => {}
+            }
+            *living.entry((&h.settlement, &h.class)).or_default() += 1;
+            if let Some(job) = &h.job {
+                if settlement.buildings.iter().any(|b| b.kind == *job) {
+                    *working.entry((&h.settlement, job, &h.class)).or_default() += 1;
+                } else {
+                    problems.push(format!("{what} works in `{job}`, which its settlement doesn't have"));
+                }
+            }
+            for (resource, &amount) in &h.inventory {
+                if !resource_ids.contains(resource.as_str()) {
+                    problems.push(format!("{what} owns unknown resource `{resource}`"));
+                }
+                if amount == 0 {
+                    problems.push(format!("{what} owns 0 of `{resource}`; leave it out instead"));
+                }
+            }
+        }
+        for ((id, kind, class), count) in working {
+            let places = workplaces(settlements_by_id[id], kind, class);
+            if count > places {
+                problems.push(format!("settlement `{id}` has {count} `{class}` households working in `{kind}`, which has work for only {places}"));
+            }
+        }
+        // A household without a job has no way to live yet, so a town may not start with more than it can
+        // give work.
+        for ((id, class), count) in living {
+            let s = settlements_by_id[id];
+            let kinds: HashSet<_> = s.buildings.iter().map(|b| b.kind.as_str()).collect();
+            let jobs: u32 = kinds.into_iter().map(|kind| workplaces(s, kind, class)).sum();
+            if count > jobs {
+                problems.push(format!("settlement `{id}` has {count} `{class}` households, but its buildings have work for only {jobs}"));
+            }
+        }
+
         let mut kingdom_ids = HashSet::new();
         let mut claimed_lands = HashMap::new();
         for k in &self.kingdoms {
@@ -1075,8 +1111,8 @@ impl DataDef {
                 .id();
             land_entities.insert(land.id.as_str(), entity);
         }
-        let mut random = Random(HOUSEHOLD_SEED);
         let mut settlement_entities = HashMap::new();
+        let mut building_entities = HashMap::new();
         for s in &self.settlements {
             let entity = world
                 .spawn((
@@ -1087,23 +1123,6 @@ impl DataDef {
                 ))
                 .id();
             settlement_entities.insert(s.id.as_str(), entity);
-            // Each household gets one of its class's sizes at random, each as likely, and starts with
-            // some days of what that size needs.
-            for (id, &count) in &s.households {
-                let Some(class) = self.populations.iter().find(|p| p.id == *id) else { continue };
-                let days = self.start.household_days.get(id).copied().unwrap_or(0);
-                for _ in 0..count {
-                    let home = &class.households[random.below(class.households.len())];
-                    let owned = amounts(&home.needs).into_iter().map(|a| (a.resource, a.amount * days)).filter(|&(_, n)| n > 0);
-                    world.spawn((
-                        HouseholdSettlement(entity),
-                        HouseholdClass(population_entity[id.as_str()]),
-                        HouseholdSize(home.size),
-                        HouseholdInventory(owned.collect()),
-                        HouseholdFed(1.0),
-                    ));
-                }
-            }
             for b in &s.buildings {
                 let mut building = world.spawn((
                     BuildingSettlement(entity),
@@ -1112,6 +1131,7 @@ impl DataDef {
                     BuildingStaff::default(),
                     BuildingStatus::Active,
                 ));
+                building_entities.insert((s.id.as_str(), b.kind.as_str()), building.id());
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
                 // The administration's demands and reserves are worked out each day.
                 if kind.is_some_and(|k| k.administers) {
@@ -1141,6 +1161,18 @@ impl DataDef {
                         b.stockpile.iter().map(|(id, &amount)| (resource_entity[id.as_str()], amount)).collect(),
                     ));
                 }
+            }
+        }
+        for h in &self.households {
+            let mut household = world.spawn((
+                HouseholdSettlement(settlement_entities[h.settlement.as_str()]),
+                HouseholdClass(population_entity[h.class.as_str()]),
+                HouseholdSize(h.size),
+                HouseholdInventory(h.inventory.iter().map(|(id, &n)| (resource_entity[id.as_str()], n)).collect()),
+                HouseholdFed(1.0),
+            ));
+            if let Some(job) = &h.job {
+                household.insert(HouseholdJob(building_entities[&(h.settlement.as_str(), job.as_str())]));
             }
         }
         for k in &self.kingdoms {

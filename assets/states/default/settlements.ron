@@ -1,14 +1,11 @@
 // Settlements of the Varrow Isles when the game starts: part of the default state. The definitions it
-// refers to (map.ron, buildings.ron, populations.ron, resources.ron) are in assets/def. A land holds at
-// most one settlement.
+// refers to (map.ron, buildings.ron, resources.ron) are in assets/def. A land holds at most one
+// settlement. Who lives in them is in households.ron: after changing what one has built, match its
+// households to the work there is.
 //
 // land: the `id` of a land in map.ron
 // position: where the settlement is drawn; must lie inside its land.
 // name: must equal the name of its land in map.ron.
-// households: how many households of each population class (populations.ron) live there, each of a
-//             random size. One person of each works, and is paid the household's needs from the
-//             storehouses. One without a job would go hungry, so there may not be more households
-//             than the buildings have work for; for now keep it exactly that many.
 // buildings: what it has built, each a `kind` from buildings.ron and a `count` (how many, 1 if
 //            left out). At most one entry per kind (raise its count instead); those that need
 //            ground may not together take more acres of a ground than the land holds. Leave ground free to build on later. Every settlement has
@@ -38,7 +35,6 @@
         position: (588, 462),
         // Port city: the fields around it feed it and fill ships with grain. Ashwood's wood isn't enough
         // for it, so Varrow buys more from Westreach, and its port's stone from Thornmark.
-        households: { "peasant": 2238 },
         buildings: [
             (kind: "town_administration"),
             (kind: "stewards_office", treasury: 5000),
@@ -59,7 +55,6 @@
         position: (152, 552),
         // Fortress: marsh and cattle, with grain for about half its households; the rest is bought from
         // Varrow, paid for with cattle and Emberfell's wood, which is also all its fuel.
-        households: { "peasant": 199 },
         buildings: [
             (kind: "town_administration"),
             (kind: "stewards_office", treasury: 3000),
@@ -78,7 +73,6 @@
         position: (750, 165),
         // Herds and stone: alone in its kingdom, it grows grain for half its households and cuts too
         // little fuel. It buys the rest from its neighbours, and sells them stone for Varrow's port.
-        households: { "peasant": 348 },
         buildings: [
             (kind: "town_administration"),
             (kind: "stewards_office", treasury: 3000),
@@ -98,7 +92,6 @@
         position: (395, 532),
         // The breadbasket: its surplus grain feeds Greyspire and the neighbouring kingdoms, and goes
         // overseas from Kingsport.
-        households: { "peasant": 1848 },
         buildings: [
             (kind: "town_administration"),
             (kind: "farm", count: 230, worked_days: 93),
@@ -115,7 +108,6 @@
         // the Ashbrook to the coast; ship timber for Kingsport, charcoal for Greyspire's ore.
         position: (633, 285),
         // Timber town: its surplus wood fuels Kingsport.
-        households: { "peasant": 472 },
         buildings: [
             (kind: "town_administration"),
             (kind: "farm", count: 55, worked_days: 93),
@@ -132,7 +124,6 @@
         position: (112, 590),
         // Island woods: fuels itself and Westhold across the water, and sells wood to Varrow and
         // Thornmark. Most of its grain is bought.
-        households: { "peasant": 131 },
         buildings: [
             (kind: "town_administration"),
             (kind: "farm", count: 3, worked_days: 93),
@@ -148,7 +139,6 @@
         // downriver to Kingsport.
         position: (527, 410),
         // Mining town: little farmland, so the rest of its grain comes from Brightvale.
-        households: { "peasant": 253 },
         buildings: [
             (kind: "town_administration"),
             (kind: "farm", count: 15, worked_days: 93),

@@ -1,11 +1,8 @@
-// When the game starts and what its households start with: part of the default state.
+// When the game starts: part of the default state.
 //
 // date: the first day; `month` and `day` count from 1 (calendar.ron, in assets/def). Moving it changes
 //       how many `worked_days` farms may have (settlements.ron), and how long the food must last until
 //       the harvest.
-// household_days: how many days of its needs each household owns, by population class
-//                 (populations.ron, in assets/def). A class left out starts with nothing.
 (
     date: (year: 1100, month: 1, day: 1),
-    household_days: { "peasant": 30 },
 )
