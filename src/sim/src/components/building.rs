@@ -280,7 +280,8 @@ impl BuildingMarket {
 /// What a building holds of its own, amount by resource entity: what was delivered for it
 /// to consume, and its output, until the carts collect it. Each resource up to its kind's
 /// `BuildingKindInternalStorage` capacity times its count. A market's are its shelves, up to
-/// `BuildingKindMarketplace::shelves_for`. Only on buildings that produce, consume or sell; starts empty.
+/// `BuildingKindMarketplace::shelves_for`. Only on buildings that produce, consume or sell; starts empty, but for a market's
+/// `shelves` in `settlements.ron`.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingInternalStorage(pub BTreeMap<Entity, u32>);
 

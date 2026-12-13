@@ -2,6 +2,7 @@
 //! days (`Routes`), and its carts and drivers are gone from their town until it is home again.
 
 use bevy_ecs::prelude::*;
+use serde::Deserialize;
 
 use super::Origin;
 
@@ -18,7 +19,7 @@ pub struct ConvoyYard(pub Entity);
 pub struct ConvoyCarts(pub u32);
 
 /// What it was sent to do.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub enum ConvoyErrand {
     /// Leaves full, for the other town's storehouses, and comes back empty.
     Deliver,
