@@ -69,13 +69,13 @@ pub struct BuildingExtraJobs {
 pub struct BuildingEfficiency(pub f32);
 
 /// How many goods it can handle today, and how many it has: a carters' yard by carting them between the
-/// town's buildings, a market by selling them to the town's households, a steward's office by trading them
-/// between its kingdom's towns and with other kingdoms. Only on those three; renewed each day
-/// (`renewing_logistics`).
+/// town's buildings, a market by selling them to the town's households. A steward's office handles carts
+/// instead: how many of its kingdom's are on the road, out of how many it can direct. Only on those three;
+/// renewed each day (`renewing_logistics`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BuildingLogistics {
     /// Its kind's `BuildingKindLogistics` times its count, its share of workers and their efficiency; for a
-    /// carters' yard, what its carts move in a day (`BuildingKindCarts`).
+    /// carters' yard, what the carts that are home move in a day (`BuildingKindCarts`).
     pub capacity: u32,
     pub used: u32,
 }
@@ -85,6 +85,15 @@ impl BuildingLogistics {
     pub fn left(&self) -> u32 {
         self.capacity.saturating_sub(self.used)
     }
+}
+
+/// How many of its carts are on the road to other towns and back (`Convoy*`), with their drivers. Only on
+/// carters' yards. Goes up as they are sent (`Carters`) and down as they get home (`driving_convoys`).
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct BuildingCartsAway {
+    /// All of them, those with goods to sell overseas (`ConvoyErrand::Export`) too.
+    pub total: u32,
+    pub exporting: u32,
 }
 
 /// What the carts moved today, by errand, in goods; together what its `BuildingLogistics` has used. Only on
@@ -192,9 +201,14 @@ impl BuildingStockpile {
     }
 }
 
-/// What its town wants, amount by resource entity: how far its storehouses are below the
-/// reserve it keeps (`BuildingReserves`). Only on the storage building that keeps its town's reserves;
-/// worked out each day by `assessing_demands` and lowered as the steward ships goods in.
+/// What is on its way to its town's storehouses, amount by resource entity. Only next to `BuildingReserves`;
+/// worked out each day by `assessing_demands`, and raised as carts are sent.
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingExpected(pub BTreeMap<Entity, u32>);
+
+/// What its town wants, amount by resource entity: how far its storehouses, with what is on its way to them,
+/// are below the reserve it keeps (`BuildingReserves`). Only on the storage building that keeps its town's reserves;
+/// worked out each day by `assessing_demands` and lowered as the steward sends carts.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingDemands(pub BTreeMap<Entity, u32>);
 
@@ -220,7 +234,7 @@ impl BuildingNeeds {
 }
 
 /// What its town keeps in reserve, amount by resource entity: `BuildingKindReserveDays` days of
-/// what it uses each day. Only on the storage building that keeps them for its town; set by
+/// what it uses each day, on top of the longest a delivery can take. Only on the storage building that keeps them for its town; set by
 /// `assessing_demands`. What the storehouses hold above it is surplus.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingReserves(pub BTreeMap<Entity, u32>);

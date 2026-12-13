@@ -38,7 +38,7 @@
         // Port city: the fields around it feed it and fill ships with grain. Ashwood's wood isn't enough
         // for it, so Varrow buys more from Westreach, and its port's stone from Thornmark.
         buildings: [
-            (kind: "carters_yard", count: 2),
+            (kind: "carters_yard", count: 6),
             (kind: "stewards_office", treasury: { "gold": 450000, "silver": 400000, "copper": 1000000 }),
             (kind: "port"),
             (kind: "market", count: 9),
@@ -78,7 +78,7 @@
         // Herds and stone: alone in its kingdom, it grows grain for half its households and cuts too
         // little fuel. It buys the rest from its neighbours, and sells them stone for Varrow's port.
         buildings: [
-            (kind: "carters_yard", count: 4),
+            (kind: "carters_yard", count: 8),
             (kind: "stewards_office", treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
             (kind: "market", count: 2),
             (kind: "farm", count: 12, worked_days: 93),
@@ -98,7 +98,7 @@
         // The breadbasket: its surplus grain feeds Greyspire and the neighbouring kingdoms, and goes
         // overseas from Kingsport.
         buildings: [
-            (kind: "carters_yard", count: 2),
+            (kind: "carters_yard", count: 16),
             (kind: "market", count: 7),
             (kind: "farm", count: 230, worked_days: 93),
             (kind: "logging_camp", count: 2),
@@ -115,7 +115,7 @@
         position: (633, 285),
         // Timber town: its surplus wood fuels Kingsport.
         buildings: [
-            (kind: "carters_yard", count: 4),
+            (kind: "carters_yard", count: 8),
             (kind: "market", count: 2),
             (kind: "farm", count: 55, worked_days: 93),
             (kind: "logging_camp", count: 8),
@@ -132,7 +132,7 @@
         // Island woods: fuels itself and Westhold across the water, and sells wood to Varrow and
         // Thornmark. Most of its grain is bought.
         buildings: [
-            (kind: "carters_yard", count: 4),
+            (kind: "carters_yard", count: 6),
             (kind: "market"),
             (kind: "farm", count: 3, worked_days: 93),
             (kind: "logging_camp", count: 20),
@@ -148,7 +148,7 @@
         position: (527, 410),
         // Mining town: little farmland, so the rest of its grain comes from Brightvale.
         buildings: [
-            (kind: "carters_yard", count: 4),
+            (kind: "carters_yard", count: 6),
             (kind: "market", count: 2),
             (kind: "farm", count: 15, worked_days: 93),
             (kind: "logging_camp", count: 1),

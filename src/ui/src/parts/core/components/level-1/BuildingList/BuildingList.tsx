@@ -29,7 +29,7 @@ const describeStats = (b: BuildingView, s: BuildingStatsView): string[] => {
     const limit = s.moved ? `${formatNumber(s.moved.used)}/${formatNumber(s.moved.capacity)} goods` : amounts(s.sold);
     lines.push(`Sold: ${limit}${s.sold.length > 0 ? ` for ${formatCoins(s.earned)}` : ""}`);
     if (s.sold.length > 0) lines.push(`Goods: ${amounts(s.sold)}`);
-  } else if (s.moved) lines.push(`Moved: ${formatNumber(s.moved.used)}/${formatNumber(s.moved.capacity)} goods`);
+  } else if (s.moved && !b.stewards) lines.push(`Moved: ${formatNumber(s.moved.used)}/${formatNumber(s.moved.capacity)} goods`);
   if (b.market) lines.push(`Sold: ${amounts(s.sold)}${s.sold.length > 0 ? ` for ${formatCoins(s.earned)}` : ""}`);
   if (b.market) lines.push(`Bought: ${amounts(s.bought)}${s.bought.length > 0 ? ` for ${formatCoins(s.spent)}` : ""}`);
   if (s.stockChange) {
@@ -66,6 +66,7 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
               <div key={line} className="tabular-nums">{line}</div>
             ))}
             {b.production && <div className="text-muted-foreground tabular-nums">{describeNext(b.production)}</div>}
+            {b.directs && <div className="tabular-nums">Directs: {formatNumber(b.directs.used)}/{formatNumber(b.directs.capacity)} carts on the road</div>}
             {b.treasury !== null && <div className="text-muted-foreground tabular-nums">Treasury: {formatCoins(b.treasury)}</div>}
             {b.market && (
               <div className="text-[10px] text-muted-foreground tabular-nums">

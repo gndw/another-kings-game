@@ -18,28 +18,34 @@
 //           buildings have it. A settlement's stockpile is what its storage buildings hold.
 // reserve_days: for the storage building that keeps its town's reserves, how many days of what the town
 //               needs (what its households can buy with their wages and what its buildings consume) stay in
-//               the storehouses; for a resource that comes by season, on top of the days until its next
-//               harvest (or, during one, until it is all in). Below half of that, the shortfall is the
-//               town's demand until it is filled, by the kingdom's steward, from other towns; above it is
-//               surplus the steward may ship away. Every settlement has exactly one such kind.
+//               the storehouses, on top of the longest a cart can take to fetch more (there and back to the
+//               town farthest away, roads.ron) and, for a resource that comes by season, of the days until
+//               its next harvest (or, during one, until it is all in). What it is short of that, counting
+//               what is on its way, is the town's demand, which the kingdom's steward sends carts for;
+//               above it is surplus the steward may send away. Every settlement has exactly one such kind.
 // unneeded_goods_share: next to `reserve_days`, the most of the storehouses' capacity (0 to 1) that goods
 //                       the town keeps no reserve of (ore and livestock, which nothing uses yet, and
 //                       stone in a town without a port) may fill, so they never crowd out food and fuel.
-// carts: for the carters' yard, which carries goods between its town's buildings, as (load,
-//        trips_per_day, clear_within_days, hire_for_days). There is one cart for each worker, and nothing in a town moves without them.
+// carts: for the carters' yard, which carries goods between its town's buildings and to and from other
+//        towns, as (load, trips_per_day, clear_within_days, hire_for_days, home_share, export_share). There is one cart for each worker, and nothing moves without them.
 //        `load` is how many goods one takes at a time, if its driver works at full efficiency
 //        (populations.ron), and `trips_per_day` how often it goes back and forth within the town. They go
 //        first to fill the market's shelves, then to bring buildings what they consume, then to collect
 //        what was made, starting with what the town is shortest of. What they can't collect waits in the
 //        building that made it. When that would take them longer than `clear_within_days`, the yard
 //        takes on `extra` workers (see `workers`), each with a cart, for at least `hire_for_days`.
-// logistics_per_day: for the steward's office, how many goods one can ship between its kingdom's towns, and
-//                    buy from or sell to other kingdoms, a day, with all its workers at full efficiency;
-//                    with fewer or poorer workers, that much less. What its own port trades overseas goes
-//                    by `cargo_per_day` instead.
-// stewards: true for the steward's office, which runs a kingdom's trade: each day it ships
-//           surplus from its kingdom's towns to the towns that demand it, then lists what the kingdom
-//           can sell and must buy, for other stewards and its port. It holds the kingdom's coins
+//        To another town a cart makes one trip, which takes the roads' days (roads.ron) each way, and
+//        is gone until it is home again. The steward sends them, only with full loads unless something
+//        is about to run out. `home_share` is the share of the yard's own carts that never leave town, and
+//        `export_share` the share of the rest that may take goods to a port to sell overseas, so that
+//        there are always some for what the kingdom needs.
+// directs_carts: for the steward's office, how many of its kingdom's carts it can have on the road to other
+//                towns at once, with all its workers at full efficiency; with fewer or poorer workers, that
+//                many fewer.
+// stewards: true for the steward's office, which runs a kingdom's trade: each day it sends
+//           carts with surplus from its kingdom's towns to the towns that demand it, then lists what the
+//           kingdom can sell and must buy, for other stewards and ports, and sends carts to fetch what it
+//           buys. It holds the kingdom's coins
 //           (`treasury` in settlements.ron) and pays the wages in all its towns. Only a kingdom's
 //           capital has one, and every capital does.
 // port: for a port, which trades its kingdom's goods overseas, for money, as the steward lists them:
@@ -88,24 +94,24 @@
 // harvest of what the building produces, and a day of what it consumes.
 [
     (
-        // Carries everything that moves within a town. Five trips a day is light work between the fields,
+        // Carries everything that moves, within a town and between towns. Five trips a day is light work between the fields,
         // the storehouses and the market; only a big harvest keeps every
         // cart busy, and then day labourers drive more of them.
         id: "carters_yard",
         name: "Carters' Yard",
         is_need_ground: false,
-        carts: (load: 1000, trips_per_day: 5, clear_within_days: 14, hire_for_days: 30),
+        carts: (load: 1000, trips_per_day: 5, clear_within_days: 14, hire_for_days: 30, home_share: 0.25, export_share: 0.5),
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 }, extra: 10)],
         building_requirements: [(resource: "wood", amount: 150), (resource: "stone", amount: 50)],
     ),
     (
-        // Runs a kingdom's trade: each day it ships goods from towns with a surplus to towns that
-        // demand them, within the kingdom. It also pays the wages. Only a kingdom's capital has one, and every capital does.
+        // Runs a kingdom's trade: each day it sends carts from towns with a surplus to towns that
+        // demand it, and to other kingdoms for what its own lacks. It also pays the wages. Only a kingdom's capital has one, and every capital does.
         id: "stewards_office",
         name: "Steward's Office",
         is_need_ground: false,
         stewards: true,
-        logistics_per_day: 30000,
+        directs_carts: 300,
         workers: [(population: "peasant", count: 10, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         building_requirements: [(resource: "wood", amount: 200), (resource: "stone", amount: 200)],
     ),

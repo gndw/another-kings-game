@@ -1,15 +1,19 @@
 import { useMemo, useRef, useState } from "react";
 import { cn } from "cn";
-import type { MapView as MapData } from "@/types";
+import type { ConvoyView, MapView as MapData } from "@/types";
+import { convoyMarks } from "@/utils/convoys";
 import {
   bounds, fieldPaths, hillPaths, landBorders, mountainPaths, pinePaths, reedPaths, riverPath, roadPath,
   territoryPath, treePaths, type Box,
 } from "@/utils/geometry";
+import CartIcon from "../../level-1/CartIcon/CartIcon";
 import SettlementIcon from "../../level-1/SettlementIcon/SettlementIcon";
 import "./MapView.css";
 
 interface MapViewProps {
   map: MapData;
+  /** The carts on the road between towns. */
+  convoys: ConvoyView[];
   selectedLandId: string | null;
   onSelectLand: (id: string | null) => void;
 }
@@ -17,7 +21,7 @@ interface MapViewProps {
 const MIN_ZOOM_W = 150;
 const DRAG_THRESHOLD_PX = 4;
 
-const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
+const MapView = ({ map, convoys, selectedLandId, onSelectLand }: MapViewProps) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const home = useMemo(() => bounds(map.lands.flatMap((l) => l.territory), 120), [map]);
   const [view, setView] = useState<Box>(home);
@@ -56,6 +60,8 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
   }, [home, lands]);
 
   const roads = useMemo(() => map.roads.map((r) => ({ id: r.id, d: roadPath(r.points) })), [map]);
+
+  const carts = useMemo(() => convoyMarks(convoys, map.roads), [convoys, map]);
 
   /** Screen (client) coordinates → map coordinates, using a given CTM. */
   const toMap = (x: number, y: number, ctm: DOMMatrix) =>
@@ -231,6 +237,15 @@ const MapView = ({ map, selectedLandId, onSelectLand }: MapViewProps) => {
       )}
       {selected && <path d={selected.d} className="map-view-land-selected" strokeWidth={SELECTED_WIDTH * markScale} />}
 
+
+      {/* carts on the road: filled when loaded, empty on the way back */}
+      <g>
+        {carts.map((c) => (
+          <g key={c.key} transform={`translate(${c.x} ${c.y}) scale(${c.isWestward ? -markScale : markScale} ${markScale})`}>
+            <CartIcon isLoaded={c.isLoaded} />
+          </g>
+        ))}
+      </g>
 
       {/* other settlements: a small dot; the name shows while the dot or its land is hovered */}
       <g>

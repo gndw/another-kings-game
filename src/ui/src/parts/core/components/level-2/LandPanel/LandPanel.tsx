@@ -2,8 +2,9 @@ import { ArrowRightIcon, XIcon } from "lucide-react";
 import { Button } from "@/parts/core/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
 import type { TimeRange } from "@/constants/timeRanges";
-import type { BuildingStatsView, LandView, SettlementRowView } from "@/types";
+import type { BuildingStatsView, ConvoyView, LandView, SettlementRowView } from "@/types";
 import { formatCoins, formatPeriod } from "@/utils/format";
+import { roadTraffic } from "@/utils/convoys";
 import { cartage, settlementWarnings } from "@/utils/settlement";
 import BuildingSummary from "../../level-1/BuildingSummary/BuildingSummary";
 import CartSummary from "../../level-1/CartSummary/CartSummary";
@@ -12,6 +13,7 @@ import HouseholdSummary from "../../level-1/HouseholdSummary/HouseholdSummary";
 import Section from "../../level-1/Section/Section";
 import SupplyList from "../../level-1/SupplyList/SupplyList";
 import TimeRangeFilter from "../../level-1/TimeRangeFilter/TimeRangeFilter";
+import TrafficList from "../../level-1/TrafficList/TrafficList";
 import WarningList from "../../level-1/WarningList/WarningList";
 
 interface LandPanelProps {
@@ -20,6 +22,8 @@ interface LandPanelProps {
   settlement: SettlementRowView | null;
   /** What its buildings did over `timeRange`; null while loading. */
   buildingStats: BuildingStatsView[] | null;
+  /** The carts on the road between towns. */
+  convoys: ConvoyView[];
   timeRange: TimeRange;
   onTimeRangeChange: (range: TimeRange) => void;
   onOpenSettlement: (settlementId: string) => void;
@@ -30,7 +34,7 @@ interface LandPanelProps {
  * A land at a glance: is its town doing well, and if not, why? Everything else is on the settlement's
  * page (`SettlementDetails`).
  */
-const LandPanel = ({ land, settlement, buildingStats, timeRange, onTimeRangeChange, onOpenSettlement, onClose }: LandPanelProps) => {
+const LandPanel = ({ land, settlement, buildingStats, convoys, timeRange, onTimeRangeChange, onOpenSettlement, onClose }: LandPanelProps) => {
 
   const period = formatPeriod(buildingStats);
   const treasury = settlement?.buildings.find((b) => b.treasury !== null)?.treasury ?? null;
@@ -56,7 +60,7 @@ const LandPanel = ({ land, settlement, buildingStats, timeRange, onTimeRangeChan
       <CardContent className="flex flex-col gap-2.5 px-3">
         {settlement && (
           <>
-            <WarningList warnings={settlementWarnings(settlement, buildingStats)} />
+            <WarningList warnings={settlementWarnings(settlement, buildingStats, convoys)} />
             <HouseholdSummary households={settlement.households} />
             {treasury && <div className="tabular-nums"><span className="font-semibold">Treasury</span> {formatCoins(treasury)}</div>}
             <Section title="Supply · a day">
@@ -64,6 +68,9 @@ const LandPanel = ({ land, settlement, buildingStats, timeRange, onTimeRangeChan
             </Section>
             <Section title="Carts · today">
               <CartSummary cartage={cartage(settlement)} />
+            </Section>
+            <Section title="On the road">
+              <TrafficList traffic={roadTraffic(convoys, settlement.id).filter((t) => !t.isExport)} />
             </Section>
             <Section title={`Buildings · ${period}`}>
               <BuildingSummary buildings={settlement.buildings} stats={buildingStats} />

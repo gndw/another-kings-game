@@ -1,0 +1,20 @@
+.cart-icon {
+  pointer-events: none;
+}
+
+.cart-icon-box,
+.cart-icon-wheel {
+  fill: var(--map-badge);
+  stroke: var(--map-badge-stroke);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.cart-icon-goods { fill: var(--map-badge-stroke); }
+
+.cart-icon-shaft {
+  fill: none;
+  stroke: var(--map-badge-stroke);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}

@@ -69,7 +69,10 @@ export interface CartsView {
   /** How many of them extra workers drive, out of how many it has work for. */
   extraFilled: number;
   extraOpen: number;
-  /** How many goods they can move a day together. */
+  /** How many of them are on the road to other towns and back. */
+  away: number;
+  /** How many goods one that is home moves a day, and all of them together. */
+  perCart: number;
   capacity: number;
   /** Brought to the market, brought to buildings that consume it, and collected from those that made it. */
   market: number;
@@ -115,6 +118,8 @@ export interface BuildingView {
   demands: ResourceAmountView[];
   /** Whether it is the steward's office, which runs the kingdom's trade (only in a capital). */
   stewards: boolean;
+  /** The carts its steward has on the road, out of how many they can direct; null for other buildings. */
+  directs: { used: number; capacity: number } | null;
   /** Whether it is the market, where the town's households buy what they need. */
   retails: boolean;
   /** The coins the kingdom holds, in the steward's office; null elsewhere. */
@@ -148,7 +153,7 @@ export interface BuildingStatsView {
   /** What it bought, for `spent`: the steward's office from other kingdoms, the port from them or from overseas. */
   bought: ResourceAmountView[];
   spent: CoinsView[];
-  /** The goods it handled, out of how many it could: moved by the carters' yard, traded by the steward's office, sold by the market or shipped by a port; null elsewhere. */
+  /** The goods it handled, out of how many it could: moved by the carters' yard, sold by the market or shipped by a port; for the steward's office, the carts on the road, added up over the days. Null elsewhere. */
   moved: { used: number; capacity: number } | null;
   /** How much more (or less, below 0) of each resource it holds than at the start; null if it stores nothing. */
   stockChange: { id: string; name: string; change: number }[] | null;
@@ -195,6 +200,32 @@ export interface RoadView {
   id: string;
   settlementIds: [string, string];
   points: Point[];
+}
+
+/** Some of a town's carts on a trip to another town and back. */
+export interface ConvoyView {
+  id: number;
+  carts: number;
+  /** The settlement the carts are from, and the one they are sent to. */
+  home: { id: string; name: string };
+  to: { id: string; name: string };
+  /** What they carry or were sent to fetch. */
+  resource: ResourceRefView;
+  /** How much of it; 0 on the way home after a delivery. */
+  amount: number;
+  /** Whether the goods are on the carts now. */
+  isLoaded: boolean;
+  /** Whether they come home with the goods, rather than take them away. */
+  isFetching: boolean;
+  /** Whether the goods are to be sold overseas. */
+  isExport: boolean;
+  /** Days until the goods arrive (0: they wait to be unloaded), and until the carts are home. */
+  arrivesIn: number;
+  homeIn: number;
+  /** Where they are now: the road, how far along it from its first end (0) to its second (1), and whether they head for the second. */
+  roadId: string;
+  position: number;
+  isForwards: boolean;
 }
 
 /** A river (`map.ron`). `points` runs from its source to its mouth. */

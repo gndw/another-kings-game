@@ -1,5 +1,6 @@
-import type { ActionLogEntryView, BuildingStatsView, BuildingView, LandGroundView, SettlementRowView } from "@/types";
+import type { ActionLogEntryView, BuildingStatsView, BuildingView, ConvoyView, LandGroundView, SettlementRowView } from "@/types";
 import { formatNumber, formatPeriod } from "@/utils/format";
+import { roadTraffic } from "@/utils/convoys";
 import { cartage, settlementWarnings, storeRows } from "@/utils/settlement";
 import ActionLogList from "../../level-1/ActionLogList/ActionLogList";
 import BuildingList from "../../level-1/BuildingList/BuildingList";
@@ -9,6 +10,7 @@ import HouseholdCard from "../../level-1/HouseholdCard/HouseholdCard";
 import Section from "../../level-1/Section/Section";
 import StoreList from "../../level-1/StoreList/StoreList";
 import SupplyList from "../../level-1/SupplyList/SupplyList";
+import TrafficList from "../../level-1/TrafficList/TrafficList";
 import WarningList from "../../level-1/WarningList/WarningList";
 
 interface SettlementDetailsProps {
@@ -17,6 +19,8 @@ interface SettlementDetailsProps {
   grounds: LandGroundView[] | null;
   /** What its buildings did over the chosen time range; null while loading. */
   buildingStats: BuildingStatsView[] | null;
+  /** The carts on the road between towns. */
+  convoys: ConvoyView[];
   /** What happened there, newest first; null while loading. */
   actionLog: ActionLogEntryView[] | null;
 }
@@ -28,14 +32,14 @@ const rank = (b: BuildingView) => (b.stewards ? 0 : b.carts ? 1 : b.capacity !==
 const COLUMN = "flex min-w-0 flex-col gap-4 rounded-sm border bg-card p-4 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0";
 
 /** Everything about a settlement, in three columns: the town, its buildings, and what happened. */
-const SettlementDetails = ({ settlement, grounds, buildingStats, actionLog }: SettlementDetailsProps) => {
+const SettlementDetails = ({ settlement, grounds, buildingStats, convoys, actionLog }: SettlementDetailsProps) => {
 
   const period = formatPeriod(buildingStats);
 
   return (
     <div className="grid items-start gap-4 text-xs lg:grid-cols-3">
       <div className={COLUMN}>
-        <WarningList warnings={settlementWarnings(settlement, buildingStats)} />
+        <WarningList warnings={settlementWarnings(settlement, buildingStats, convoys)} />
         <Section title="Households">
           <HouseholdCard households={settlement.households} />
         </Section>
@@ -44,6 +48,9 @@ const SettlementDetails = ({ settlement, grounds, buildingStats, actionLog }: Se
         </Section>
         <Section title="Carts · today">
           <CartSummary cartage={cartage(settlement)} />
+        </Section>
+        <Section title="On the road">
+          <TrafficList traffic={roadTraffic(convoys, settlement.id)} />
         </Section>
         <Section title={`Stores · ${period}`} aside={`${formatNumber(settlement.stockpile.used)} / ${formatNumber(settlement.stockpile.capacity)}`}>
           <StoreList rows={storeRows(settlement, buildingStats)} />

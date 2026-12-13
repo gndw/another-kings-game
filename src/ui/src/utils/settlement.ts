@@ -1,10 +1,13 @@
-import type { BuildingStatsView, BuildingView, SettlementRowView, SupplyView } from "@/types";
+import type { BuildingStatsView, BuildingView, ConvoyView, SettlementRowView, SupplyView } from "@/types";
+import { roadTraffic } from "./convoys";
 import { formatNumber } from "./format";
 
 /** A lifestyle that lets one work less well than this is worth a warning. */
 const POOR_LIFESTYLE = 0.5;
 /** How full storehouses are, or how much of what it can an office or market handles, before it is worth a warning. */
 const NEARLY_ALL = 0.95;
+/** Fewer days left of a good than this, with none on the way, is worth a warning. */
+const FEW_DAYS = 15;
 /** How much of what it uses a town must get, all together, not to be short of it. */
 const ENOUGH = 0.9;
 
@@ -75,6 +78,8 @@ export interface Cartage {
   count: number;
   /** How many of them day labourers drive, hired for a while. */
   hired: number;
+  /** How many are on the road to other towns and back. */
+  away: number;
   idle: number;
   /** How many carts each errand took today; only those that took any. */
   errands: { name: string; carts: number }[];
@@ -89,8 +94,8 @@ export const cartage = (settlement: SettlementRowView): Cartage | null => {
   if (!carts) return null;
 
   // Whole carts for each errand, as long as there are any; the rest are idle.
-  const perCart = carts.count > 0 ? carts.capacity / carts.count : 0;
-  let idle = carts.count;
+  const perCart = carts.perCart;
+  let idle = Math.max(carts.count - carts.away, 0);
   const errands = [
     { name: "to market", goods: carts.market },
     { name: "supplies", goods: carts.supplies },
@@ -126,6 +131,7 @@ export const cartage = (settlement: SettlementRowView): Cartage | null => {
   return {
     count: carts.count,
     hired: carts.extraFilled,
+    away: carts.away,
     idle,
     errands: errands.filter((e) => e.carts > 0),
     waiting,
@@ -134,23 +140,31 @@ export const cartage = (settlement: SettlementRowView): Cartage | null => {
 };
 
 /** What is wrong in a town, most pressing first; empty if all is well. */
-export const settlementWarnings = (settlement: SettlementRowView, stats: BuildingStatsView[] | null): string[] => {
+export const settlementWarnings = (settlement: SettlementRowView, stats: BuildingStatsView[] | null, convoys: ConvoyView[]): string[] => {
   const { households, buildings, stockpile } = settlement;
   const warnings: string[] = [];
 
-  // Goods below half the reserve, until it is full again.
-  const stores = storeRows(settlement, stats);
-  for (const d of buildings.flatMap((b) => b.demands)) {
-    const days = stores.find((r) => r.id === d.id)?.daysLeft ?? 0;
-    warnings.push(`Low on ${d.name.toLowerCase()}: ${formatNumber(days)} day${days === 1 ? "" : "s"} left, wants ${formatNumber(d.amount)} more`);
+  // Goods that run out before the next delivery, or are low with none on the way.
+  const arriving = roadTraffic(convoys, settlement.id).filter((t) => t.isArriving && !t.isExport);
+  const low: string[] = [];
+  for (const { id, name, daysLeft } of storeRows(settlement, stats)) {
+    if (daysLeft === null) continue;
+    const next = Math.min(...arriving.filter((t) => t.goodId === id).map((t) => t.days));
+    const days = `${formatNumber(daysLeft)} day${daysLeft === 1 ? "" : "s"} left`;
+    if (Number.isFinite(next) && next > daysLeft) {
+      low.push(id);
+      warnings.push(`${name} runs out before the next delivery: ${days}, more in ${formatNumber(next)}`);
+    } else if (!Number.isFinite(next) && daysLeft < FEW_DAYS) {
+      low.push(id);
+      warnings.push(`Low on ${name.toLowerCase()}: ${days}, none on the way`);
+    }
   }
 
   // Goods the town has, but too few carts to bring where they are needed.
   const carts = cartage(settlement);
   if (carts === null) warnings.push("No carters' yard: nothing moves in town");
-  const wanted = buildings.flatMap((b) => b.demands).map((d) => d.id);
   for (const w of carts?.waiting ?? []) {
-    if (w.days !== null && (w.isSlow || wanted.includes(w.goodId))) {
+    if (w.days !== null && (w.isSlow || low.includes(w.goodId))) {
       const days = Number.isFinite(w.days) ? `, ${formatNumber(w.days)} days to clear` : "";
       warnings.push(`Not enough carts: ${formatNumber(w.amount)} ${w.good.toLowerCase()} waiting${days}`);
     }
@@ -162,7 +176,7 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     }
   }
 
-  // Whether the steward's office or the market trades, or sells, all it can.
+  // Whether the steward's office directs, or the market sells, all it can.
   const isAtLimit = (b: BuildingView) => {
     const moved = stats?.find((s) => s.kindId === b.kind.id)?.moved;
     return (b.stewards || b.retails) && !!moved && moved.capacity > 0 && moved.used >= moved.capacity * NEARLY_ALL;
@@ -189,7 +203,7 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     const unfilled = b.carts ? b.carts.extraOpen - b.carts.extraFilled : 0;
     if (unfilled > 0) warnings.push(`${b.kind.name}: ${formatNumber(unfilled)} extra job${unfilled === 1 ? "" : "s"}, nobody free to take them`);
     if (isAtLimit(b)) {
-      warnings.push(`${b.kind.name}: can't ${b.retails ? "sell" : "trade"} any more goods`);
+      warnings.push(`${b.kind.name}: can't ${b.retails ? "sell any more goods" : "direct any more carts"}`);
     }
   }
 

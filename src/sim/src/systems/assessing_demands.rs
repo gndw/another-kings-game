@@ -4,13 +4,15 @@ use bevy_ecs::prelude::*;
 
 use super::basket_cost;
 use crate::components::*;
-use crate::resources::{Calendar, GameDate};
+use crate::resources::{Calendar, GameDate, Routes};
 
 pub fn assessing_demands(
     date: Res<GameDate>,
     calendar: Res<Calendar>,
+    routes: Res<Routes>,
+    convoys: Query<(&ConvoyErrand, &ConvoyRoute, &ConvoyCargo)>,
     seasonal: Query<(&BuildingKindProduces, &BuildingKindSeason)>,
-    settlements: Query<(&SettlementBuildings, Option<&SettlementHouseholds>)>,
+    settlements: Query<(Entity, &SettlementBuildings, Option<&SettlementHouseholds>)>,
     buildings: Query<(&BuildingOfKind, &BuildingCount)>,
     kinds: Query<(Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
     prices: Query<&ResourcePrice>,
@@ -20,7 +22,7 @@ pub fn assessing_demands(
     reliefs: Query<&PopulationRelief>,
     employers: Query<&BuildingKindWorkers>,
     stockpiles: Query<&BuildingStockpile>,
-    mut keepers: Query<(&mut BuildingNeeds, &mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
+    mut keepers: Query<(&mut BuildingNeeds, &mut BuildingExpected, &mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
 ) {
     // How long until the next harvest of each resource that comes by season. While a harvest is coming
     // in, only until it is all in: saving for the next one starts then.
@@ -52,7 +54,7 @@ pub fn assessing_demands(
             .unwrap_or_default()
     };
 
-    for (settlement_buildings, households) in &settlements {
+    for (settlement, settlement_buildings, households) in &settlements {
         // What the town's households buy a day with their wage, or the relief for those without a job.
         let mut needs = BuildingNeeds::default();
         for household in households.into_iter().flat_map(|h| h.iter()) {
@@ -91,10 +93,19 @@ pub fn assessing_demands(
 
         // A town where nothing keeps them has no reserves and posts no demands.
         let Some((keeper, days)) = keeper else { continue };
-        let Ok((mut daily, mut demands, mut reserves, mut provisions)) = keepers.get_mut(keeper) else { continue };
+        let Ok((mut daily, mut expected, mut demands, mut reserves, mut provisions)) = keepers.get_mut(keeper) else { continue };
 
-        // The reserve is that many days of the town's needs; for a resource that comes by season,
-        // on top of what must last until the next harvest.
+        // What is already on its way to its storehouses.
+        expected.0.clear();
+        for (errand, route, cargo) in &convoys {
+            if *errand != ConvoyErrand::Export && cargo.amount > 0 && errand.goods_to(route) == settlement {
+                *expected.0.entry(cargo.resource).or_default() += cargo.amount;
+            }
+        }
+
+        // The reserve is that many days of the town's needs, on top of the longest it can take to fetch more;
+        // and, for a resource that comes by season, what must last until the next harvest.
+        let days = days + routes.farthest(settlement) * 2;
         let total = needs.total();
         let lasting = |until: &BTreeMap<Entity, u32>| -> BTreeMap<Entity, u32> {
             total.iter().map(|(&r, &n)| (r, n * (days + until.get(&r).copied().unwrap_or(0)))).collect()
@@ -105,20 +116,14 @@ pub fn assessing_demands(
         // sold off while it comes in.
         provisions.0 = lasting(&until_next_harvest);
 
-        // Below half the reserve, demand the whole shortfall: one full top-up when stock runs low,
-        // rather than a little every day. The steward fills it, and as it can ship only so much a day,
-        // the demand stands until the reserve is full.
-        let wanted: BTreeMap<Entity, u32> = reserves
+        // It demands whatever it is short of that, counting what is on its way. The steward sends for it in
+        // full carts, so it comes a little at a time.
+        demands.0 = reserves
             .0
             .iter()
-            .filter_map(|(&r, &reserve)| {
-                let have = held.get(&r).copied().unwrap_or(0);
-                let runs_low = have < reserve / 2;
-                let filling = demands.0.contains_key(&r) && have < reserve;
-                (runs_low || filling).then(|| (r, reserve - have))
-            })
+            .map(|(&r, &reserve)| (r, reserve.saturating_sub(held.get(&r).copied().unwrap_or(0) + expected.0.get(&r).copied().unwrap_or(0))))
+            .filter(|&(_, short)| short > 0)
             .collect();
-        demands.0 = wanted;
         *daily = needs;
     }
 }

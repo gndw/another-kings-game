@@ -207,9 +207,10 @@ pub struct BuildingDef {
     /// For the carters' yard: the carts that move goods between the town's buildings, one for each worker.
     #[serde(default)]
     pub carts: Option<CartsDef>,
-    /// For the steward's office: how many goods one can trade a day, with all its workers at efficiency 1.
+    /// For the steward's office: how many carts on the road one can direct at once, with all its workers at
+    /// efficiency 1.
     #[serde(default)]
-    pub logistics_per_day: Option<u32>,
+    pub directs_carts: Option<u32>,
     /// Whether it is the steward's office, which runs a kingdom's trade between its towns.
     #[serde(default)]
     pub stewards: bool,
@@ -248,6 +249,10 @@ pub struct CartsDef {
     /// `hire_for_days`.
     pub clear_within_days: u32,
     pub hire_for_days: u32,
+    /// The share of its own carts that never leave town, and the share of the others that may take goods to a
+    /// port.
+    pub home_share: f32,
+    pub export_share: f32,
 }
 
 /// A market: how many goods one can sell a day, with all its workers at efficiency 1, and how many its
@@ -401,6 +406,8 @@ pub struct RoadDef {
     /// The `id`s of the two settlements it joins.
     pub from: String,
     pub to: String,
+    /// How many days a cart takes from one to the other.
+    pub days: u32,
     /// The hand-drawn points between the two settlements, in order, in map units.
     #[serde(default)]
     pub path: Vec<Point>,
@@ -764,6 +771,9 @@ impl DataDef {
             if b.carts.is_some_and(|c| c.load == 0 || c.trips_per_day == 0 || c.clear_within_days == 0 || c.hire_for_days == 0) {
                 problems.push(format!("building `{}` has `carts` that move nothing; `load`, `trips_per_day`, `clear_within_days` and `hire_for_days` must be above 0", b.id));
             }
+            if b.carts.is_some_and(|c| [c.home_share, c.export_share].iter().any(|s| !(0.0..=1.0).contains(s))) {
+                problems.push(format!("building `{}` has `carts` with a `home_share` or `export_share` that isn't between 0 and 1", b.id));
+            }
             if b.carts.is_some() && b.workers.is_empty() {
                 problems.push(format!("building `{}` has `carts`, one for each worker, so it needs `workers`", b.id));
             }
@@ -776,10 +786,10 @@ impl DataDef {
             if [b.carts.is_some(), b.stewards, b.market.is_some(), b.port.is_some()].into_iter().filter(|&is| is).count() > 1 {
                 problems.push(format!("building `{}` may be only one of a carters' yard, a steward's office, a market and a port", b.id));
             }
-            match (b.stewards, b.logistics_per_day) {
-                (true, None) => problems.push(format!("building `{}` stewards, so it needs `logistics_per_day`", b.id)),
-                (true, Some(0)) => problems.push(format!("building `{}` trades 0 `logistics_per_day`; it must be above 0", b.id)),
-                (false, Some(_)) => problems.push(format!("building `{}` has `logistics_per_day`, but only the steward's office trades by it", b.id)),
+            match (b.stewards, b.directs_carts) {
+                (true, None) => problems.push(format!("building `{}` stewards, so it needs `directs_carts`", b.id)),
+                (true, Some(0)) => problems.push(format!("building `{}` has 0 `directs_carts`; it must be above 0", b.id)),
+                (false, Some(_)) => problems.push(format!("building `{}` has `directs_carts`, but only the steward's office directs any", b.id)),
                 _ => {}
             }
             match (b.produces.is_empty(), b.per_days, b.season) {
@@ -1106,6 +1116,9 @@ impl DataDef {
             if r.from == r.to {
                 problems.push(format!("road `{}` joins a settlement to itself", r.id()));
             }
+            if r.days == 0 {
+                problems.push(format!("road `{}` takes 0 `days`; it must take at least 1", r.id()));
+            }
             // Roads are two-way, so `a~b` and `b~a` are the same road.
             let pair = if r.from < r.to { (r.from.as_str(), r.to.as_str()) } else { (r.to.as_str(), r.from.as_str()) };
             if !road_pairs.insert(pair) {
@@ -1308,10 +1321,10 @@ impl DataDef {
                 kind.insert((BuildingKindReserveDays(days), BuildingKindUnneededGoodsShare(share)));
             }
             if let Some(c) = b.carts {
-                kind.insert(BuildingKindCarts { load: c.load, trips_per_day: c.trips_per_day, clear_within_days: c.clear_within_days, hire_for_days: c.hire_for_days });
+                kind.insert(BuildingKindCarts { load: c.load, trips_per_day: c.trips_per_day, clear_within_days: c.clear_within_days, hire_for_days: c.hire_for_days, home_share: c.home_share, export_share: c.export_share });
             }
-            if let Some(goods) = b.logistics_per_day {
-                kind.insert(BuildingKindLogistics(goods));
+            if let Some(carts) = b.directs_carts {
+                kind.insert(BuildingKindLogistics(carts));
             }
             if let Some(m) = b.market {
                 kind.insert((BuildingKindMarketplace { shelves: m.shelves }, BuildingKindLogistics(m.sales_per_day)));
@@ -1383,7 +1396,7 @@ impl DataDef {
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
                 // A town's demands and reserves are worked out each day, by the building that keeps them.
                 if kind.is_some_and(|k| k.reserve_days.is_some()) {
-                    building.insert((BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default(), BuildingDeliveries::default()));
+                    building.insert((BuildingNeeds::default(), BuildingExpected::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default(), BuildingDeliveries::default()));
                 }
                 // The steward's office holds the kingdom's money; it and the ports list what is for trade.
                 if kind.is_some_and(|k| k.stewards) {
@@ -1394,15 +1407,15 @@ impl DataDef {
                 }
                 // How many goods the carts can move, the steward can trade and the market can sell is renewed
                 // each day.
-                if kind.is_some_and(|k| k.carts.is_some() || k.logistics_per_day.is_some() || k.market.is_some()) {
+                if kind.is_some_and(|k| k.carts.is_some() || k.directs_carts.is_some() || k.market.is_some()) {
                     building.insert(BuildingLogistics::default());
                 }
                 if kind.is_some_and(|k| k.carts.is_some()) {
-                    building.insert((BuildingErrands::default(), BuildingExtraJobs::default()));
+                    building.insert((BuildingErrands::default(), BuildingExtraJobs::default(), BuildingCartsAway::default()));
                 }
                 // How efficient the workers are is worked out each day, where it makes a difference.
                 if kind.is_some_and(|k| {
-                    !k.produces.is_empty() || k.carts.is_some() || k.logistics_per_day.is_some() || k.market.is_some() || k.port.is_some()
+                    !k.produces.is_empty() || k.carts.is_some() || k.directs_carts.is_some() || k.market.is_some() || k.port.is_some()
                 }) {
                     building.insert(BuildingEfficiency(1.0));
                 }
@@ -1494,6 +1507,7 @@ impl DataDef {
             line.extend(position(&r.to));
             world.spawn((
                 RoadId(r.id()),
+                RoadDays(r.days),
                 RoadEnds([settlement_entities[r.from.as_str()], settlement_entities[r.to.as_str()]]),
                 RoadPath(line),
             ));

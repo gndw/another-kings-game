@@ -1,10 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView } from "../types";
+import type { ActionLogEntryView, BuildingStatsView, ClockView, ConvoyView, KingdomRowView, LandRowView, MapView, SettlementRowView } from "../types";
 
 export const getMap = () => invoke<MapView>("get_map");
 export const getLands = () => invoke<LandRowView[]>("get_lands");
 export const getSettlements = () => invoke<SettlementRowView[]>("get_settlements");
+/** The carts on the road between towns, now. */
+export const getConvoys = () => invoke<ConvoyView[]>("get_convoys");
 export const getKingdoms = () => invoke<KingdomRowView[]>("get_kingdoms");
 /** What happened on a land, newest first (the most recent few hundred entries). */
 export const getActionLog = (landId: string) => invoke<ActionLogEntryView[]>("get_action_log", { landId });
