@@ -1,53 +1,51 @@
-import { XIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowRightIcon, XIcon } from "lucide-react";
 import { Button } from "@/parts/core/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
 import type { TimeRange } from "@/constants/timeRanges";
-import type { ActionLogEntryView, BuildingStatsView, BuildingView, LandView, SettlementRowView, SettlementView } from "@/types";
-import SettlementCard from "../../level-1/SettlementCard/SettlementCard";
-import GroundList from "../../level-1/GroundList/GroundList";
-import BuildingList from "../../level-1/BuildingList/BuildingList";
-import HouseholdCard from "../../level-1/HouseholdCard/HouseholdCard";
+import type { BuildingStatsView, LandView, SettlementRowView } from "@/types";
+import { formatCoins, formatNumber, formatPeriod } from "@/utils/format";
+import { settlementWarnings, storeRows } from "@/utils/settlement";
+import BuildingSummary from "../../level-1/BuildingSummary/BuildingSummary";
+import GroundSummary from "../../level-1/GroundSummary/GroundSummary";
+import HouseholdSummary from "../../level-1/HouseholdSummary/HouseholdSummary";
+import Section from "../../level-1/Section/Section";
+import StoreList from "../../level-1/StoreList/StoreList";
 import TimeRangeFilter from "../../level-1/TimeRangeFilter/TimeRangeFilter";
-import ActionLogList from "../../level-1/ActionLogList/ActionLogList";
+import WarningList from "../../level-1/WarningList/WarningList";
 
 interface LandPanelProps {
   land: LandView;
-  settlement: SettlementView | null;
-  /** Its buildings, with what its storage holds, kept current day by day; null while loading. */
-  settlementState: SettlementRowView | null;
+  /** Its settlement, kept current day by day; null without one or while loading. */
+  settlement: SettlementRowView | null;
   /** What its buildings did over `timeRange`; null while loading. */
   buildingStats: BuildingStatsView[] | null;
   timeRange: TimeRange;
   onTimeRangeChange: (range: TimeRange) => void;
-  /** What happened on the land, newest first; null while loading. */
-  actionLog: ActionLogEntryView[] | null;
+  onOpenSettlement: (settlementId: string) => void;
   onClose: () => void;
 }
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="border-t pt-2">
-    <h3 className="mb-1.5 font-heading text-[10px] tracking-[0.2em] text-muted-foreground uppercase">{title}</h3>
-    {children}
-  </section>
-);
+/**
+ * A land at a glance: is its town doing well, and if not, why? Everything else is on the settlement's
+ * page (`SettlementDetails`).
+ */
+const LandPanel = ({ land, settlement, buildingStats, timeRange, onTimeRangeChange, onOpenSettlement, onClose }: LandPanelProps) => {
 
-/** Where a building goes in the panel: the steward, the administration and storehouses first, then the rest in the settlement's order. */
-const rank = (b: BuildingView) => (b.stewards ? 0 : b.administers ? 1 : b.capacity !== null ? 2 : 3);
-
-const LandPanel = ({ land, settlement, settlementState, buildingStats, timeRange, onTimeRangeChange, actionLog, onClose }: LandPanelProps) => {
-
-  // A state may start with less history than the range asks for.
-  const days = buildingStats?.[0]?.days ?? null;
-  const period = days === null ? "" : days === 0 ? " · no days yet" : days === 1 ? " · last day" : ` · last ${days} days`;
+  const period = formatPeriod(buildingStats);
+  const treasury = settlement?.buildings.find((b) => b.treasury !== null)?.treasury ?? null;
 
   return (
     <Card className="max-h-[calc(100vh-7rem)] w-[440px] gap-2 overflow-y-auto rounded-sm border bg-card py-3 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-0">
       <CardHeader className="px-3">
         <CardTitle className="flex items-center gap-3 text-sm font-semibold tracking-wider uppercase">
           {land.name}
-          {settlement && <TimeRangeFilter value={timeRange} onChange={onTimeRangeChange} />}
+          {land.settlementId && <TimeRangeFilter value={timeRange} onChange={onTimeRangeChange} />}
         </CardTitle>
+        <CardDescription className="text-xs">
+          {land.kingdom?.name ?? "Unclaimed"}
+          {settlement?.isCapital && " · capital"}
+          {!land.settlementId && " · unsettled"}
+        </CardDescription>
         <CardAction>
           <Button variant="ghost" size="icon-xs" onClick={onClose} aria-label="Close">
             <XIcon />
@@ -55,27 +53,28 @@ const LandPanel = ({ land, settlement, settlementState, buildingStats, timeRange
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-2.5 px-3">
-        <SettlementCard settlement={settlement} />
-        {settlementState && (
-          <Section title="Households">
-            <HouseholdCard households={settlementState.households} />
-          </Section>
+        {settlement && (
+          <>
+            <WarningList warnings={settlementWarnings(settlement, buildingStats)} />
+            <HouseholdSummary households={settlement.households} />
+            {treasury && <div className="tabular-nums"><span className="font-semibold">Treasury</span> {formatCoins(treasury)}</div>}
+            <Section title={`Stores · ${period}`} aside={`${formatNumber(settlement.stockpile.used)} / ${formatNumber(settlement.stockpile.capacity)}`}>
+              <StoreList rows={storeRows(settlement, buildingStats)} />
+            </Section>
+            <Section title={`Buildings · ${period}`}>
+              <BuildingSummary buildings={settlement.buildings} stats={buildingStats} />
+            </Section>
+          </>
         )}
-        {settlementState && (
-          <Section title={`Buildings${period}`}>
-            <BuildingList buildings={[...settlementState.buildings].sort((a, b) => rank(a) - rank(b))} stats={buildingStats} />
-          </Section>
-        )}
-        {actionLog && (
-          <Section title="Log">
-            <div className="max-h-80 overflow-y-auto pr-1">
-              <ActionLogList entries={actionLog} />
-            </div>
-          </Section>
-        )}
-        <Section title="Grounds">
-          <GroundList grounds={land.grounds} />
+        <Section title="Land">
+          <GroundSummary grounds={land.grounds} />
         </Section>
+        {settlement && (
+          <Button variant="ghost" size="sm" className="self-end text-xs" onClick={() => onOpenSettlement(settlement.id)}>
+            Full details
+            <ArrowRightIcon />
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

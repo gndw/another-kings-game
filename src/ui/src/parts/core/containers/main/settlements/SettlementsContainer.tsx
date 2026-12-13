@@ -6,9 +6,13 @@ import PageTitle from "../../../components/level-1/PageTitle/PageTitle";
 import SettlementTable from "../../../components/level-2/SettlementTable/SettlementTable";
 import LoadStatusContainer from "../../LoadStatusContainer";
 
-const SettlementsContainer = () => {
+interface SettlementsContainerProps {
+  onOpenSettlement: (settlementId: string) => void;
+}
 
-  // Stockpiles and building statuses change every day.
+const SettlementsContainer = ({ onOpenSettlement }: SettlementsContainerProps) => {
+
+  // Stockpiles and households change every day.
   const { data, error } = useLoad(getSettlements, useDay());
 
   if (!data) {
@@ -19,7 +23,7 @@ const SettlementsContainer = () => {
 
   return (
     <PageTemplate top={<PageTitle title="Settlements" subtitle={`${settlements.length} settlements`} />}>
-      <SettlementTable settlements={settlements} />
+      <SettlementTable settlements={settlements} onOpen={onOpenSettlement} />
     </PageTemplate>
   );
 };

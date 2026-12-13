@@ -74,6 +74,11 @@ impl BuildingLogistics {
     }
 }
 
+/// How much of what it consumes it had today, from 0 to 1: the smallest share of any need
+/// (`consuming_resources`). Only on buildings whose kind consumes something.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct BuildingSupplied(pub f32);
+
 /// Where the crop of a seasonal building stands. Only on buildings whose kind has a season.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
 pub enum BuildingCrop {
@@ -167,6 +172,12 @@ impl BuildingStockpile {
 /// worked out each day by `assessing_demands` and lowered as the steward ships goods in.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingDemands(pub BTreeMap<Entity, u32>);
+
+/// What its town uses up each day, amount by resource entity: what its working households can buy with
+/// their wages, and what its buildings consume. Only on administration buildings; set by
+/// `assessing_demands`.
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingNeeds(pub BTreeMap<Entity, u32>);
 
 /// What its town keeps in reserve, amount by resource entity: `BuildingKindReserveDays` days of
 /// what its buildings need each day. Only on administration buildings; set by

@@ -1,5 +1,5 @@
-import type { BuildingStatsView, BuildingView, ProductionView, ResourceAmountView } from "@/types";
-import { formatCoins, formatNumber } from "@/utils/format";
+import type { BuildingStatsView, BuildingView, ProductionView } from "@/types";
+import { formatAmounts as amounts, formatChange, formatCoins, formatNumber } from "@/utils/format";
 import StockpileCard from "../StockpileCard/StockpileCard";
 
 interface BuildingListProps {
@@ -7,8 +7,6 @@ interface BuildingListProps {
   /** What each did over the chosen time range; null while loading. */
   stats: BuildingStatsView[] | null;
 }
-
-const amounts = (list: ResourceAmountView[]) => list.map((a) => `${formatNumber(a.amount)} ${a.name}`).join(", ") || "nothing";
 
 const inDays = (n: number) => (n === 1 ? "tomorrow" : `in ${formatNumber(n)} days`);
 
@@ -32,7 +30,7 @@ const describeStats = (b: BuildingView, s: BuildingStatsView): string[] => {
   if (trades) lines.push(`Sold: ${amounts(s.sold)}${s.sold.length > 0 ? ` for ${formatCoins(s.earned)}` : ""}`);
   if (b.market) lines.push(`Bought: ${amounts(s.bought)}${s.bought.length > 0 ? ` for ${formatCoins(s.spent)}` : ""}`);
   if (s.stockChange) {
-    lines.push(`Change: ${s.stockChange.map((c) => `${c.change > 0 ? "+" : "−"}${formatNumber(Math.abs(c.change))} ${c.name}`).join(", ") || "none"}`);
+    lines.push(`Change: ${s.stockChange.map((c) => `${formatChange(c.change)} ${c.name}`).join(", ") || "none"}`);
   }
   return lines;
 };
@@ -44,7 +42,7 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
   }
 
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col gap-3">
       {buildings.map((b) => {
         const s = stats?.find((s) => s.kindId === b.kind.id) ?? null;
         const efficiency = s?.efficiency ?? null;

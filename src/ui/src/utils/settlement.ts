@@ -1,0 +1,70 @@
+import type { BuildingStatsView, SettlementRowView } from "@/types";
+import { formatNumber } from "./format";
+
+/** A lifestyle that lets one work less well than this is worth a warning. */
+const POOR_LIFESTYLE = 0.5;
+/** How full storehouses are, or how much of its logistics an office uses, before it is worth a warning. */
+const NEARLY_ALL = 0.95;
+
+/** One resource in a town's storehouses. */
+export interface StoreRow {
+  id: string;
+  name: string;
+  amount: number;
+  /** How much more (or less) there is than at the start of the time range. */
+  change: number;
+  /** How many days the town can live on it, if none came in; null if it uses none. */
+  daysLeft: number | null;
+}
+
+/** What a town holds, and what it needs but has none of. */
+export const storeRows = (settlement: SettlementRowView, stats: BuildingStatsView[] | null): StoreRow[] => {
+  const changes = (stats ?? []).flatMap((s) => s.stockChange ?? []);
+  const missing = settlement.needs.filter((n) => !settlement.stockpile.goods.some((g) => g.id === n.id)).map((n) => ({ ...n, amount: 0 }));
+  return [...settlement.stockpile.goods, ...missing].map(({ id, name, amount }) => {
+    const need = settlement.needs.find((n) => n.id === id)?.amount ?? 0;
+    return {
+      id,
+      name,
+      amount,
+      change: changes.filter((c) => c.id === id).reduce((sum, c) => sum + c.change, 0),
+      daysLeft: need > 0 ? Math.floor(amount / need) : null,
+    };
+  });
+};
+
+/** What is wrong in a town, most pressing first; empty if all is well. */
+export const settlementWarnings = (settlement: SettlementRowView, stats: BuildingStatsView[] | null): string[] => {
+  const { households, buildings, stockpile } = settlement;
+  const warnings: string[] = [];
+
+  // Goods below half the reserve, until it is full again.
+  const stores = storeRows(settlement, stats);
+  for (const d of buildings.flatMap((b) => b.demands)) {
+    const days = stores.find((r) => r.id === d.id)?.daysLeft ?? 0;
+    warnings.push(`Low on ${d.name.toLowerCase()}: ${formatNumber(days)} day${days === 1 ? "" : "s"} left, wants ${formatNumber(d.amount)} more`);
+  }
+
+  // Households that can barely live, or have no work.
+  for (const l of households.lifestyles.filter((l) => l.efficiency < POOR_LIFESTYLE)) {
+    warnings.push(`${formatNumber(l.count)} household${l.count === 1 ? " lives" : "s live"} ${l.name.toLowerCase()}`);
+  }
+  const jobless = households.count - households.employed;
+  if (jobless > 0) warnings.push(`${formatNumber(jobless)} household${jobless === 1 ? "" : "s"} without a job`);
+
+  // Buildings held back by a lack of workers, supplies or logistics.
+  for (const b of buildings) {
+    const empty = b.staffNeeded - b.staffAssigned;
+    if (empty > 0) warnings.push(`${b.kind.name}: ${formatNumber(empty)} job${empty === 1 ? "" : "s"} empty`);
+    if (b.supplied !== null && b.supplied < 1) warnings.push(`${b.kind.name}: only ${Math.floor(b.supplied * 100)}% of its supplies`);
+    const moved = stats?.find((s) => s.kindId === b.kind.id)?.moved;
+    if ((b.administers || b.stewards) && moved && moved.capacity > 0 && moved.used >= moved.capacity * NEARLY_ALL) {
+      warnings.push(`${b.kind.name}: can't move any more goods`);
+    }
+  }
+
+  if (stockpile.capacity > 0 && stockpile.used >= stockpile.capacity * NEARLY_ALL) {
+    warnings.push(`Storehouses ${Math.floor((stockpile.used / stockpile.capacity) * 100)}% full`);
+  }
+  return warnings;
+};

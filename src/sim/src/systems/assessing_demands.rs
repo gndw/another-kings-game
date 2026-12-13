@@ -19,7 +19,7 @@ pub fn assessing_demands(
     workers: Query<(&HouseholdClass, &HouseholdSize, &HouseholdJob)>,
     employers: Query<&BuildingKindWorkers>,
     stockpiles: Query<&BuildingStockpile>,
-    mut administrations: Query<(&mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
+    mut administrations: Query<(&mut BuildingNeeds, &mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
 ) {
     // How long until the next harvest of each resource that comes by season. While a harvest is coming
     // in, only until it is all in: saving for the next one starts then.
@@ -84,7 +84,7 @@ pub fn assessing_demands(
 
         // A town without an administration keeps no reserves and posts no demands.
         let Some((administration, days)) = administration else { continue };
-        let Ok((mut demands, mut reserves, mut provisions)) = administrations.get_mut(administration) else { continue };
+        let Ok((mut daily, mut demands, mut reserves, mut provisions)) = administrations.get_mut(administration) else { continue };
 
         // The reserve is that many days of the town's needs; for a resource that comes by season,
         // on top of what must last until the next harvest.
@@ -111,5 +111,6 @@ pub fn assessing_demands(
             })
             .collect();
         demands.0 = wanted;
+        daily.0 = needs;
     }
 }

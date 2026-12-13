@@ -108,6 +108,8 @@ export interface BuildingView {
   market: MarketView | null;
   /** What it holds of its own (output not yet collected, goods it will consume): room for a day of each. Empty if it neither produces nor consumes. */
   internalStorage: InternalStorageView[];
+  /** How much of what it consumes it had today, from 0 to 1; null if it consumes nothing. */
+  supplied: number | null;
   /** Who works it: how many of each class it needs. */
   workers: WorkersView[];
   /** How many workers it got today, out of how many it needs. */
@@ -265,6 +267,8 @@ export interface SettlementRowView {
   households: HouseholdsView;
   buildings: BuildingView[];
   stockpile: StockpileView;
+  /** What the town uses up each day: what its working households can buy and its buildings consume. */
+  needs: ResourceAmountView[];
 }
 
 /** A settlement's households, all together. */
@@ -310,6 +314,8 @@ export interface KingdomRowView {
   settlementCount: number;
   /** The coins in its steward's office. */
   treasury: CoinsView[];
+  /** What it offers other kingdoms and wants from them today; null without a steward's office. */
+  market: MarketView | null;
 }
 
 /** The date and the time controls (`get_clock`, and the `clock` event after each tick). */

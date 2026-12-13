@@ -24,6 +24,8 @@ pub struct SettlementRowView {
     /// What it has built, in the order `settlements.ron` lists them.
     pub buildings: Vec<BuildingView>,
     pub stockpile: StockpileView,
+    /// What the town uses up each day: what its working households can buy and its buildings consume.
+    pub needs: Vec<ResourceAmountView>,
 }
 
 /// A settlement's households, all together.
@@ -143,6 +145,13 @@ impl SettlementRowView {
                     households: HouseholdsView::of_settlement(world, entity),
                     stockpile: StockpileView::of_settlement(world, entity),
                     buildings: BuildingView::of_settlement(world, entity),
+                    needs: world
+                        .get::<SettlementBuildings>(entity)
+                        .into_iter()
+                        .flat_map(|bs| bs.iter())
+                        .find_map(|b| world.get::<BuildingNeeds>(b))
+                        .map(|n| ResourceAmountView::listed(world, &n.0))
+                        .unwrap_or_default(),
                 })
             })
             .collect();
