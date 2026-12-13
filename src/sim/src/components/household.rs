@@ -25,7 +25,7 @@ pub struct HouseholdLifestyle(pub Entity);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HouseholdSize(pub u32);
 
-/// The building its worker works in, kept from day to day. Only on households that have a job. Bevy
+/// The building (or construction site, until it is done) its worker works in, kept from day to day. Only on households that have a job. Bevy
 /// mirrors it to [`BuildingHouseholds`].
 #[derive(Component, Debug)]
 #[relationship(relationship_target = BuildingHouseholds)]

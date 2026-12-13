@@ -139,6 +139,45 @@ export interface BuildingView {
   /** How many workers it got today, out of how many it needs. */
   staffAssigned: number;
   staffNeeded: number;
+  /** What it is for. */
+  description: string;
+  /** What building more of it takes and brings; null if the player can't. */
+  construction: ConstructionView | null;
+  /** The ones being built, the first ordered first. */
+  sites: SiteView[];
+}
+
+/** What it takes to build one more of a building, and what that one adds. */
+export interface ConstructionView {
+  /** How many days it takes with all its builders doing a full day's work. */
+  days: number;
+  builders: number;
+  /** What all its builders are paid for all those days. */
+  wages: CoinsView[];
+  materials: ResourceAmountView[];
+  /** How many the player can order at a time. */
+  mostAtOnce: number;
+  /** What one adds, with all its workers doing a full day's work. */
+  adds: {
+    /** For a market: the goods it can sell a day, and how many its shelves hold; null elsewhere. */
+    sales: number | null;
+    shelves: number | null;
+    /** The workers it needs once built, and what they are paid a day, all together. */
+    jobs: number;
+    wages: CoinsView[];
+  };
+}
+
+/** One more building being built. */
+export interface SiteView {
+  /** The materials it still waits for; empty once building can start. */
+  lacks: ResourceAmountView[];
+  builders: number;
+  buildersNeeded: number;
+  /** The share of the work done, from 0 to 1. */
+  done: number;
+  /** How many more days it takes at today's pace; null if nobody worked on it today. */
+  daysLeft: number | null;
 }
 
 /** What a building (all of its kind in a settlement) did over the last days, up to today. */
@@ -398,7 +437,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "hired" | "letGo" | "retailed" | "delivered" | "shipped" | "received" | "sold" | "bought";
+export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "hired" | "letGo" | "retailed" | "delivered" | "supplied" | "built" | "shipped" | "received" | "sold" | "bought";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {
@@ -414,7 +453,7 @@ export interface ActionLogEntryView {
   building: string;
   kind: ActionKind;
   goods: ResourceAmountView[];
-  /** For `delivered`: the name of the building the goods went to. */
+  /** For `delivered` and `supplied`: the name of the building the goods went to. */
   to: string | null;
   /** For `shipped`: the town the goods went to; for `received`, the town they came from. */
   otherSettlement: string | null;
@@ -424,4 +463,6 @@ export interface ActionLogEntryView {
   money: CoinsView[] | null;
   /** For `hired` and `letGo`: how many extra workers. */
   workers: number | null;
+  /** For `built`: how many buildings. */
+  count: number | null;
 }

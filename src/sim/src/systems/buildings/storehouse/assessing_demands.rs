@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 
-use crate::systems::basket_cost;
+use crate::systems::{Wages, basket_cost};
 use crate::components::*;
 use crate::resources::{Calendar, GameDate, Routes};
 
@@ -13,13 +13,14 @@ pub fn assessing_demands(
     convoys: Query<(&ConvoyErrand, &ConvoyRoute, &ConvoyCargo)>,
     seasonal: Query<(&BuildingKindProduces, &BuildingKindSeason)>,
     settlements: Query<(Entity, &SettlementBuildings, Option<&SettlementHouseholds>)>,
-    buildings: Query<(&BuildingOfKind, &BuildingCount)>,
+    buildings: Query<(&BuildingOfKind, &BuildingCount, Option<&BuildingConstructions>)>,
     kinds: Query<(Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
     prices: Query<&ResourcePrice>,
     populations: Query<&PopulationLifestyles>,
     lifestyles: Query<&LifestyleNeeds>,
     shoppers: Query<(&HouseholdClass, &HouseholdSize, &HouseholdJob)>,
-    employers: Query<&BuildingKindWorkers>,
+    wages: Wages,
+    sites: Query<&ConstructionLacks>,
     stockpiles: Query<&BuildingStockpile>,
     mut keepers: Query<(&mut BuildingNeeds, &mut BuildingExpected, &mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
 ) {
@@ -58,18 +59,29 @@ pub fn assessing_demands(
         let mut needs = BuildingNeeds::default();
         for household in households.into_iter().flat_map(|h| h.iter()) {
             let Ok((class, size, job)) = shoppers.get(household) else { continue };
-            let wage = buildings.get(job.0).ok().and_then(|(kind, _)| employers.get(kind.0).ok()).map_or(0, |w| w.wage(class.0));
+            let wage = wages.of(job.0, class.0);
             for &(r, n) in bought.entry((class.0, size.0, wage)).or_insert_with(|| buys(class.0, size.0, wage)).iter() {
                 *needs.households.entry(r).or_default() += n;
             }
         }
+
+        // The materials the first of its construction sites that lacks any still waits for. One site at a time:
+        // room is kept free for all a town demands, and that of many sites would leave none for its food and fuel.
+        let materials: BTreeMap<Entity, u32> = settlement_buildings
+            .iter()
+            .filter_map(|b| buildings.get(b).ok()?.2)
+            .flat_map(|of_building| of_building.iter())
+            .filter_map(|site| sites.get(site).ok())
+            .find(|lacks| !lacks.0.is_empty())
+            .map(|lacks| lacks.0.clone())
+            .unwrap_or_default();
 
         // Go through the buildings: add what they consume a day to the needs, total what the
         // storehouses hold, and find the one that keeps the reserves, with its reserve days.
         let mut held: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut keeper = None;
         for building in settlement_buildings.iter() {
-            let Ok((of_kind, count)) = buildings.get(building) else { continue };
+            let Ok((of_kind, count, _)) = buildings.get(building) else { continue };
             let Ok((consumes, reserve_days)) = kinds.get(of_kind.0) else { continue };
             for (r, n) in daily_needs(consumes, count.0) {
                 *needs.buildings.entry(r).or_default() += n;
@@ -97,11 +109,17 @@ pub fn assessing_demands(
         }
 
         // The reserve is that many days of the town's needs, on top of the longest it can take to fetch more;
-        // and, for a resource that comes by season, what must last until the next harvest.
+        // for a resource that comes by season, what must last until the next harvest; and what it is waiting for to
+        // build.
         let days = days + routes.farthest(settlement) * 2;
         let total = needs.total();
         let lasting = |until: &BTreeMap<Entity, u32>| -> BTreeMap<Entity, u32> {
-            total.iter().map(|(&r, &n)| (r, n * (days + until.get(&r).copied().unwrap_or(0)))).collect()
+            let mut lasting: BTreeMap<Entity, u32> =
+                total.iter().map(|(&r, &n)| (r, n * (days + until.get(&r).copied().unwrap_or(0)))).collect();
+            for (&r, &n) in &materials {
+                *lasting.entry(r).or_default() += n;
+            }
+            lasting
         };
         reserves.0 = lasting(&until_harvest);
 

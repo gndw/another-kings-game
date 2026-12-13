@@ -36,6 +36,11 @@ pub enum Action {
     /// (`stocking_markets`) or to a building that consumes them (`feeding_buildings`), or from a producer
     /// to a storehouse (`collecting_production`).
     Delivered { to: Entity, goods: Vec<ResourceAmount> },
+    /// The town's carts took these from the storehouse to where more of the building `to` are being built
+    /// (`supplying_sites`).
+    Supplied { to: Entity, goods: Vec<ResourceAmount> },
+    /// This many more of the building were finished (`raising_buildings`).
+    Built { count: u32 },
     /// Carts left the building's town with these for the settlement `to`: its own, sent there (`Carters`), or
     /// that town's, come to fetch them (`driving_convoys`). Written on the storage building that keeps the sending town's reserves.
     Shipped { to: Entity, goods: Vec<ResourceAmount> },

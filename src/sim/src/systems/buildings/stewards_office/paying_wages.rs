@@ -1,6 +1,7 @@
 use bevy_ecs::prelude::*;
 
 use crate::components::*;
+use crate::systems::Wages;
 use crate::messages::{Action, ActionMessage};
 use crate::resources::{Coinage, GameDate};
 
@@ -11,8 +12,7 @@ pub fn paying_wages(
     capitals: Query<&SettlementCapitalOf>,
     kingdoms: Query<&KingdomSettlements>,
     settlements: Query<&SettlementHouseholds>,
-    buildings: Query<&BuildingOfKind>,
-    kinds: Query<&BuildingKindWorkers>,
+    wages: Wages,
     mut households: Query<(&HouseholdClass, &HouseholdJob, &mut HouseholdCoins)>,
     mut log: MessageWriter<ActionMessage>,
 ) {
@@ -39,9 +39,9 @@ pub fn paying_wages(
         for &worker in workers[start..].iter().chain(&workers[..start]) {
             let Ok((class, job, mut purse)) = households.get_mut(worker) else { continue };
 
-            // The wage is the one its building pays its class: all of it, or nothing if the treasury
+            // The wage is the one its building or construction site pays its class: all of it, or nothing if the treasury
             // can't.
-            let wage = buildings.get(job.0).ok().and_then(|kind| kinds.get(kind.0).ok()).map_or(0, |w| w.wage(class.0));
+            let wage = wages.of(job.0, class.0);
             let Some(coins) = coinage.pay(&mut treasury.0, wage) else { continue };
             coinage.put(&mut purse.0, coins);
             paid += wage;

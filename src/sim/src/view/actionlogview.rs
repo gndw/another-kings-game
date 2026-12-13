@@ -23,7 +23,7 @@ pub struct ActionLogEntryView {
     pub building: String,
     pub kind: ActionKindView,
     pub goods: Vec<ResourceAmountView>,
-    /// For `delivered`: the name of the building the goods went to.
+    /// For `delivered` and `supplied`: the name of the building the goods went to.
     pub to: Option<String>,
     /// For `shipped`: the name of the town the goods went to; for `received`, the one they came
     /// from.
@@ -34,6 +34,8 @@ pub struct ActionLogEntryView {
     pub money: Option<Vec<CoinsView>>,
     /// For `hired` and `letGo`: how many extra workers.
     pub workers: Option<u32>,
+    /// For `built`: how many buildings.
+    pub count: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -47,6 +49,8 @@ pub enum ActionKindView {
     LetGo,
     Retailed,
     Delivered,
+    Supplied,
+    Built,
     Shipped,
     Received,
     Sold,
@@ -83,6 +87,8 @@ impl ActionLogEntryView {
                     Action::LetGo { .. } => (ActionKindView::LetGo, &nothing, None, None),
                     Action::Retailed { goods, .. } => (ActionKindView::Retailed, goods, None, None),
                     Action::Delivered { to, goods } => (ActionKindView::Delivered, goods, building_name(*to), None),
+                    Action::Supplied { to, goods } => (ActionKindView::Supplied, goods, building_name(*to), None),
+                    Action::Built { .. } => (ActionKindView::Built, &nothing, None, None),
                     Action::Shipped { to, goods } => (ActionKindView::Shipped, goods, None, settlement_name(*to)),
                     Action::Received { from, goods } => (ActionKindView::Received, goods, None, settlement_name(*from)),
                     Action::Sold { goods, .. } => (ActionKindView::Sold, goods, None, None),
@@ -112,6 +118,10 @@ impl ActionLogEntryView {
                     money,
                     workers: match e.action {
                         Action::Hired { workers } | Action::LetGo { workers } => Some(workers),
+                        _ => None,
+                    },
+                    count: match e.action {
+                        Action::Built { count } => Some(count),
                         _ => None,
                     },
                 })

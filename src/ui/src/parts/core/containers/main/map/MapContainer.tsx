@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { useDay } from "@/hooks/useDay";
-import { getConvoys, getMap, getSettlements, getWeekStats } from "@/services/sim-service";
+import { build, getConvoys, getMap, getSettlements, getWeekStats } from "@/services/sim-service";
 import { settlementWarnings } from "@/utils/settlement";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
 import MapView from "../../../components/level-2/MapView/MapView";
@@ -19,7 +19,9 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
   // The map is loaded once; what changes as buildings work (stockpiles, staff) and carts travel comes
   // from the small settlements and convoys calls, reloaded as days pass.
   const day = useDay();
-  const { data: settlementRows } = useLoad(getSettlements, day);
+  // How many orders to build the player gave: each shows at once, also while the game is paused.
+  const [orders, setOrders] = useState(0);
+  const { data: settlementRows } = useLoad(getSettlements, `${day} ${orders}`);
   const { data: convoys } = useLoad(getConvoys, day);
   const [selectedLandId, setSelectedLandId] = useState<string | null>(null);
   const selectedSettlementId = map?.lands.find((l) => l.id === selectedLandId)?.settlementId ?? null;
@@ -48,6 +50,7 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
             settlement={settlement}
             buildingStats={(settlement && weekStats?.[settlement.id]) ?? null}
             warnings={(settlement && warnings[settlement.id]) ?? []}
+            onBuild={(settlementId, kindId, count) => void build(settlementId, kindId, count).then(() => setOrders((n) => n + 1))}
             onOpenSettlement={onOpenSettlement}
             onClose={() => setSelectedLandId(null)}
           />

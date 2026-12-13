@@ -63,6 +63,90 @@ pub struct BuildingView {
     /// How many workers it got today, out of how many it needs.
     pub staff_assigned: u32,
     pub staff_needed: u32,
+    /// What it is for.
+    pub description: String,
+    /// What building more of it takes and brings; `None` if the player can't.
+    pub construction: Option<ConstructionView>,
+    /// The ones being built, the first ordered first.
+    pub sites: Vec<SiteView>,
+}
+
+/// What it takes to build one more of a building, and what that one adds.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConstructionView {
+    /// How many days it takes with all its builders doing a full day's work.
+    pub days: u32,
+    pub builders: u32,
+    /// What all its builders are paid for all those days.
+    pub wages: Vec<CoinsView>,
+    pub materials: Vec<ResourceAmountView>,
+    /// How many the player can order at a time.
+    pub most_at_once: u32,
+    /// What one adds, with all its workers doing a full day's work.
+    pub adds: AddsView,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AddsView {
+    /// For a market: the goods it can sell a day, and how many its shelves hold; `None` elsewhere.
+    pub sales: Option<u32>,
+    pub shelves: Option<u32>,
+    /// The workers it needs once built, and what they are paid a day, all together.
+    pub jobs: u32,
+    pub wages: Vec<CoinsView>,
+}
+
+/// One more building being built.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SiteView {
+    /// The materials it still waits for; empty once building can start.
+    pub lacks: Vec<ResourceAmountView>,
+    pub builders: u32,
+    pub builders_needed: u32,
+    /// The share of the work done, from 0 to 1.
+    pub done: f32,
+    /// How many more days it takes at today's pace; `None` if nobody worked on it today.
+    pub days_left: Option<u32>,
+}
+
+impl ConstructionView {
+    fn of(world: &World, kind: EntityRef) -> Option<Self> {
+        kind.get::<BuildingKindBuildable>()?;
+        let c = kind.get::<BuildingKindConstruction>()?;
+        let a_day = |groups: &[WorkerGroup]| groups.iter().map(|g| g.wage * g.count as u64).sum::<u64>();
+        let market = kind.get::<BuildingKindMarketplace>();
+        let workers = kind.get::<BuildingKindWorkers>().map_or(&[][..], |w| &w.0);
+        Some(ConstructionView {
+            days: c.days,
+            builders: c.builders(),
+            wages: CoinsView::of_sum(world, a_day(&c.workers) * c.days as u64),
+            materials: c.materials.iter().filter_map(|a| ResourceAmountView::of(world, a.resource, a.amount)).collect(),
+            most_at_once: MOST_AT_ONCE,
+            adds: AddsView {
+                sales: market.and_then(|_| kind.get::<BuildingKindLogistics>()).map(|l| l.0),
+                shelves: market.map(|m| m.shelves),
+                jobs: workers.iter().map(|g| g.count).sum(),
+                wages: CoinsView::of_sum(world, a_day(workers)),
+            },
+        })
+    }
+}
+
+impl SiteView {
+    fn of(world: &World, site: Entity, construction: &BuildingKindConstruction) -> Option<Self> {
+        let s = world.get_entity(site).ok()?;
+        let work = s.get::<ConstructionWork>()?;
+        Some(SiteView {
+            lacks: ResourceAmountView::listed(world, &s.get::<ConstructionLacks>()?.0),
+            builders: s.get::<BuildingHouseholds>().map_or(0, |b| b.iter().count() as u32),
+            builders_needed: construction.builders(),
+            done: work.done / construction.days as f32,
+            days_left: (work.today > 0.0).then(|| (work.left(construction.days) / work.today).ceil() as u32),
+        })
+    }
 }
 
 /// How many carts a steward's office has on the road, out of how many it can direct.
@@ -297,6 +381,13 @@ impl BuildingView {
                 .unwrap_or_default(),
             staff_assigned: staff.assigned,
             staff_needed: staff.needed,
+            description: kind.get::<BuildingKindDescription>().map(|d| d.0.clone()).unwrap_or_default(),
+            construction: ConstructionView::of(world, kind),
+            sites: b
+                .get::<BuildingConstructions>()
+                .zip(kind.get::<BuildingKindConstruction>())
+                .map(|(sites, c)| sites.iter().filter_map(|s| SiteView::of(world, s, c)).collect())
+                .unwrap_or_default(),
         })
     }
 
