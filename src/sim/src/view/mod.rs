@@ -1,6 +1,7 @@
 //! Serializable snapshots of the world, sent to the UI.
 
 pub mod actionlogview;
+pub mod buildingstatsview;
 pub mod buildingview;
 pub mod clockview;
 pub mod groundview;
@@ -14,6 +15,7 @@ pub mod settlementlist;
 pub mod stockpileview;
 
 pub use actionlogview::*;
+pub use buildingstatsview::*;
 pub use buildingview::*;
 pub use clockview::*;
 pub use groundview::*;

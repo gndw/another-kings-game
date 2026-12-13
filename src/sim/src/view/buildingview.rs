@@ -37,17 +37,12 @@ pub struct BuildingView {
     /// For the town administration: what its town wants from the rest of the kingdom (how far
     /// its storehouses are below its reserve). Empty otherwise.
     pub demands: Vec<ResourceAmountView>,
-    /// For the town administration and the steward's office: the goods they can move today; `None`
-    /// elsewhere.
-    pub logistics: Option<LogisticsView>,
     /// Whether it is the market, where the town's households buy what they need.
     pub retails: bool,
     /// Whether it is the steward's office, which runs the kingdom's trade.
     pub stewards: bool,
     /// The coins the kingdom holds, in the steward's office; `None` elsewhere.
     pub treasury: Option<Vec<CoinsView>>,
-    /// How many goods it can ship overseas a day with the work it gets done; `None` if it is no port.
-    pub cargo_per_day: Option<u32>,
     /// What the kingdom offers and wants today; only on the steward's office and ports.
     pub market: Option<MarketView>,
     /// What it holds of its own, resource by resource, what it produces first;
@@ -60,19 +55,6 @@ pub struct BuildingView {
     /// How many workers it got today, out of how many it needs.
     pub staff_assigned: u32,
     pub staff_needed: u32,
-    /// How well its workers work, 1 being a full day's work, on average, less if it is short of what it
-    /// consumes; `None` where it makes no difference (storehouses, markets).
-    pub efficiency: Option<f32>,
-    /// What it consumes each day (its workers live on their wages).
-    pub consumes: Vec<ResourceAmountView>,
-}
-
-/// How many goods a building can move today, and how many it has.
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LogisticsView {
-    pub used: u32,
-    pub capacity: u32,
 }
 
 /// What a building is producing, and what comes in next.
@@ -81,8 +63,6 @@ pub struct LogisticsView {
 pub struct ProductionView {
     /// Days each of them takes to make a batch, taking turns; `None` if it produces by season.
     pub per_days: Option<u32>,
-    /// What all of them make in those days, or in a season, with all the work done.
-    pub full: Vec<ResourceAmountView>,
     /// Days until the next batch or day of harvest comes in, or, if nothing grows, until it sows.
     pub days_left: u32,
     /// How many of them bring it in; 0 for a seasonal building with nothing growing.
@@ -126,8 +106,6 @@ pub struct WorkersView {
     pub id: String,
     pub name: String,
     pub count: u32,
-    /// What each is paid a day.
-    pub wage: Vec<CoinsView>,
 }
 
 impl BuildingKindRefView {
@@ -152,7 +130,6 @@ impl ProductionView {
             let of = |a: &ResourceAmount| ResourceAmountView::of(world, a.resource, scale(a.amount * buildings, share));
             produces.0.iter().filter(|_| buildings > 0).filter_map(of).collect()
         };
-        let full = amounts(count, 1.0);
 
         // All year round: the next day on which any of them finish.
         if let Some(cycle) = cycle {
@@ -160,7 +137,7 @@ impl ProductionView {
             let days_left = (1..=per_days).find(|&ahead| cycle.due(count, ahead) > 0)?;
             let ready = cycle.due(count, days_left);
             let expected = amounts(ready, cycle.share(days_left, work));
-            return Some(ProductionView { per_days: Some(per_days), full, days_left, ready, expected, harvest_days_left: None, day: None, month_name: None });
+            return Some(ProductionView { per_days: Some(per_days), days_left, ready, expected, harvest_days_left: None, day: None, month_name: None });
         }
 
         // By season: the next day of harvest, the start of it, or the next sowing if nothing grows.
@@ -181,7 +158,6 @@ impl ProductionView {
         };
         Some(ProductionView {
             per_days: None,
-            full,
             days_left,
             ready,
             expected: amounts(ready, share),
@@ -215,11 +191,9 @@ impl BuildingView {
             }),
             administers: kind.contains::<BuildingKindAdministration>(),
             demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
-            logistics: b.get::<BuildingLogistics>().map(|l| LogisticsView { used: l.used, capacity: l.capacity }),
             retails: kind.contains::<BuildingKindMarketplace>(),
             stewards: kind.contains::<BuildingKindStewardship>(),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
-            cargo_per_day: kind.get::<BuildingKindPort>().map(|p| p.cargo(count, work)),
             market: b.get::<BuildingMarket>().map(|m| MarketView {
                 supply: ResourceAmountView::listed(world, &m.supply),
                 demand: ResourceAmountView::listed(world, &m.demand),
@@ -255,7 +229,6 @@ impl BuildingView {
                                 id: p.get::<PopulationId>()?.0.clone(),
                                 name: p.get::<PopulationName>()?.0.clone(),
                                 count: g.count * count,
-                                wage: CoinsView::of_sum(world, g.wage),
                             })
                         })
                         .collect()
@@ -263,11 +236,6 @@ impl BuildingView {
                 .unwrap_or_default(),
             staff_assigned: staff.assigned,
             staff_needed: staff.needed,
-            efficiency: b.get::<BuildingEfficiency>().map(|e| e.0),
-            consumes: daily_needs(kind.get::<BuildingKindConsumes>(), count)
-                .into_iter()
-                .filter_map(|(r, n)| ResourceAmountView::of(world, r, n))
-                .collect(),
         })
     }
 

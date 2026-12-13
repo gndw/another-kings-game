@@ -30,9 +30,14 @@ impl Calendar {
         self.month(date.month).is_some_and(|m| (1..=m.days).contains(&date.day))
     }
 
+    /// How many days a year has.
+    pub fn year_days(&self) -> u32 {
+        self.months.iter().map(|m| m.days).sum()
+    }
+
     /// Days from `from` to the next `to`: 1 for the day after, a whole year for the same day.
     pub fn days_until(&self, from: YearDay, to: YearDay) -> u32 {
-        let year: u32 = self.months.iter().map(|m| m.days).sum();
+        let year = self.year_days();
         let place = |d: YearDay| self.months.iter().take(d.month as usize - 1).map(|m| m.days).sum::<u32>() + d.day;
         match (place(to) + year - place(from)) % year {
             0 => year,

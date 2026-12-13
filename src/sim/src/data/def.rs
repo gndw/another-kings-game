@@ -1,6 +1,6 @@
 //! Shapes of the records in the RON files: the definitions in `assets/def`, which never change during a
 //! game, and the state a game starts from in `assets/states/<name>` (`start.ron`,
-//! `settlements.ron`, `households.ron`, `kingdoms.ron`, `roads.ron`).
+//! `settlements.ron`, `households.ron`, `kingdoms.ron`, `roads.ron`, `histories.ron`).
 //! Of the definitions, `map.ron` holds the lands and their scenery;
 //! `grounds.ron`, `currencies.ron`, `resources.ron`, `populations.ron` and `buildings.ron` the economy's definitions;
 //! `calendar.ron` the calendar and clock. And how they are loaded, checked and spawned.
@@ -19,6 +19,7 @@ use crate::resources::{Calendar, CalendarMonth, Coinage, GameClock, GameDate, Ye
 pub const MAP_FILE: &str = "map.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
 pub const HOUSEHOLDS_FILE: &str = "households.ron";
+pub const HISTORIES_FILE: &str = "histories.ron";
 pub const KINGDOMS_FILE: &str = "kingdoms.ron";
 pub const START_FILE: &str = "start.ron";
 pub const ROADS_FILE: &str = "roads.ron";
@@ -67,6 +68,7 @@ pub struct DataDef {
     pub start: StartDef,
     pub settlements: Vec<SettlementDef>,
     pub households: Vec<HouseholdDef>,
+    pub histories: Vec<HistoryDef>,
     pub kingdoms: Vec<KingdomDef>,
     pub roads: Vec<RoadDef>,
     pub rivers: Vec<RiverDef>,
@@ -271,6 +273,41 @@ pub struct SettlementDef {
     pub buildings: Vec<SettlementBuildingDef>,
 }
 
+/// What a building did before the game starts, from `histories.ron`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct HistoryDef {
+    /// The `id` of the settlement the building stands in.
+    pub settlement: String,
+    /// The `id` of its kind, one its settlement has.
+    pub building: String,
+    /// One for each day, oldest first; the last is the day the game starts on. At most a year.
+    pub days: Vec<HistoryDayDef>,
+}
+
+/// What a building did on one day: the fields of `BuildingDay`, resources and coins by `id`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct HistoryDayDef {
+    #[serde(default)]
+    pub efficiency: Option<f32>,
+    #[serde(default)]
+    pub produced: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub consumed: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub sold: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub earned: BTreeMap<String, u64>,
+    #[serde(default)]
+    pub bought: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub spent: BTreeMap<String, u64>,
+    /// The goods it moved out of how many it could.
+    #[serde(default)]
+    pub moved: Option<(u32, u32)>,
+    #[serde(default)]
+    pub stock_change: BTreeMap<String, i64>,
+}
+
 /// A household, from `households.ron`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct HouseholdDef {
@@ -401,6 +438,7 @@ pub struct StateFiles {
     pub start: String,
     pub settlements: String,
     pub households: String,
+    pub histories: String,
     pub kingdoms: String,
     pub roads: String,
 }
@@ -413,6 +451,7 @@ impl StateFiles {
             start: read(START_FILE)?,
             settlements: read(SETTLEMENTS_FILE)?,
             households: read(HOUSEHOLDS_FILE)?,
+            histories: read(HISTORIES_FILE)?,
             kingdoms: read(KINGDOMS_FILE)?,
             roads: read(ROADS_FILE)?,
         })
@@ -438,6 +477,7 @@ pub struct DataSources<'a> {
     pub start: &'a str,
     pub settlements: &'a str,
     pub households: &'a str,
+    pub histories: &'a str,
     pub kingdoms: &'a str,
     pub roads: &'a str,
 }
@@ -466,6 +506,7 @@ impl DataDef {
             start: parse(START_FILE, src.start)?,
             settlements: parse(SETTLEMENTS_FILE, src.settlements)?,
             households: parse(HOUSEHOLDS_FILE, src.households)?,
+            histories: parse(HISTORIES_FILE, src.histories)?,
             kingdoms: parse(KINGDOMS_FILE, src.kingdoms)?,
             roads: parse(ROADS_FILE, src.roads)?,
             rivers: land.rivers,
@@ -494,6 +535,7 @@ impl DataDef {
             start: &state.start,
             settlements: &state.settlements,
             households: &state.households,
+            histories: &state.histories,
             kingdoms: &state.kingdoms,
             roads: &state.roads,
         })
@@ -940,6 +982,38 @@ impl DataDef {
             }
         }
 
+        let mut recorded = HashSet::new();
+        for h in &self.histories {
+            let what = format!("history of `{}` in `{}`", h.building, h.settlement);
+            if !settlements_by_id.get(h.settlement.as_str()).is_some_and(|s| s.buildings.iter().any(|b| b.kind == h.building)) {
+                problems.push(format!("{what}: there is no such building"));
+                continue;
+            }
+            if !recorded.insert((h.settlement.as_str(), h.building.as_str())) {
+                problems.push(format!("{what} is listed twice"));
+            }
+            if h.days.len() > calendar.year_days() as usize {
+                problems.push(format!("{what} has {} days; a year has only {}", h.days.len(), calendar.year_days()));
+            }
+            let kind = buildings_by_id.get(h.building.as_str());
+            for (i, day) in h.days.iter().enumerate() {
+                let what = format!("{what}, day {}", i + 1);
+                for resource in [&day.produced, &day.consumed, &day.sold, &day.bought].into_iter().flat_map(|g| g.keys()).chain(day.stock_change.keys()) {
+                    if !resource_ids.contains(resource.as_str()) {
+                        problems.push(format!("{what} has unknown resource `{resource}`"));
+                    }
+                }
+                check_coins(&mut problems, &format!("{what} `earned`"), &day.earned);
+                check_coins(&mut problems, &format!("{what} `spent`"), &day.spent);
+                if day.moved.is_some_and(|(used, capacity)| used > capacity) {
+                    problems.push(format!("{what} `moved` more goods than it could"));
+                }
+                if !day.stock_change.is_empty() && kind.is_some_and(|k| k.capacity.is_none()) {
+                    problems.push(format!("{what} has `stock_change`, but the building stores nothing"));
+                }
+            }
+        }
+
         let mut kingdom_ids = HashSet::new();
         let mut claimed_lands = HashMap::new();
         for k in &self.kingdoms {
@@ -1229,6 +1303,9 @@ impl DataDef {
                 .id();
             land_entities.insert(land.id.as_str(), entity);
         }
+        let amounts_by_id = |of: &BTreeMap<String, u32>| -> BTreeMap<Entity, u32> {
+            of.iter().map(|(id, &n)| (resource_entity[id.as_str()], n)).collect()
+        };
         let mut settlement_entities = HashMap::new();
         let mut building_entities = HashMap::new();
         for s in &self.settlements {
@@ -1281,11 +1358,29 @@ impl DataDef {
                     building.insert(BuildingInternalStorage::default());
                 }
                 // Storage buildings hold goods, starting from their `stockpile`.
+                let stockpile = amounts_by_id(&b.stockpile);
                 if kind.is_some_and(|k| k.capacity.is_some()) {
-                    building.insert(BuildingStockpile(
-                        b.stockpile.iter().map(|(id, &amount)| (resource_entity[id.as_str()], amount)).collect(),
-                    ));
+                    building.insert(BuildingStockpile(stockpile.clone()));
                 }
+                // What it did before the game starts.
+                let days = self
+                    .histories
+                    .iter()
+                    .filter(|h| h.settlement == s.id && h.building == b.kind)
+                    .flat_map(|h| &h.days)
+                    .map(|d| BuildingDay {
+                        produced: amounts_by_id(&d.produced),
+                        consumed: amounts_by_id(&d.consumed),
+                        sold: amounts_by_id(&d.sold),
+                        bought: amounts_by_id(&d.bought),
+                        earned: coinage.worth(&coins(&d.earned)),
+                        spent: coinage.worth(&coins(&d.spent)),
+                        moved: d.moved.map(|(used, capacity)| BuildingLogistics { used, capacity }).unwrap_or_default(),
+                        efficiency: d.efficiency,
+                        stock_change: d.stock_change.iter().map(|(id, &n)| (resource_entity[id.as_str()], n)).collect(),
+                    })
+                    .collect();
+                building.insert(BuildingHistory { days, held: stockpile });
             }
         }
         for h in &self.households {

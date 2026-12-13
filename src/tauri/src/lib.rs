@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use sim::{ActionLogEntryView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles};
+use sim::{ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles};
 use tauri::{AppHandle, Emitter};
 
 /// The definitions are embedded at compile time; edit `assets/def/*.ron` and rebuild.
@@ -18,6 +18,7 @@ const MAP_RON: &str = include_str!("../../../assets/def/map.ron");
 const START_RON: &str = include_str!("../../../assets/states/default/start.ron");
 const SETTLEMENTS_RON: &str = include_str!("../../../assets/states/default/settlements.ron");
 const HOUSEHOLDS_RON: &str = include_str!("../../../assets/states/default/households.ron");
+const HISTORIES_RON: &str = include_str!("../../../assets/states/default/histories.ron");
 const KINGDOMS_RON: &str = include_str!("../../../assets/states/default/kingdoms.ron");
 const ROADS_RON: &str = include_str!("../../../assets/states/default/roads.ron");
 
@@ -105,6 +106,12 @@ fn get_action_log(state: tauri::State<'_, GameState>, land_id: String) -> Vec<Ac
     state.0.lock().expect("simulation lock poisoned").action_log(&land_id, ACTION_LOG_LIMIT)
 }
 
+/// What each building of a settlement did over the last `days` days, at most a year.
+#[tauri::command]
+fn get_building_stats(state: tauri::State<'_, GameState>, settlement_id: String, days: u32) -> Vec<BuildingStatsView> {
+    state.0.lock().expect("simulation lock poisoned").building_stats(&settlement_id, days)
+}
+
 #[tauri::command]
 fn get_kingdoms(state: tauri::State<'_, GameState>) -> Vec<KingdomRowView> {
     state.0.lock().expect("simulation lock poisoned").kingdom_rows()
@@ -129,6 +136,7 @@ fn starting_state(mut args: impl Iterator<Item = String>) -> Result<StateFiles, 
         start: START_RON.into(),
         settlements: SETTLEMENTS_RON.into(),
         households: HOUSEHOLDS_RON.into(),
+        histories: HISTORIES_RON.into(),
         kingdoms: KINGDOMS_RON.into(),
         roads: ROADS_RON.into(),
     })
@@ -154,6 +162,7 @@ pub fn run() {
         start: &state.start,
         settlements: &state.settlements,
         households: &state.households,
+        histories: &state.histories,
         kingdoms: &state.kingdoms,
         roads: &state.roads,
     })
@@ -173,6 +182,7 @@ pub fn run() {
             get_settlements,
             get_kingdoms,
             get_action_log,
+            get_building_stats,
             get_clock,
             set_speed,
             toggle_pause

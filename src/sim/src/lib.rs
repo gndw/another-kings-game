@@ -10,7 +10,7 @@ use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources, StateFiles};
 pub use resources::{ActionLog, Calendar, GameClock, GameDate};
-pub use view::{ActionLogEntryView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView};
+pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView};
 
 /// Owns the ECS world. The UI bridge talks only to this type.
 pub struct Simulation {
@@ -67,8 +67,8 @@ impl Simulation {
         on_start.run(&mut world);
 
         let mut tick = Schedule::default();
-        // Every action of the tick (from `OnDay` too) is recorded at its end.
-        tick.add_systems((systems::advancing_date, systems::recording_actions).chain());
+        // Every action of the tick (from `OnDay` too) is recorded at its end, and what each building did.
+        tick.add_systems((systems::advancing_date, systems::recording_actions, systems::recording_history).chain());
         Self { world, tick }
     }
 
@@ -119,6 +119,11 @@ impl Simulation {
     /// What happened on a land, newest first, at most `limit` entries.
     pub fn action_log(&mut self, land_id: &str, limit: usize) -> Vec<ActionLogEntryView> {
         ActionLogEntryView::of_land(&mut self.world, land_id, limit)
+    }
+
+    /// What each building of a settlement did over the last `days` days, at most a year.
+    pub fn building_stats(&mut self, settlement_id: &str, days: u32) -> Vec<BuildingStatsView> {
+        BuildingStatsView::of_settlement(&mut self.world, settlement_id, days)
     }
 
     pub fn settlement_rows(&mut self) -> Vec<SettlementRowView> {

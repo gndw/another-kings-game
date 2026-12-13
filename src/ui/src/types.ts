@@ -52,8 +52,6 @@ export interface WorkersView {
   id: string;
   name: string;
   count: number;
-  /** What each is paid a day. */
-  wage: CoinsView[];
 }
 
 /** What a kingdom offers to sell and wants to buy. */
@@ -68,8 +66,6 @@ export interface MarketView {
 export interface ProductionView {
   /** Days each of them takes to make a batch, taking turns; null if it produces by season. */
   perDays: number | null;
-  /** What all of them make in those days, or in a season, with all the work done. */
-  full: ResourceAmountView[];
   /** Days until the next batch or day of harvest comes in, or, if nothing grows, until it sows. */
   daysLeft: number;
   /** How many of them bring it in; 0 for a seasonal building with nothing growing. */
@@ -104,14 +100,10 @@ export interface BuildingView {
   demands: ResourceAmountView[];
   /** Whether it is the steward's office, which runs the kingdom's trade (only in a capital). */
   stewards: boolean;
-  /** For the town administration and the steward's office: the goods they have moved today, out of how many they can; null elsewhere. */
-  logistics: { used: number; capacity: number } | null;
   /** Whether it is the market, where the town's households buy what they need. */
   retails: boolean;
   /** The coins the kingdom holds, in the steward's office; null elsewhere. */
   treasury: CoinsView[] | null;
-  /** How many goods it can ship overseas a day with the workers it has; null if it is no port. */
-  cargoPerDay: number | null;
   /** What the kingdom offers and wants today; only on the steward's office and ports. */
   market: MarketView | null;
   /** What it holds of its own (output not yet collected, goods it will consume): room for a day of each. Empty if it neither produces nor consumes. */
@@ -121,10 +113,28 @@ export interface BuildingView {
   /** How many workers it got today, out of how many it needs. */
   staffAssigned: number;
   staffNeeded: number;
-  /** How well its workers work, 1 being a full day's work, on average; null if it produces nothing. */
+}
+
+/** What a building (all of its kind in a settlement) did over the last days, up to today. */
+export interface BuildingStatsView {
+  /** The id of its kind. */
+  kindId: string;
+  /** How many days these cover: those asked for, or fewer if its history is shorter. */
+  days: number;
+  /** How well its workers worked, 1 being a full day's work, on average; null where it makes no difference (storehouses, markets). */
   efficiency: number | null;
-  /** What it consumes each day (its workers live on their wages). */
-  consumes: ResourceAmountView[];
+  produced: ResourceAmountView[];
+  consumed: ResourceAmountView[];
+  /** What it sold, for `earned`: the market to households, the steward's office to other kingdoms, the port overseas. */
+  sold: ResourceAmountView[];
+  earned: CoinsView[];
+  /** What it bought, for `spent`: the steward's office from other kingdoms, the port from them or from overseas. */
+  bought: ResourceAmountView[];
+  spent: CoinsView[];
+  /** The goods it moved, out of how many it could: by the two offices (logistics) or a port (cargo); null elsewhere. */
+  moved: { used: number; capacity: number } | null;
+  /** How much more (or less, below 0) of each resource it holds than at the start; null if it stores nothing. */
+  stockChange: { id: string; name: string; change: number }[] | null;
 }
 
 /** Goods held: a storage building's, or a settlement's (all its storage buildings together). */

@@ -239,6 +239,49 @@ impl BuildingInternalStorage {
     }
 }
 
+/// What it did on each of the last days, oldest first, up to a year of them. Starts from
+/// `histories.ron`; a day is added at the end of each (`recording_history`). Only the UI reads it.
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingHistory {
+    pub days: VecDeque<BuildingDay>,
+    /// What it held at the end of the last day, if it stores goods, to tell what changes on the next.
+    pub held: BTreeMap<Entity, u32>,
+}
+
+impl BuildingHistory {
+    /// Add a day, keeping the last `limit`.
+    pub fn push(&mut self, day: BuildingDay, limit: usize) {
+        self.days.push_back(day);
+        while self.days.len() > limit {
+            self.days.pop_front();
+        }
+    }
+
+    /// The last `days` days, or as many as there are.
+    pub fn last(&self, days: usize) -> impl Iterator<Item = &BuildingDay> + Clone {
+        self.days.iter().skip(self.days.len().saturating_sub(days))
+    }
+}
+
+/// What a building did on one day, amounts by resource entity.
+#[derive(Debug, Clone, Default)]
+pub struct BuildingDay {
+    pub produced: BTreeMap<Entity, u32>,
+    pub consumed: BTreeMap<Entity, u32>,
+    pub sold: BTreeMap<Entity, u32>,
+    pub bought: BTreeMap<Entity, u32>,
+    /// The money for what it sold and bought, in the smallest coin.
+    pub earned: u64,
+    pub spent: u64,
+    /// The goods it moved out of how many it could: an office's logistics or a port's cargo.
+    pub moved: BuildingLogistics,
+    /// Its `BuildingEfficiency`, if it has one.
+    pub efficiency: Option<f32>,
+    /// How much more of each resource it held at its end than the day before (below 0: less), if it
+    /// stores goods; only what changed.
+    pub stock_change: BTreeMap<Entity, i64>,
+}
+
 pub(super) fn take(goods: &mut BTreeMap<Entity, u32>, resource: Entity, amount: u32) -> u32 {
     let Some(have) = goods.get_mut(&resource) else { return 0 };
     let took = amount.min(*have);

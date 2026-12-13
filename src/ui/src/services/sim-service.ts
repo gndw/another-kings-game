@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { ActionLogEntryView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView } from "../types";
+import type { ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView } from "../types";
 
 export const getMap = () => invoke<MapView>("get_map");
 export const getLands = () => invoke<LandRowView[]>("get_lands");
@@ -8,6 +8,8 @@ export const getSettlements = () => invoke<SettlementRowView[]>("get_settlements
 export const getKingdoms = () => invoke<KingdomRowView[]>("get_kingdoms");
 /** What happened on a land, newest first (the most recent few hundred entries). */
 export const getActionLog = (landId: string) => invoke<ActionLogEntryView[]>("get_action_log", { landId });
+/** What each building of a settlement did over the last `days` days (at most a year). */
+export const getBuildingStats = (settlementId: string, days: number) => invoke<BuildingStatsView[]>("get_building_stats", { settlementId, days });
 
 export const getClock = () => invoke<ClockView>("get_clock");
 /** `speed` must be one of `ClockView.speeds`; the sim ignores anything else. */
