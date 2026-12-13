@@ -1,10 +1,27 @@
-import type { BuildingStatsView, SettlementRowView } from "@/types";
+import type { BuildingStatsView, SettlementRowView, SupplyView } from "@/types";
 import { formatNumber } from "./format";
 
 /** A lifestyle that lets one work less well than this is worth a warning. */
 const POOR_LIFESTYLE = 0.5;
 /** How full storehouses are, or how much of its logistics an office uses, before it is worth a warning. */
 const NEARLY_ALL = 0.95;
+/** How much of what it uses a town must get, all together, not to be short of it. */
+const ENOUGH = 0.9;
+
+/** What a town gets of a good from anywhere else, a day. */
+export const broughtIn = (s: SupplyView): number => s.fromKingdom + s.fromAbroad + s.fromOverseas;
+
+export type SupplyVerdict = "makes enough" | "relies on kingdom" | "relies on trade" | "too early to tell" | "short";
+
+/** Whether a town makes what it uses of a good, gets the rest from its kingdom's other towns or only with trade beyond it, or goes short. */
+export const supplyVerdict = (s: SupplyView): SupplyVerdict => {
+  if (s.makes >= s.uses) return "makes enough";
+  const enough = s.uses * ENOUGH;
+  if (s.makes >= enough && broughtIn(s) === 0) return "makes enough";
+  if (s.makes + s.fromKingdom >= enough) return "relies on kingdom";
+  if (s.makes + broughtIn(s) >= enough) return "relies on trade";
+  return s.isFullYear ? "short" : "too early to tell";
+};
 
 /** One resource in a town's storehouses. */
 export interface StoreRow {
@@ -20,9 +37,9 @@ export interface StoreRow {
 /** What a town holds, and what it needs but has none of. */
 export const storeRows = (settlement: SettlementRowView, stats: BuildingStatsView[] | null): StoreRow[] => {
   const changes = (stats ?? []).flatMap((s) => s.stockChange ?? []);
-  const missing = settlement.needs.filter((n) => !settlement.stockpile.goods.some((g) => g.id === n.id)).map((n) => ({ ...n, amount: 0 }));
+  const missing = settlement.supply.filter((n) => !settlement.stockpile.goods.some((g) => g.id === n.id)).map((n) => ({ ...n, amount: 0 }));
   return [...settlement.stockpile.goods, ...missing].map(({ id, name, amount }) => {
-    const need = settlement.needs.find((n) => n.id === id)?.amount ?? 0;
+    const need = settlement.supply.find((n) => n.id === id)?.uses ?? 0;
     return {
       id,
       name,
@@ -43,6 +60,11 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
   for (const d of buildings.flatMap((b) => b.demands)) {
     const days = stores.find((r) => r.id === d.id)?.daysLeft ?? 0;
     warnings.push(`Low on ${d.name.toLowerCase()}: ${formatNumber(days)} day${days === 1 ? "" : "s"} left, wants ${formatNumber(d.amount)} more`);
+  }
+
+  // Goods that neither its buildings nor trade bring in enough of.
+  for (const s of settlement.supply.filter((s) => supplyVerdict(s) === "short")) {
+    warnings.push(`Short of ${s.name.toLowerCase()}: gets only ${Math.floor(((s.makes + broughtIn(s)) / s.uses) * 100)}% of what it uses`);
   }
 
   // Households that can barely live, or have no work.

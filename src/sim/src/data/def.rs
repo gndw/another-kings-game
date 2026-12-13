@@ -306,6 +306,15 @@ pub struct HistoryDayDef {
     pub moved: Option<(u32, u32)>,
     #[serde(default)]
     pub stock_change: BTreeMap<String, i64>,
+    /// What its town received, from its own kingdom, other kingdoms and overseas, and what it sent away.
+    #[serde(default)]
+    pub from_kingdom: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub from_abroad: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub from_overseas: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub sent: BTreeMap<String, u32>,
 }
 
 /// A household, from `households.ron`.
@@ -998,7 +1007,8 @@ impl DataDef {
             let kind = buildings_by_id.get(h.building.as_str());
             for (i, day) in h.days.iter().enumerate() {
                 let what = format!("{what}, day {}", i + 1);
-                for resource in [&day.produced, &day.consumed, &day.sold, &day.bought].into_iter().flat_map(|g| g.keys()).chain(day.stock_change.keys()) {
+                let delivered = [&day.from_kingdom, &day.from_abroad, &day.from_overseas, &day.sent];
+                for resource in [&day.produced, &day.consumed, &day.sold, &day.bought].into_iter().chain(delivered).flat_map(|g| g.keys()).chain(day.stock_change.keys()) {
                     if !resource_ids.contains(resource.as_str()) {
                         problems.push(format!("{what} has unknown resource `{resource}`"));
                     }
@@ -1007,6 +1017,9 @@ impl DataDef {
                 check_coins(&mut problems, &format!("{what} `spent`"), &day.spent);
                 if day.moved.is_some_and(|(used, capacity)| used > capacity) {
                     problems.push(format!("{what} `moved` more goods than it could"));
+                }
+                if delivered.iter().any(|g| !g.is_empty()) && kind.is_some_and(|k| !k.administers) {
+                    problems.push(format!("{what} has goods its town received or sent, but only the town administration records them"));
                 }
                 if !day.stock_change.is_empty() && kind.is_some_and(|k| k.capacity.is_none()) {
                     problems.push(format!("{what} has `stock_change`, but the building stores nothing"));
@@ -1329,7 +1342,7 @@ impl DataDef {
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
                 // The administration's demands and reserves are worked out each day.
                 if kind.is_some_and(|k| k.administers) {
-                    building.insert((BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
+                    building.insert((BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default(), BuildingDeliveries::default()));
                 }
                 // The steward's office holds the kingdom's money; it and the ports list what is for trade.
                 if kind.is_some_and(|k| k.stewards) {
@@ -1382,6 +1395,12 @@ impl DataDef {
                         moved: d.moved.map(|(used, capacity)| BuildingLogistics { used, capacity }).unwrap_or_default(),
                         efficiency: d.efficiency,
                         stock_change: d.stock_change.iter().map(|(id, &n)| (resource_entity[id.as_str()], n)).collect(),
+                        deliveries: BuildingDeliveries {
+                            kingdom: amounts_by_id(&d.from_kingdom),
+                            abroad: amounts_by_id(&d.from_abroad),
+                            overseas: amounts_by_id(&d.from_overseas),
+                            sent: amounts_by_id(&d.sent),
+                        },
                     })
                     .collect();
                 building.insert(BuildingHistory { days, held: stockpile });

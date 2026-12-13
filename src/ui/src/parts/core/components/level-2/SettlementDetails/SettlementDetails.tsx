@@ -7,6 +7,7 @@ import GroundList from "../../level-1/GroundList/GroundList";
 import HouseholdCard from "../../level-1/HouseholdCard/HouseholdCard";
 import Section from "../../level-1/Section/Section";
 import StoreList from "../../level-1/StoreList/StoreList";
+import SupplyList from "../../level-1/SupplyList/SupplyList";
 import WarningList from "../../level-1/WarningList/WarningList";
 
 interface SettlementDetailsProps {
@@ -36,6 +37,9 @@ const SettlementDetails = ({ settlement, grounds, buildingStats, actionLog }: Se
         <WarningList warnings={settlementWarnings(settlement, buildingStats)} />
         <Section title="Households">
           <HouseholdCard households={settlement.households} />
+        </Section>
+        <Section title="Supply · a day">
+          <SupplyList supply={settlement.supply} detailed />
         </Section>
         <Section title={`Stores · ${period}`} aside={`${formatNumber(settlement.stockpile.used)} / ${formatNumber(settlement.stockpile.capacity)}`}>
           <StoreList rows={storeRows(settlement, buildingStats)} />

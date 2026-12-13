@@ -267,8 +267,25 @@ export interface SettlementRowView {
   households: HouseholdsView;
   buildings: BuildingView[];
   stockpile: StockpileView;
-  /** What the town uses up each day: what its working households can buy and its buildings consume. */
-  needs: ResourceAmountView[];
+  /** What the town uses, good by good, and whether it makes it or has it brought in. */
+  supply: SupplyView[];
+}
+
+/** How a town is supplied with one resource it uses, everything a day. */
+export interface SupplyView {
+  id: string;
+  name: string;
+  /** What its working households can buy with their wages and what its buildings consume. */
+  uses: number;
+  /** What its buildings make as well staffed as today, a harvest spread over the whole year. */
+  makes: number;
+  /** What came in from its own kingdom, other kingdoms and overseas, and what it sent away, on average over the last year. */
+  fromKingdom: number;
+  fromAbroad: number;
+  fromOverseas: number;
+  sent: number;
+  /** Whether those averages cover a whole year. */
+  isFullYear: boolean;
 }
 
 /** A settlement's households, all together. */

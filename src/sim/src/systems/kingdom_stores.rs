@@ -24,7 +24,7 @@ pub struct KingdomStores<'w, 's> {
     buildings: Query<'w, 's, (&'static BuildingOfKind, &'static BuildingCount)>,
     kinds: Query<'w, 's, (Option<&'static BuildingKindCapacity>, Has<BuildingKindAdministration>)>,
     stockpiles: Query<'w, 's, &'static mut BuildingStockpile>,
-    administrations: Query<'w, 's, (&'static mut BuildingDemands, &'static BuildingReserves, &'static BuildingProvisions)>,
+    administrations: Query<'w, 's, (&'static mut BuildingDemands, &'static BuildingReserves, &'static BuildingProvisions, &'static mut BuildingDeliveries)>,
 }
 
 impl KingdomStores<'_, '_> {
@@ -64,15 +64,15 @@ impl KingdomStores<'_, '_> {
     }
 
     pub fn reserve(&self, town: &Town, resource: Entity) -> u32 {
-        self.administrations.get(town.administration).ok().and_then(|(_, r, _)| r.0.get(&resource).copied()).unwrap_or(0)
+        self.administrations.get(town.administration).ok().and_then(|(_, r, _, _)| r.0.get(&resource).copied()).unwrap_or(0)
     }
 
     pub fn provisions(&self, town: &Town, resource: Entity) -> u32 {
-        self.administrations.get(town.administration).ok().and_then(|(_, _, p)| p.0.get(&resource).copied()).unwrap_or(0)
+        self.administrations.get(town.administration).ok().and_then(|(_, _, p, _)| p.0.get(&resource).copied()).unwrap_or(0)
     }
 
     pub fn demands(&self, town: &Town) -> BTreeMap<Entity, u32> {
-        self.administrations.get(town.administration).map(|(d, _, _)| d.0.clone()).unwrap_or_default()
+        self.administrations.get(town.administration).map(|(d, _, _, _)| d.0.clone()).unwrap_or_default()
     }
 
     /// What the town holds of `resource` above its own reserve.
@@ -80,7 +80,8 @@ impl KingdomStores<'_, '_> {
         self.held(town, resource).saturating_sub(self.reserve(town, resource))
     }
 
-    /// Take up to `amount` out of the town's storehouses, in order; returns how much came out.
+    /// Take up to `amount` out of the town's storehouses, in order, to send it elsewhere; returns how
+    /// much came out.
     pub fn take(&mut self, town: &Town, resource: Entity, amount: u32) -> u32 {
         let mut owed = amount;
         for &(store, _) in &town.stores {
@@ -88,12 +89,16 @@ impl KingdomStores<'_, '_> {
                 owed -= stockpile.take(resource, owed);
             }
         }
-        amount - owed
+        let sent = amount - owed;
+        if let Ok((_, _, _, mut deliveries)) = self.administrations.get_mut(town.administration) {
+            deliveries.leave(resource, sent);
+        }
+        sent
     }
 
-    /// Put up to `amount` into the town's storehouses, in order, and lower its demand by what went
-    /// in; returns how much did.
-    pub fn put(&mut self, town: &Town, resource: Entity, amount: u32) -> u32 {
+    /// Put up to `amount`, arriving from `origin`, into the town's storehouses, in order, and lower its
+    /// demand by what went in; returns how much did.
+    pub fn put(&mut self, town: &Town, resource: Entity, amount: u32, origin: Origin) -> u32 {
         let mut unplaced = amount;
         for &(store, capacity) in &town.stores {
             if let Ok(mut stockpile) = self.stockpiles.get_mut(store) {
@@ -101,7 +106,8 @@ impl KingdomStores<'_, '_> {
             }
         }
         let placed = amount - unplaced;
-        if let Ok((mut demands, _, _)) = self.administrations.get_mut(town.administration) {
+        if let Ok((mut demands, _, _, mut deliveries)) = self.administrations.get_mut(town.administration) {
+            deliveries.arrive(resource, placed, origin);
             match demands.0.get(&resource).map_or(0, |d| d.saturating_sub(placed)) {
                 0 => demands.0.remove(&resource),
                 left => demands.0.insert(resource, left),
@@ -136,15 +142,15 @@ impl KingdomStores<'_, '_> {
     }
 
     /// Give `amount` (at most `importable`) to the towns that demand it, noting in `shipments` what
-    /// each got from the settlement `from`.
-    pub fn import(&mut self, towns: &[Town], resource: Entity, amount: u32, from: Entity, shipments: &mut Shipments) {
+    /// each got from the settlement `from`, where they came in from `origin`.
+    pub fn import(&mut self, towns: &[Town], resource: Entity, amount: u32, from: Entity, origin: Origin, shipments: &mut Shipments) {
         let mut left = amount;
         for town in towns {
             let want = self.demands(town).get(&resource).copied().unwrap_or(0);
             if want == 0 {
                 continue;
             }
-            let got = self.put(town, resource, left.min(want));
+            let got = self.put(town, resource, left.min(want), origin);
             left -= got;
             if town.settlement != from {
                 shipments.received.entry((town.administration, from)).or_default().push((resource, got));

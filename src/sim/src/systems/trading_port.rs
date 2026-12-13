@@ -59,7 +59,7 @@ pub fn trading_port(
             let Ok((_, price)) = prices.get(resource) else { continue };
             let price = price.0 as f64 * kind.buys_at;
             let amount = want.min(cargo).min(stores.importable(towns, resource)).min(affordable(money, price));
-            stores.import(towns, resource, amount, located.0, &mut shipments);
+            stores.import(towns, resource, amount, located.0, Origin::Overseas, &mut shipments);
             cargo -= amount;
             money -= cost(amount, price);
             spent += cost(amount, price);
