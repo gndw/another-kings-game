@@ -73,6 +73,8 @@ export interface WaitingGoods {
 /** How a town's goods get around. */
 export interface Cartage {
   count: number;
+  /** How many of them day labourers drive, hired for a while. */
+  hired: number;
   idle: number;
   /** How many carts each errand took today; only those that took any. */
   errands: { name: string; carts: number }[];
@@ -123,6 +125,7 @@ export const cartage = (settlement: SettlementRowView): Cartage | null => {
   const shelves = settlement.buildings.find((b) => b.retails)?.internalStorage;
   return {
     count: carts.count,
+    hired: carts.extraFilled,
     idle,
     errands: errands.filter((e) => e.carts > 0),
     waiting,
@@ -172,18 +175,19 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     warnings.push(`Short of ${s.name.toLowerCase()}: gets only ${Math.floor(((s.makes + broughtIn(s)) / s.uses) * 100)}% of what it uses`);
   }
 
-  // Households that can barely live, or have no work.
+  // Households that can barely live. A few without a job are nothing to worry about: they live on relief, and
+  // take the extra jobs there are for a while.
   for (const l of households.lifestyles.filter((l) => l.efficiency < POOR_LIFESTYLE)) {
     warnings.push(`${formatNumber(l.count)} household${l.count === 1 ? " lives" : "s live"} ${l.name.toLowerCase()}`);
   }
-  const jobless = households.count - households.employed;
-  if (jobless > 0) warnings.push(`${formatNumber(jobless)} household${jobless === 1 ? "" : "s"} without a job`);
 
   // Buildings held back by a lack of workers, supplies or logistics.
   for (const b of buildings) {
     const empty = b.staffNeeded - b.staffAssigned;
     if (empty > 0) warnings.push(`${b.kind.name}: ${formatNumber(empty)} job${empty === 1 ? "" : "s"} empty`);
     if (b.supplied !== null && b.supplied < 1) warnings.push(`${b.kind.name}: only ${Math.floor(b.supplied * 100)}% of its supplies`);
+    const unfilled = b.carts ? b.carts.extraOpen - b.carts.extraFilled : 0;
+    if (unfilled > 0) warnings.push(`${b.kind.name}: ${formatNumber(unfilled)} extra job${unfilled === 1 ? "" : "s"}, nobody free to take them`);
     if (isAtLimit(b)) {
       warnings.push(`${b.kind.name}: can't ${b.retails ? "sell" : "trade"} any more goods`);
     }

@@ -51,7 +51,7 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
         const efficiency = s?.efficiency ?? null;
         const holds = b.internalStorage.filter((h) => h.amount > 0).map((h) => `${formatNumber(h.amount)}/${formatNumber(h.capacity)} ${h.name}`).join(", ");
         const kinds = b.workers.map((w) => `${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
-        const workers = b.staffNeeded > 0 ? `${formatNumber(b.staffAssigned)}/${formatNumber(b.staffNeeded)} ${kinds}` : "";
+        const workers = b.staffNeeded > 0 ? `${formatNumber(b.staffAssigned)}/${formatNumber(b.staffNeeded)} ${kinds}${b.carts && b.carts.extraFilled > 0 ? ` +${formatNumber(b.carts.extraFilled)} for now` : ""}` : "";
         return (
           <li key={b.kind.id}>
             <div className="flex items-baseline justify-between gap-2">

@@ -50,6 +50,17 @@ impl BuildingStaff {
     }
 }
 
+/// Jobs it opens for a while when it has more to do than its own workers can (`opening_extra_jobs`), taken by
+/// households without one. Only on carters' yards.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct BuildingExtraJobs {
+    /// How many there are, and how many are taken.
+    pub open: u32,
+    pub filled: u32,
+    /// For how many more days it keeps them at least.
+    pub days_left: u32,
+}
+
 /// How well its workers work today, 1 being a full day's work: the average of their `HouseholdEfficiency`
 /// (`measuring_efficiency`). It scales what the building produces, moves
 /// or ships in a day. One short of what it consumes works that much less well (`consuming_resources`).
@@ -191,7 +202,7 @@ pub struct BuildingDemands(pub BTreeMap<Entity, u32>);
 /// town's reserves; set by `assessing_demands`.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingNeeds {
-    /// What its working households can buy with their wages.
+    /// What its households can buy with their wages, or the relief for those without a job.
     pub households: BTreeMap<Entity, u32>,
     /// What its buildings consume.
     pub buildings: BTreeMap<Entity, u32>,

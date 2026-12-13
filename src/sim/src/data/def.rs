@@ -138,6 +138,9 @@ pub struct ResourceDef {
 pub struct PopulationDef {
     pub id: String,
     pub name: String,
+    /// The `id` of the lifestyle the steward pays its households without a job enough for; none if left out.
+    #[serde(default)]
+    pub relief: Option<String>,
     pub lifestyles: Vec<LifestyleDef>,
 }
 
@@ -164,6 +167,9 @@ pub struct HouseholdNeedsDef {
 pub struct WorkersDef {
     pub population: String,
     pub count: u32,
+    /// How many more it may take on for a while; only for a carters' yard.
+    #[serde(default)]
+    pub extra: u32,
     /// What each is paid a day: how many coins of each currency, by `id`.
     pub wage: BTreeMap<String, u64>,
 }
@@ -238,6 +244,10 @@ pub struct BuildingDef {
 pub struct CartsDef {
     pub load: u32,
     pub trips_per_day: u32,
+    /// When its own carts would need longer to collect what waits, it takes on extra workers, for at least
+    /// `hire_for_days`.
+    pub clear_within_days: u32,
+    pub hire_for_days: u32,
 }
 
 /// A market: how many goods one can sell a day, with all its workers at efficiency 1, and how many its
@@ -689,6 +699,9 @@ impl DataDef {
                     problems.push(format!("{what} lists other household sizes than the first lifestyle"));
                 }
             }
+            if let Some(relief) = p.relief.as_ref().filter(|r| !p.lifestyles.iter().any(|l| l.id == **r)) {
+                problems.push(format!("population `{}` gets `relief` for unknown lifestyle `{relief}`", p.id));
+            }
             if p.lifestyles.is_empty() {
                 problems.push(format!("population `{}` has no lifestyles", p.id));
             }
@@ -748,8 +761,8 @@ impl DataDef {
             if let Some(s) = b.unneeded_goods_share.filter(|s| !(0.0..=1.0).contains(s)) {
                 problems.push(format!("building `{}` has `unneeded_goods_share` {s}; it must be from 0 to 1", b.id));
             }
-            if b.carts.is_some_and(|c| c.load == 0 || c.trips_per_day == 0) {
-                problems.push(format!("building `{}` has `carts` that move nothing; `load` and `trips_per_day` must be above 0", b.id));
+            if b.carts.is_some_and(|c| c.load == 0 || c.trips_per_day == 0 || c.clear_within_days == 0 || c.hire_for_days == 0) {
+                problems.push(format!("building `{}` has `carts` that move nothing; `load`, `trips_per_day`, `clear_within_days` and `hire_for_days` must be above 0", b.id));
             }
             if b.carts.is_some() && b.workers.is_empty() {
                 problems.push(format!("building `{}` has `carts`, one for each worker, so it needs `workers`", b.id));
@@ -801,6 +814,9 @@ impl DataDef {
                 }
                 if w.count == 0 {
                     problems.push(format!("building `{}` has 0 `{}` workers; leave them out instead", b.id, w.population));
+                }
+                if w.extra > 0 && b.carts.is_none() {
+                    problems.push(format!("building `{}` has `extra` `{}` workers, but only a carters' yard takes them on", b.id, w.population));
                 }
                 check_coins(&mut problems, &format!("building `{}` `{}` wage", b.id, w.population), &w.wage);
             }
@@ -1247,6 +1263,9 @@ impl DataDef {
                     PopulationLifestyles(ways.into_iter().map(|(l, _)| l).collect()),
                 ))
                 .id();
+            if let Some(relief) = &p.relief {
+                world.entity_mut(population).insert(PopulationRelief(lifestyle_entity[&(p.id.as_str(), relief.as_str())].0));
+            }
             population_entity.insert(p.id.as_str(), population);
         }
         let highest = lifestyle_entity.values().map(|(_, e)| *e).fold(1.0, f32::max);
@@ -1289,7 +1308,7 @@ impl DataDef {
                 kind.insert((BuildingKindReserveDays(days), BuildingKindUnneededGoodsShare(share)));
             }
             if let Some(c) = b.carts {
-                kind.insert(BuildingKindCarts { load: c.load, trips_per_day: c.trips_per_day });
+                kind.insert(BuildingKindCarts { load: c.load, trips_per_day: c.trips_per_day, clear_within_days: c.clear_within_days, hire_for_days: c.hire_for_days });
             }
             if let Some(goods) = b.logistics_per_day {
                 kind.insert(BuildingKindLogistics(goods));
@@ -1312,7 +1331,7 @@ impl DataDef {
                 kind.insert(BuildingKindWorkers(
                     b.workers
                         .iter()
-                        .map(|w| WorkerGroup { population: population_entity[w.population.as_str()], count: w.count, wage: coinage.worth(&coins(&w.wage)) })
+                        .map(|w| WorkerGroup { population: population_entity[w.population.as_str()], count: w.count, extra: w.extra, wage: coinage.worth(&coins(&w.wage)) })
                         .collect(),
                 ));
             }
@@ -1379,7 +1398,7 @@ impl DataDef {
                     building.insert(BuildingLogistics::default());
                 }
                 if kind.is_some_and(|k| k.carts.is_some()) {
-                    building.insert(BuildingErrands::default());
+                    building.insert((BuildingErrands::default(), BuildingExtraJobs::default()));
                 }
                 // How efficient the workers are is worked out each day, where it makes a difference.
                 if kind.is_some_and(|k| {

@@ -25,6 +25,12 @@ pub enum Action {
     /// The steward paid the kingdom's workers `money` in wages, all together (`paying_wages`). Written on
     /// the steward's office.
     Paid { money: u64 },
+    /// The steward paid the kingdom's households without a job `money` to live on, all together
+    /// (`paying_wages`). Written on the steward's office.
+    Relieved { money: u64 },
+    /// The building took on this many extra workers for a while, or let them go again (`staffing_buildings`).
+    Hired { workers: u32 },
+    LetGo { workers: u32 },
     /// The market sold these to the town's households for `money`, all together (`shopping_households`).
     Retailed { goods: Vec<ResourceAmount>, money: u64 },
     /// The town's carts carried these from the building to `to`: from a storehouse to the market's shelves

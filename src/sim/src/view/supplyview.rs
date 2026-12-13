@@ -16,7 +16,7 @@ pub struct SupplyView {
     /// The resource's id and name.
     pub id: String,
     pub name: String,
-    /// What its working households can buy with their wages and what its buildings consume.
+    /// What its households can buy with their wages or relief and what its buildings consume.
     pub uses: u32,
     /// What its buildings make with the workers and efficiency they have today, a harvest spread over the
     /// whole year.

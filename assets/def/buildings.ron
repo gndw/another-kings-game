@@ -26,12 +26,13 @@
 //                       the town keeps no reserve of (ore and livestock, which nothing uses yet, and
 //                       stone in a town without a port) may fill, so they never crowd out food and fuel.
 // carts: for the carters' yard, which carries goods between its town's buildings, as (load,
-//        trips_per_day). There is one cart for each worker, and nothing in a town moves without them.
+//        trips_per_day, clear_within_days, hire_for_days). There is one cart for each worker, and nothing in a town moves without them.
 //        `load` is how many goods one takes at a time, if its driver works at full efficiency
 //        (populations.ron), and `trips_per_day` how often it goes back and forth within the town. They go
 //        first to fill the market's shelves, then to bring buildings what they consume, then to collect
 //        what was made, starting with what the town is shortest of. What they can't collect waits in the
-//        building that made it.
+//        building that made it. When that would take them longer than `clear_within_days`, the yard
+//        takes on `extra` workers (see `workers`), each with a cart, for at least `hire_for_days`.
 // logistics_per_day: for the steward's office, how many goods one can ship between its kingdom's towns, and
 //                    buy from or sell to other kingdoms, a day, with all its workers at full efficiency;
 //                    with fewer or poorer workers, that much less. What its own port trades overseas goes
@@ -71,13 +72,16 @@
 // consumes: what one uses up each day to work (not its workers' food: they buy it
 //           with their wages). The less of it its internal storage holds, the less well
 //           it works that day; without any, not at all.
-// workers: who works one, as (population, count, wage): `population` is the `id` of a class in
+// workers: who works one, as (population, count, wage, extra): `population` is the `id` of a class in
 //          populations.ron. Each is one household's worker, who keeps the job from day to day; free
 //          households fill empty places in the order the settlement lists its buildings. A building
 //          short of workers does that share of the day's work; one with none does nothing.
 //          `wage` is what each is paid a day, in coins (currencies.ron), from the kingdom's treasury. Here
 //          it is exactly what a peasant household of 2 needs to live modestly for a day (2 crop and 1
 //          wood), so smaller ones have some to spare and bigger ones live poorly.
+//          `extra`, only for a carters' yard, is how many more one may take on for a while when it has
+//          too much to do, such as after the harvest, at the same wage. Only households without a job
+//          take these jobs, and they lose them again when the work is done.
 // building_requirements: what one costs to build.
 //
 // A building's internal storage isn't listed: it always has room for exactly one batch or
@@ -85,12 +89,13 @@
 [
     (
         // Carries everything that moves within a town. Five trips a day is light work between the fields,
-        // the storehouses and the market; only a big harvest keeps every cart busy.
+        // the storehouses and the market; only a big harvest keeps every
+        // cart busy, and then day labourers drive more of them.
         id: "carters_yard",
         name: "Carters' Yard",
         is_need_ground: false,
-        carts: (load: 1000, trips_per_day: 5),
-        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        carts: (load: 1000, trips_per_day: 5, clear_within_days: 14, hire_for_days: 30),
+        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 }, extra: 10)],
         building_requirements: [(resource: "wood", amount: 150), (resource: "stone", amount: 50)],
     ),
     (

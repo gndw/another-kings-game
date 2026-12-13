@@ -30,8 +30,10 @@ pub struct ActionLogEntryView {
     pub other_settlement: Option<String>,
     /// For `sold` and `bought`: the name of the other kingdom (`None`: overseas).
     pub other_kingdom: Option<String>,
-    /// The money paid, for trade, wages and what the market sold.
+    /// The money paid, for trade, wages, relief and what the market sold.
     pub money: Option<Vec<CoinsView>>,
+    /// For `hired` and `letGo`: how many extra workers.
+    pub workers: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -40,6 +42,9 @@ pub enum ActionKindView {
     Consumed,
     Produced,
     Paid,
+    Relieved,
+    Hired,
+    LetGo,
     Retailed,
     Delivered,
     Shipped,
@@ -73,6 +78,9 @@ impl ActionLogEntryView {
                     Action::Consumed(g) => (ActionKindView::Consumed, g, None, None),
                     Action::Produced(g) => (ActionKindView::Produced, g, None, None),
                     Action::Paid { .. } => (ActionKindView::Paid, &nothing, None, None),
+                    Action::Relieved { .. } => (ActionKindView::Relieved, &nothing, None, None),
+                    Action::Hired { .. } => (ActionKindView::Hired, &nothing, None, None),
+                    Action::LetGo { .. } => (ActionKindView::LetGo, &nothing, None, None),
                     Action::Retailed { goods, .. } => (ActionKindView::Retailed, goods, None, None),
                     Action::Delivered { to, goods } => (ActionKindView::Delivered, goods, building_name(*to), None),
                     Action::Shipped { to, goods } => (ActionKindView::Shipped, goods, None, settlement_name(*to)),
@@ -84,7 +92,7 @@ impl ActionLogEntryView {
                     Action::Sold { to: other, money, .. } | Action::Bought { from: other, money, .. } => {
                         (other.and_then(kingdom_name), Some(CoinsView::of_sum(world, money)))
                     }
-                    Action::Paid { money } | Action::Retailed { money, .. } => (None, Some(CoinsView::of_sum(world, money))),
+                    Action::Paid { money } | Action::Relieved { money } | Action::Retailed { money, .. } => (None, Some(CoinsView::of_sum(world, money))),
                     _ => (None, None),
                 };
                 Some(ActionLogEntryView {
@@ -102,6 +110,10 @@ impl ActionLogEntryView {
                     other_settlement,
                     other_kingdom,
                     money,
+                    workers: match e.action {
+                        Action::Hired { workers } | Action::LetGo { workers } => Some(workers),
+                        _ => None,
+                    },
                 })
             })
             .collect()

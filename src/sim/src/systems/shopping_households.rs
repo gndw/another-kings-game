@@ -101,7 +101,7 @@ pub fn shopping_households(
 
                     // Take it, if all of it is for sale, the market can still sell that much and it has the money.
                     let goods: u32 = lacks.iter().map(|(_, n)| n).sum();
-                    let cost = basket_cost(&lacks, &prices);
+                    let cost = basket_cost(lacks.iter().copied(), &prices);
                     let for_sale = lacks.iter().all(|(r, n)| stock.get(r).is_some_and(|held| held >= n));
                     if !for_sale || goods > left || cost > shopper.money {
                         continue;
@@ -156,6 +156,6 @@ pub fn shopping_households(
 }
 
 /// What the `(resource, amount)`s cost at the market, in the smallest coin.
-pub fn basket_cost(basket: &[(Entity, u32)], prices: &Query<&ResourcePrice>) -> u64 {
-    basket.iter().map(|&(r, n)| n as u64 * prices.get(r).map_or(0, |p| p.0)).sum()
+pub fn basket_cost(basket: impl IntoIterator<Item = (Entity, u32)>, prices: &Query<&ResourcePrice>) -> u64 {
+    basket.into_iter().map(|(r, n)| n as u64 * prices.get(r).map_or(0, |p| p.0)).sum()
 }
