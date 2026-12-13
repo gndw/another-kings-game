@@ -586,8 +586,12 @@ impl DataDef {
 
     /// Load the definitions from one folder (`assets/def`) and the state from another.
     pub fn load_dirs(def: impl AsRef<Path>, state: impl AsRef<Path>) -> Result<Self, DataError> {
+        Self::load_files(def, &StateFiles::read(state)?)
+    }
+
+    /// Load the definitions from a folder, and the state from files read already.
+    pub fn load_files(def: impl AsRef<Path>, state: &StateFiles) -> Result<Self, DataError> {
         let read = |file: &str| read(def.as_ref(), file);
-        let state = StateFiles::read(state)?;
         Self::from_ron(DataSources {
             calendar: &read(CALENDAR_FILE)?,
             grounds: &read(GROUNDS_FILE)?,

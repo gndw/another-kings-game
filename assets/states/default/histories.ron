@@ -14,7 +14,7 @@
 //   from_kingdom, from_abroad, from_overseas, sent: for the storehouses, what their town received
 //                 from its own kingdom, other kingdoms and overseas, and what it sent away.
 //
-// Recorded from the simulation's third year from this state. Record it again if the start date or the
+// Recorded from the simulation's third year from this state. Record it again with `make history` if the start date or the
 // economy changes.
 [
     (
