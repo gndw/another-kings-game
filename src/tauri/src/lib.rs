@@ -1,19 +1,23 @@
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use sim::{ActionLogEntryView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation};
+use sim::{ActionLogEntryView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles};
 use tauri::{AppHandle, Emitter};
 
-/// The map is embedded at compile time; edit `assets/map/*.ron` and rebuild.
-const CALENDAR_RON: &str = include_str!("../../../assets/map/calendar.ron");
-const GROUNDS_RON: &str = include_str!("../../../assets/map/grounds.ron");
-const RESOURCES_RON: &str = include_str!("../../../assets/map/resources.ron");
-const POPULATIONS_RON: &str = include_str!("../../../assets/map/populations.ron");
-const BUILDINGS_RON: &str = include_str!("../../../assets/map/buildings.ron");
-const MAP_RON: &str = include_str!("../../../assets/map/map.ron");
-const SETTLEMENTS_RON: &str = include_str!("../../../assets/map/settlements.ron");
-const KINGDOMS_RON: &str = include_str!("../../../assets/map/kingdoms.ron");
+/// The definitions are embedded at compile time; edit `assets/def/*.ron` and rebuild.
+const CALENDAR_RON: &str = include_str!("../../../assets/def/calendar.ron");
+const GROUNDS_RON: &str = include_str!("../../../assets/def/grounds.ron");
+const RESOURCES_RON: &str = include_str!("../../../assets/def/resources.ron");
+const POPULATIONS_RON: &str = include_str!("../../../assets/def/populations.ron");
+const BUILDINGS_RON: &str = include_str!("../../../assets/def/buildings.ron");
+const MAP_RON: &str = include_str!("../../../assets/def/map.ron");
+/// The state a game starts from unless `--state` says otherwise (`starting_state`), embedded too.
+const START_RON: &str = include_str!("../../../assets/states/default/start.ron");
+const SETTLEMENTS_RON: &str = include_str!("../../../assets/states/default/settlements.ron");
+const KINGDOMS_RON: &str = include_str!("../../../assets/states/default/kingdoms.ron");
+const ROADS_RON: &str = include_str!("../../../assets/states/default/roads.ron");
 
 struct GameState(Arc<Mutex<Simulation>>);
 
@@ -104,20 +108,52 @@ fn get_kingdoms(state: tauri::State<'_, GameState>) -> Vec<KingdomRowView> {
     state.0.lock().expect("simulation lock poisoned").kingdom_rows()
 }
 
+/// The state to start the game from: the files of the folder given by `--state <folder>`, read now, or
+/// the embedded default one.
+fn starting_state(mut args: impl Iterator<Item = String>) -> Result<StateFiles, String> {
+    while let Some(arg) = args.next() {
+        let folder = match arg.strip_prefix("--state") {
+            Some("") => args.next().unwrap_or_default(),
+            Some(rest) if rest.starts_with('=') => rest[1..].to_string(),
+            _ => continue,
+        };
+        if folder.is_empty() {
+            return Err("`--state` needs a folder, e.g. `--state assets/states/default`".into());
+        }
+        println!("Starting from the state in {folder}");
+        return StateFiles::read(Path::new(&folder)).map_err(|e| e.to_string());
+    }
+    Ok(StateFiles {
+        start: START_RON.into(),
+        settlements: SETTLEMENTS_RON.into(),
+        kingdoms: KINGDOMS_RON.into(),
+        roads: ROADS_RON.into(),
+    })
+}
+
+/// Stop before the game opens: its data can't be used.
+fn refuse(problem: impl std::fmt::Display) -> ! {
+    eprintln!("{problem}");
+    std::process::exit(1)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let map = DataDef::from_ron(DataSources {
+    let state = starting_state(std::env::args().skip(1)).unwrap_or_else(|e| refuse(e));
+    let data = DataDef::from_ron(DataSources {
         calendar: CALENDAR_RON,
         grounds: GROUNDS_RON,
         resources: RESOURCES_RON,
         populations: POPULATIONS_RON,
         buildings: BUILDINGS_RON,
         map: MAP_RON,
-        settlements: SETTLEMENTS_RON,
-        kingdoms: KINGDOMS_RON,
+        start: &state.start,
+        settlements: &state.settlements,
+        kingdoms: &state.kingdoms,
+        roads: &state.roads,
     })
-    .unwrap_or_else(|e| panic!("{e}"));
-    let simulation = Arc::new(Mutex::new(Simulation::new(&map)));
+    .unwrap_or_else(|e| refuse(e));
+    let simulation = Arc::new(Mutex::new(Simulation::new(&data)));
 
     tauri::Builder::default()
         .manage(GameState(simulation.clone()))

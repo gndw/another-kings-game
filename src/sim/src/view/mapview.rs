@@ -1,4 +1,4 @@
-//! The whole map (lands, settlements, roads and the scenery from `map.ron`), sent to the UI once by `get_map`.
+//! The whole map (the lands and scenery from `map.ron`, settlements and roads), sent to the UI once by `get_map`.
 
 use bevy_ecs::prelude::*;
 use serde::Serialize;

@@ -8,7 +8,7 @@ pub mod view;
 
 use bevy_ecs::prelude::*;
 
-pub use data::{DataDef, DataError, DataSources};
+pub use data::{DataDef, DataError, DataSources, StateFiles};
 pub use resources::{ActionLog, Calendar, GameClock, GameDate};
 pub use view::{ActionLogEntryView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView};
 

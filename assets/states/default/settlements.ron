@@ -1,4 +1,6 @@
-// Settlements of the Varrow Isles. A land holds at most one settlement.
+// Settlements of the Varrow Isles when the game starts: part of the default state. The definitions it
+// refers to (map.ron, buildings.ron, populations.ron, resources.ron) are in assets/def. A land holds at
+// most one settlement.
 //
 // land: the `id` of a land in map.ron
 // position: where the settlement is drawn; must lie inside its land.

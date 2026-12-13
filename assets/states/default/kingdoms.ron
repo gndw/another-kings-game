@@ -1,4 +1,5 @@
-// Kingdoms. A kingdom holds lands, and through them the settlements on those lands.
+// Kingdoms when the game starts: part of the default state. A kingdom holds lands (map.ron, in
+// assets/def), and through them the settlements on those lands.
 //
 // lands: `id`s of lands in map.ron; a land belongs to at most one kingdom
 //        (lands no kingdom lists are unclaimed).

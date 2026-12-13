@@ -1,6 +1,6 @@
 // The map of the Varrow Isles: the lands, and everything drawn on them that is part of the
-// land itself (rivers, mountains, hills, forests, marshes, fields), and the roads between
-// settlements. Scenery other than lands is drawn only, for now; nothing in the simulation uses it.
+// land itself (rivers, mountains, hills, forests, marshes, fields). The
+// roads are part of each state (roads.ron). Scenery other than lands is drawn only, for now; nothing in the simulation uses it.
 //
 // Coordinates are map units throughout: x grows right, y grows down; the map is roughly
 // 1000 x 700. Scenery marks were laid out once by a script, clear of rivers, roads,
@@ -514,59 +514,6 @@
                 (442, 496, 11, 8, -15), (362, 512, 13, 10, -21), (341, 516, 12, 6, -27), (455, 529, 11, 9, -26), (436, 540, 13, 8, -22),
                 (367, 552, 13, 9, -15), (395, 562, 13, 10, -17),
             ],
-        ),
-    ],
-
-    // Roads: the routes between settlements, hand-drawn, by land or by sea. Roads are two-way;
-    // list each pair once. Drawn only, for now: trade doesn't use them.
-    //
-    // from, to: `id`s of settlements in settlements.ron; the road starts and ends on them.
-    // path: the points the road runs through between them, in map units, in order from
-    //       `from` to `to`. Points may be on land or at sea: a route to an island runs over
-    //       land to the coast, then across the water. The map draws a smooth curve through
-    //       them, dashed and earthy over land and blue over water; a road with no points is a
-    //       straight line.
-    //
-    // Within Varrow: the grain road from Brightvale to Kingsport, the ore road down the Kingsflow
-    // from Greyspire and the timber road from Ashwood. Within Westreach: the sea route that brings
-    // Emberfell's wood to Westhold. Across borders: Westhold to Brightvale, and Ashwood to Graylake.
-    roads: [
-        (
-            from: "westhold",
-            to: "brightvale",
-            // East from the western tip, along the edge of the marsh.
-            path: [(245, 551), (295, 552), (345, 546)],
-        ),
-        (
-            from: "brightvale",
-            to: "kingsport",
-            // Up the vale, then along the south coast into Kingsport.
-            path: [(440, 524), (478, 503), (515, 474), (548, 461)],
-        ),
-        (
-            from: "greyspire",
-            to: "kingsport",
-            // Down the Kingsflow valley, on its south bank.
-            path: [(540, 424), (558, 434), (568, 446), (577, 456)],
-        ),
-        (
-            from: "kingsport",
-            to: "ashwood",
-            // North-east across the Kingsport plains, well clear of the Greyspire
-            // mountains, then up into the wood.
-            path: [(595, 430), (612, 400), (625, 370), (630, 330)],
-        ),
-        (
-            from: "ashwood",
-            to: "graylake",
-            // Through the wood and up into the north-eastern hills.
-            path: [(665, 252), (700, 218), (728, 188)],
-        ),
-        (
-            from: "westhold",
-            to: "emberfell",
-            // The ferry from the western tip across to Emberfell.
-            path: [(138, 570), (124, 580)],
         ),
     ],
 )

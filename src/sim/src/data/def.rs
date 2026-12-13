@@ -1,7 +1,9 @@
-//! Shapes of the records in `assets/map/*.ron` (`map.ron` holds the lands and their scenery;
-//! `grounds.ron`, `resources.ron` and `buildings.ron` the economy's definitions; `calendar.ron`
-//! the calendar and clock), and how they are
-//! loaded, checked and spawned.
+//! Shapes of the records in the RON files: the definitions in `assets/def`, which never change during a
+//! game, and the state a game starts from in `assets/states/<name>` (`start.ron`,
+//! `settlements.ron`, `kingdoms.ron`, `roads.ron`).
+//! Of the definitions, `map.ron` holds the lands and their scenery;
+//! `grounds.ron`, `resources.ron`, `populations.ron` and `buildings.ron` the economy's definitions;
+//! `calendar.ron` the calendar and clock. And how they are loaded, checked and spawned.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
@@ -17,6 +19,8 @@ use crate::resources::{Calendar, CalendarMonth, GameClock, GameDate, YearDay};
 pub const MAP_FILE: &str = "map.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
 pub const KINGDOMS_FILE: &str = "kingdoms.ron";
+pub const START_FILE: &str = "start.ron";
+pub const ROADS_FILE: &str = "roads.ron";
 pub const GROUNDS_FILE: &str = "grounds.ron";
 pub const RESOURCES_FILE: &str = "resources.ron";
 pub const POPULATIONS_FILE: &str = "populations.ron";
@@ -48,7 +52,7 @@ impl fmt::Display for DataError {
 
 impl std::error::Error for DataError {}
 
-/// Everything in `assets/map/`.
+/// The definitions (`assets/def`) and the state the game starts from, all together.
 #[derive(Debug, Clone)]
 pub struct DataDef {
     pub calendar: CalendarDef,
@@ -57,6 +61,7 @@ pub struct DataDef {
     pub populations: Vec<PopulationDef>,
     pub buildings: Vec<BuildingDef>,
     pub lands: Vec<LandDef>,
+    pub start: StartDef,
     pub settlements: Vec<SettlementDef>,
     pub kingdoms: Vec<KingdomDef>,
     pub roads: Vec<RoadDef>,
@@ -68,7 +73,7 @@ pub struct DataDef {
     pub fields: Vec<FieldDef>,
 }
 
-/// `map.ron`: the lands, the scenery drawn on them and the roads between settlements.
+/// `map.ron`: the lands and the scenery drawn on them.
 #[derive(Debug, Clone, Deserialize)]
 pub struct MapDef {
     pub lands: Vec<LandDef>,
@@ -84,17 +89,23 @@ pub struct MapDef {
     pub marshes: Vec<MarshDef>,
     #[serde(default)]
     pub fields: Vec<FieldDef>,
-    #[serde(default)]
-    pub roads: Vec<RoadDef>,
 }
 
-/// `calendar.ron`: the months of the year, the start date and the speeds.
+/// `calendar.ron`: the months of the year and the speeds.
 #[derive(Debug, Clone, Deserialize)]
 pub struct CalendarDef {
-    pub start: GameDate,
     /// Days per second, slowest first.
     pub speeds: Vec<u32>,
     pub months: Vec<CalendarMonth>,
+}
+
+/// `start.ron`: the first day of the game, and what households own on it.
+#[derive(Debug, Clone, Deserialize)]
+pub struct StartDef {
+    pub date: GameDate,
+    /// How many days of its needs each household owns, by population class `id`; none if left out.
+    #[serde(default)]
+    pub household_days: BTreeMap<String, u32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -118,9 +129,6 @@ pub struct PopulationDef {
     pub name: String,
     /// Every size its households can have, with what one that size needs each day.
     pub households: Vec<HouseholdNeedsDef>,
-    /// How many days of its needs a household owns when the game starts.
-    #[serde(default)]
-    pub starting_days: u32,
 }
 
 /// What a household of `size` people needs each day.
@@ -357,7 +365,34 @@ impl Random {
     }
 }
 
-/// The text of every map file, for [`DataDef::from_ron`].
+/// The files of a state: what a game starts from. The definitions are the same for every state.
+#[derive(Debug, Clone)]
+pub struct StateFiles {
+    pub start: String,
+    pub settlements: String,
+    pub kingdoms: String,
+    pub roads: String,
+}
+
+impl StateFiles {
+    /// Read them from a state's folder, which must have them all.
+    pub fn read(dir: impl AsRef<Path>) -> Result<Self, DataError> {
+        let read = |file: &str| read(dir.as_ref(), file);
+        Ok(StateFiles {
+            start: read(START_FILE)?,
+            settlements: read(SETTLEMENTS_FILE)?,
+            kingdoms: read(KINGDOMS_FILE)?,
+            roads: read(ROADS_FILE)?,
+        })
+    }
+}
+
+fn read(dir: &Path, file: &str) -> Result<String, DataError> {
+    let path = dir.join(file);
+    std::fs::read_to_string(&path).map_err(|e| DataError::Io(path.display().to_string(), e))
+}
+
+/// The text of every file, for [`DataDef::from_ron`].
 #[derive(Debug, Clone, Copy)]
 pub struct DataSources<'a> {
     pub calendar: &'a str,
@@ -366,8 +401,11 @@ pub struct DataSources<'a> {
     pub populations: &'a str,
     pub buildings: &'a str,
     pub map: &'a str,
+    /// This and the rest are from the state (see [`StateFiles`]); those above are definitions.
+    pub start: &'a str,
     pub settlements: &'a str,
     pub kingdoms: &'a str,
+    pub roads: &'a str,
 }
 
 /// Parse a RON file. Optional fields are written as plain values (`ground: "open_land"`), not
@@ -380,7 +418,7 @@ fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, Da
 }
 
 impl DataDef {
-    /// Parse map files from their text content.
+    /// Parse the files from their text content, and check that they fit together.
     pub fn from_ron(src: DataSources<'_>) -> Result<Self, DataError> {
         let land: MapDef = parse(MAP_FILE, src.map)?;
         let map = DataDef {
@@ -390,9 +428,10 @@ impl DataDef {
             populations: parse(POPULATIONS_FILE, src.populations)?,
             buildings: parse(BUILDINGS_FILE, src.buildings)?,
             lands: land.lands,
+            start: parse(START_FILE, src.start)?,
             settlements: parse(SETTLEMENTS_FILE, src.settlements)?,
             kingdoms: parse(KINGDOMS_FILE, src.kingdoms)?,
-            roads: land.roads,
+            roads: parse(ROADS_FILE, src.roads)?,
             rivers: land.rivers,
             mountains: land.mountains,
             forests: land.forests,
@@ -404,11 +443,10 @@ impl DataDef {
         Ok(map)
     }
 
-    /// Load every map file (`map.ron`, `settlements.ron`, …) from a directory.
-    pub fn load_dir(dir: impl AsRef<Path>) -> Result<Self, DataError> {
-        let read = |name: &str| {
-            std::fs::read_to_string(dir.as_ref().join(name)).map_err(|e| DataError::Io(name.into(), e))
-        };
+    /// Load the definitions from one folder (`assets/def`) and the state from another.
+    pub fn load_dirs(def: impl AsRef<Path>, state: impl AsRef<Path>) -> Result<Self, DataError> {
+        let read = |file: &str| read(def.as_ref(), file);
+        let state = StateFiles::read(state)?;
         Self::from_ron(DataSources {
             calendar: &read(CALENDAR_FILE)?,
             grounds: &read(GROUNDS_FILE)?,
@@ -416,8 +454,10 @@ impl DataDef {
             populations: &read(POPULATIONS_FILE)?,
             buildings: &read(BUILDINGS_FILE)?,
             map: &read(MAP_FILE)?,
-            settlements: &read(SETTLEMENTS_FILE)?,
-            kingdoms: &read(KINGDOMS_FILE)?,
+            start: &state.start,
+            settlements: &state.settlements,
+            kingdoms: &state.kingdoms,
+            roads: &state.roads,
         })
     }
 
@@ -434,15 +474,15 @@ impl DataDef {
                 problems.push(format!("calendar month {} (`{}`) has 0 days", i + 1, m.name));
             }
         }
-        let start = cal.start;
+        let start = self.start.date;
         match (start.month as usize).checked_sub(1).and_then(|i| cal.months.get(i)) {
             None => problems.push(format!(
-                "calendar start month {} is not a month; they go from 1 to {}",
+                "start month {} is not a month; they go from 1 to {}",
                 start.month,
                 cal.months.len()
             )),
             Some(m) if start.day == 0 || start.day > m.days => problems.push(format!(
-                "calendar start day {} is not a day of `{}`; it goes from 1 to {}",
+                "start day {} is not a day of `{}`; it goes from 1 to {}",
                 start.day, m.name, m.days
             )),
             Some(_) => {}
@@ -459,7 +499,7 @@ impl DataDef {
 
         // The checks on seasons below count days on the calendar, so they need a sound one.
         let calendar = Calendar { months: cal.months.clone(), speeds: cal.speeds.clone() };
-        let dated = calendar.has(cal.start.year_day());
+        let dated = calendar.has(start.year_day());
 
         let mut ground_ids = HashSet::new();
         for g in &self.grounds {
@@ -501,6 +541,12 @@ impl DataDef {
                         problems.push(format!("{what} needs 0 of `{}`; leave it out instead", a.resource));
                     }
                 }
+            }
+        }
+
+        for class in self.start.household_days.keys() {
+            if !population_ids.contains(class.as_str()) {
+                problems.push(format!("start `household_days` refer to unknown population `{class}`"));
             }
         }
 
@@ -710,7 +756,7 @@ impl DataDef {
                         None => problems.push(format!("settlement `{}` `{}` has `worked_days`, but only seasonal buildings may", s.id, sb.kind)),
                         Some(season) if dated && calendar.has(season.sow) && calendar.has(season.harvest) => {
                             // Days of the season so far, the start date included; none between harvest and sowing.
-                            let left = calendar.days_until(cal.start.year_day(), season.harvest);
+                            let left = calendar.days_until(start.year_day(), season.harvest);
                             let so_far = (calendar.days_until(season.sow, season.harvest) + 1).saturating_sub(left);
                             if so_far == 0 || worked > so_far {
                                 problems.push(format!(
@@ -910,7 +956,7 @@ impl DataDef {
     /// marsh and field patch.
     pub fn spawn(&self, world: &mut World) {
         world.insert_resource(Calendar { months: self.calendar.months.clone(), speeds: self.calendar.speeds.clone() });
-        world.insert_resource(self.calendar.start);
+        world.insert_resource(self.start.date);
         world.insert_resource(GameClock { speed: self.calendar.speeds[0], paused: true });
         let ground_entities: Vec<_> = self
             .grounds
@@ -1045,9 +1091,10 @@ impl DataDef {
             // some days of what that size needs.
             for (id, &count) in &s.households {
                 let Some(class) = self.populations.iter().find(|p| p.id == *id) else { continue };
+                let days = self.start.household_days.get(id).copied().unwrap_or(0);
                 for _ in 0..count {
                     let home = &class.households[random.below(class.households.len())];
-                    let owned = amounts(&home.needs).into_iter().map(|a| (a.resource, a.amount * class.starting_days)).filter(|&(_, n)| n > 0);
+                    let owned = amounts(&home.needs).into_iter().map(|a| (a.resource, a.amount * days)).filter(|&(_, n)| n > 0);
                     world.spawn((
                         HouseholdSettlement(entity),
                         HouseholdClass(population_entity[id.as_str()]),

@@ -3,7 +3,7 @@
   "private": true,
   "workspaces": ["src/ui"],
   "scripts": {
-    "dev": "tauri dev --additional-watch-folders assets",
+    "dev": "tauri dev --additional-watch-folders ../../assets",
     "build": "tauri build",
     "tauri": "tauri"
   },
