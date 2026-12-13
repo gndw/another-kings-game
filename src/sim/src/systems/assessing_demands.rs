@@ -3,8 +3,12 @@ use std::collections::BTreeMap;
 use bevy_ecs::prelude::*;
 
 use crate::components::*;
+use crate::resources::{Calendar, GameDate};
 
 pub fn assessing_demands(
+    date: Res<GameDate>,
+    calendar: Res<Calendar>,
+    seasonal: Query<(&BuildingKindProduces, &BuildingKindSeason)>,
     settlements: Query<(&SettlementBuildings, &SettlementPopulation)>,
     buildings: Query<(&BuildingOfKind, &BuildingCount)>,
     kinds: Query<(Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
@@ -12,6 +16,15 @@ pub fn assessing_demands(
     stockpiles: Query<&BuildingStockpile>,
     mut administrations: Query<(&mut BuildingDemands, &mut BuildingReserves)>,
 ) {
+    // How long until the next harvest of each resource that comes by season.
+    let mut until_harvest: BTreeMap<Entity, u32> = BTreeMap::new();
+    for (produces, season) in &seasonal {
+        let days = calendar.days_until(date.year_day(), season.harvest);
+        for a in &produces.0 {
+            until_harvest.entry(a.resource).and_modify(|d| *d = days.min(*d)).or_insert(days);
+        }
+    }
+
     for (settlement_buildings, population) in &settlements {
         // What the people need a day.
         let mut needs: BTreeMap<Entity, u32> = BTreeMap::new();
@@ -45,8 +58,9 @@ pub fn assessing_demands(
         let Some((administration, days)) = administration else { continue };
         let Ok((mut demands, mut reserves)) = administrations.get_mut(administration) else { continue };
 
-        // The reserve is that many days of the town's needs.
-        reserves.0 = needs.iter().map(|(&r, &n)| (r, n * days)).collect();
+        // The reserve is that many days of the town's needs; for a resource that comes by season,
+        // on top of what must last until the next harvest.
+        reserves.0 = needs.iter().map(|(&r, &n)| (r, n * (days + until_harvest.get(&r).copied().unwrap_or(0)))).collect();
 
         // Below half the reserve, demand the whole shortfall: one full top-up when stock runs low,
         // rather than a little every day. The steward fills it.

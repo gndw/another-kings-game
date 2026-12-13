@@ -11,7 +11,7 @@ use bevy_ecs::prelude::*;
 use serde::Deserialize;
 
 use crate::components::*;
-use crate::resources::{Calendar, CalendarMonth, GameClock, GameDate};
+use crate::resources::{Calendar, CalendarMonth, GameClock, GameDate, YearDay};
 
 
 pub const MAP_FILE: &str = "map.ron";
@@ -163,9 +163,14 @@ pub struct BuildingDef {
     /// Whether it is the steward's office, which runs a kingdom's trade between its towns.
     #[serde(default)]
     pub stewards: bool,
-    /// What it produces each day.
+    /// What it produces at a time: a batch every `per_days`, or a harvest a year if it has a
+    /// `season`. It has exactly one of the two if it produces, else neither.
     #[serde(default)]
     pub produces: Vec<ResourceAmountDef>,
+    #[serde(default)]
+    pub per_days: Option<u32>,
+    #[serde(default)]
+    pub season: Option<SeasonDef>,
     /// What it consumes each day to work.
     #[serde(default)]
     pub consumes: Vec<ResourceAmountDef>,
@@ -175,6 +180,13 @@ pub struct BuildingDef {
     /// What it costs to build.
     #[serde(default)]
     pub building_requirements: Vec<ResourceAmountDef>,
+}
+
+/// When a seasonal building sows and harvests, every year.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct SeasonDef {
+    pub sow: YearDay,
+    pub harvest: YearDay,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -209,6 +221,10 @@ pub struct SettlementBuildingDef {
     /// How many of them; 1 if left out.
     #[serde(default = "one")]
     pub count: u32,
+    /// For a seasonal building: full days of work already done on the crop growing when the game
+    /// starts. Left out, nothing was sown.
+    #[serde(default)]
+    pub worked_days: Option<u32>,
     /// The goods it starts with, by resource `id`; only storage buildings (with `capacity`) have
     /// one, and it must fit in the building.
     #[serde(default)]
@@ -396,6 +412,10 @@ impl DataDef {
             problems.push(format!("calendar speeds {:?} must go from slowest to fastest, each once", cal.speeds));
         }
 
+        // The checks on seasons below count days on the calendar, so they need a sound one.
+        let calendar = Calendar { months: cal.months.clone(), speeds: cal.speeds.clone() };
+        let dated = calendar.has(cal.start.year_day());
+
         let mut ground_ids = HashSet::new();
         for g in &self.grounds {
             if !ground_ids.insert(g.id.as_str()) {
@@ -476,6 +496,24 @@ impl DataDef {
                 }
                 (false, Some(_)) => problems.push(format!("building `{}` has `unneeded_goods_share`, but only the town administration stores goods", b.id)),
                 _ => {}
+            }
+            match (b.produces.is_empty(), b.per_days, b.season) {
+                (true, None, None) => {}
+                (true, _, _) => problems.push(format!("building `{}` produces nothing, so it must have no `per_days` or `season`", b.id)),
+                (false, Some(0), None) => problems.push(format!("building `{}` has `per_days` 0; it must be above 0", b.id)),
+                (false, Some(_), None) => {}
+                (false, None, Some(s)) => {
+                    if !calendar.has(s.sow) || !calendar.has(s.harvest) {
+                        problems.push(format!("building `{}` has a `season` date that is not in the calendar", b.id));
+                    }
+                    if s.sow == s.harvest {
+                        problems.push(format!("building `{}` sows and harvests on the same day", b.id));
+                    }
+                    if !b.consumes.is_empty() {
+                        problems.push(format!("building `{}` has a `season`, so it can't have `consumes` (not supported yet)", b.id));
+                    }
+                }
+                (false, _, _) => problems.push(format!("building `{}` produces, so it needs either `per_days` or a `season`", b.id)),
             }
             check_amounts(&mut problems, &format!("building `{}` `produces`", b.id), &b.produces);
             check_amounts(&mut problems, &format!("building `{}` `consumes`", b.id), &b.consumes);
@@ -580,6 +618,23 @@ impl DataDef {
                     problems.push(format!("settlement `{}` has unknown building `{}`", s.id, sb.kind));
                     continue;
                 };
+                if let Some(worked) = sb.worked_days {
+                    match b.season {
+                        None => problems.push(format!("settlement `{}` `{}` has `worked_days`, but only seasonal buildings may", s.id, sb.kind)),
+                        Some(season) if dated && calendar.has(season.sow) && calendar.has(season.harvest) => {
+                            // Days of the season so far, the start date included; none between harvest and sowing.
+                            let left = calendar.days_until(cal.start.year_day(), season.harvest);
+                            let so_far = (calendar.days_until(season.sow, season.harvest) + 1).saturating_sub(left);
+                            if so_far == 0 || worked > so_far {
+                                problems.push(format!(
+                                    "settlement `{}` `{}` has {worked} `worked_days`, but only {so_far} days have passed since sowing on the start date",
+                                    s.id, sb.kind
+                                ));
+                            }
+                        }
+                        Some(_) => {}
+                    }
+                }
                 if !sb.stockpile.is_empty() {
                     let what = format!("settlement `{}` building `{}` stockpile", s.id, sb.kind);
                     for (resource, &amount) in &sb.stockpile {
@@ -815,10 +870,16 @@ impl DataDef {
             if !b.produces.is_empty() {
                 kind.insert(BuildingKindProduces(amounts(&b.produces)));
             }
+            if let Some(days) = b.per_days {
+                kind.insert(BuildingKindPerDays(days));
+            }
+            if let Some(s) = b.season {
+                kind.insert(BuildingKindSeason { sow: s.sow, harvest: s.harvest });
+            }
             if !b.consumes.is_empty() {
                 kind.insert(BuildingKindConsumes(amounts(&b.consumes)));
             }
-            // Internal storage holds exactly a day of what it produces and consumes.
+            // Internal storage holds exactly one batch or harvest, and a day of what it consumes.
             let mut storage: Vec<ResourceAmount> = Vec::new();
             for a in amounts(&b.produces).into_iter().chain(amounts(&b.consumes)) {
                 match storage.iter_mut().find(|s| s.resource == a.resource) {
@@ -899,6 +960,13 @@ impl DataDef {
                 // The administration's demands and reserves are worked out each day.
                 if kind.is_some_and(|k| k.administers) {
                     building.insert((BuildingDemands::default(), BuildingReserves::default()));
+                }
+                // Batches are already under way; a crop is as far along as its `worked_days` say.
+                if let Some(per_days) = kind.and_then(|k| k.per_days) {
+                    building.insert(BuildingCycle::running(per_days));
+                }
+                if kind.is_some_and(|k| k.season.is_some()) {
+                    building.insert(BuildingCrop(b.worked_days.map(|days| days as f32)));
                 }
                 // Internal storage starts empty.
                 if kind.is_some_and(|k| !k.produces.is_empty() || !k.consumes.is_empty()) {

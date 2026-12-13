@@ -11,3 +11,17 @@ pub struct GameDate {
     /// From 1 to the length of the month.
     pub day: u32,
 }
+
+impl GameDate {
+    /// Its place in the year, whatever the year.
+    pub fn year_day(&self) -> YearDay {
+        YearDay { month: self.month, day: self.day }
+    }
+}
+
+/// A date that comes round every year, such as a harvest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub struct YearDay {
+    pub month: u32,
+    pub day: u32,
+}

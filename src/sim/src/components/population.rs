@@ -15,7 +15,7 @@ pub struct PopulationName(pub String);
 #[derive(Component, Debug, Clone, Default)]
 pub struct PopulationNeeds(pub Vec<ResourceAmount>);
 
-/// The share of this class (from 0 to 1) who can work, when fed: the rest are children, the old
+/// The share of this class (from 0 to 1) who can work: the rest are children, the old
 /// and those who keep house.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct PopulationWorkforce(pub f32);

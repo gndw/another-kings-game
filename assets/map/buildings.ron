@@ -1,12 +1,11 @@
 // Buildings: what a settlement can build, what they make and what they need.
-// Add a building here; no code changes needed. Buildings work every day: amounts that flow
-// (produces, consumes) are per day, for one building. A settlement has a `count` of each kind,
-// and everything scales with it.
+// Add a building here; no code changes needed. All values are for one building; a settlement has a
+// `count` of each kind, and everything scales with it.
 //
 // The numbers aim to be roughly real (1 crop ≈ 1 kg of grain, 1 wood ≈ 1 kg of firewood, and a
 // peasant needs 1 of each a day; see populations.ron):
-// - Farmland yields ~125 kg of grain per acre a year, net of seed and fallow: 0.35 crop per acre a
-//   day, so a 100-acre farm makes 35 crop a day, about what 35 people eat. It takes 7 workers.
+// - Farmland yields ~125 kg of grain per acre a year, net of seed and fallow, all at harvest: a
+//   100-acre farm brings in 12,775 crop, a year's food for 35 people. It takes 7 workers.
 // - Managed woodland yields ~1.5 t per acre a year: 4 wood per acre a day, so 100 acres of forest
 //   fuel about 400 people. A logging camp of 4 workers cuts and hauls it.
 //
@@ -21,7 +20,8 @@
 //              for now), and each day carries what buildings consume to them. Every settlement has
 //              exactly one.
 // reserve_days: for the town administration, how many days of what its town needs (its people
-//               and its buildings) it keeps in the storehouses. Below half of that, the shortfall
+//               and its buildings) it keeps in the storehouses; for a resource that comes by season, on
+//               top of the days until its next harvest. Below half of that, the shortfall
 //               is the town's demand, which the kingdom's steward fills from other towns; above it
 //               is surplus the steward may ship away.
 // unneeded_goods_share: for the town administration, the most of the storehouses' capacity (0 to 1)
@@ -30,19 +30,29 @@
 // stewards: true for the steward's office, which runs a kingdom's trade: each day it ships
 //           surplus from its kingdom's towns to the towns that demand it. Only a kingdom's
 //           capital has one, and every capital does.
-// produces: what one makes each day, as (resource, amount), with all its workers; a building must
+// produces: what one makes at a time, as (resource, amount): a batch or a harvest. A building must
 //           produce, store, administer or steward. It is made into the building's own internal
-//           storage, where it waits for the administration to collect it.
+//           storage, where it waits for the administration to collect it. A building that produces
+//           has either `per_days` or `season`:
+// per_days: it works all year round and brings in a batch every so many days. One building stands
+//           for several camps or pits across the land and an office in town, so this is the time to
+//           work a load and haul it in. The buildings of a town take turns, spread evenly over
+//           those days, so many of them give a steady supply and a few an occasional load.
+// season: it sows and harvests on the same two dates every year, as (sow, harvest). Between harvest
+//         and sowing it rests and its workers are free. One that isn't there on the sowing date
+//         grows nothing until the next.
+//           Either way the output is ready on time, but only in the share of the work that was done:
+//           a day counts in full if the building has all its workers and the town ate its fill.
 // consumes: what one uses up each day to work (not its workers' food: they eat as part of the
 //           population). If its internal storage doesn't hold it, it goes inactive that day.
 // workers: who works one, as (population, count): `population` is the `id` of a class in
 //          populations.ron. Workers come each day from the settlement's workforce, in the order
-//          the settlement lists its buildings; a building short of workers makes that share of
-//          its output, and one with none is inactive.
+//          the settlement lists its buildings; a building short of workers does that share of
+//          the day's work, and one with none is inactive.
 // building_requirements: what one costs to build.
 //
-// A building's internal storage isn't listed: it always has room for exactly a day of what the
-// building produces and of what it consumes.
+// A building's internal storage isn't listed: it always has room for exactly one batch or
+// harvest of what the building produces, and a day of what it consumes.
 [
     (
         // Runs the settlement: collects what its buildings produce and decides where it goes (for
@@ -53,7 +63,7 @@
         is_need_ground: false,
         administers: true,
         reserve_days: 30,
-        unneeded_goods_share: 0.25,
+        unneeded_goods_share: 0.1,
         workers: [(population: "peasant", count: 20)],
         building_requirements: [(resource: "wood", amount: 150), (resource: "stone", amount: 150)],
     ),
@@ -73,7 +83,9 @@
         is_need_ground: true,
         ground: "open_land",
         acres: 100,
-        produces: [(resource: "crop", amount: 35)],
+        // Bread grain: sown in autumn, harvested the next summer.
+        produces: [(resource: "crop", amount: 12775)],
+        season: (sow: (month: 10, day: 1), harvest: (month: 8, day: 1)),
         workers: [(population: "peasant", count: 7)],
         building_requirements: [(resource: "wood", amount: 50), (resource: "stone", amount: 20)],
     ),
@@ -83,7 +95,9 @@
         is_need_ground: true,
         ground: "open_land",
         acres: 100,
-        produces: [(resource: "livestock", amount: 10)],
+        // Animals go to market in monthly lots.
+        produces: [(resource: "livestock", amount: 300)],
+        per_days: 30,
         workers: [(population: "peasant", count: 2)],
         building_requirements: [(resource: "wood", amount: 60), (resource: "stone", amount: 10)],
     ),
@@ -93,7 +107,9 @@
         is_need_ground: true,
         ground: "forest",
         acres: 100,
-        produces: [(resource: "wood", amount: 400)],
+        // Fell, cut up and haul a load.
+        produces: [(resource: "wood", amount: 2800)],
+        per_days: 7,
         workers: [(population: "peasant", count: 4)],
         building_requirements: [(resource: "wood", amount: 30), (resource: "stone", amount: 30)],
     ),
@@ -103,7 +119,9 @@
         is_need_ground: true,
         ground: "stone_deposit",
         acres: 50,
-        produces: [(resource: "stone", amount: 500)],
+        // Free a face of rock, split it and cart the blocks.
+        produces: [(resource: "stone", amount: 7000)],
+        per_days: 14,
         workers: [(population: "peasant", count: 5)],
         building_requirements: [(resource: "wood", amount: 60), (resource: "stone", amount: 20)],
     ),
@@ -113,12 +131,15 @@
         is_need_ground: true,
         ground: "iron_deposit",
         acres: 50,
-        produces: [(resource: "iron_ore", amount: 200)],
+        // Dig, haul up, sort and cart down from the mountains.
+        produces: [(resource: "iron_ore", amount: 2800)],
+        per_days: 14,
         workers: [(population: "peasant", count: 8)],
         building_requirements: [(resource: "wood", amount: 100), (resource: "stone", amount: 80)],
     ),
     (
-        // A granary and woodyard: about 30 days of food and fuel for 1,500 people.
+        // A granary and woodyard. After harvest a town holds over a year of grain, so it needs about
+        // one for every 200 people.
         id: "storehouse",
         name: "Storehouse",
         is_need_ground: false,

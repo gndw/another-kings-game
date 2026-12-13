@@ -11,6 +11,8 @@
 
 use bevy_ecs::prelude::*;
 
+use crate::resources::YearDay;
+
 use super::{BuildingOfKind, GroundBuildingKinds, ResourceAmount};
 
 /// Stable id from `buildings.ron` (e.g. `"iron_mine"`).
@@ -30,9 +32,22 @@ pub struct BuildingKindGround(pub Entity);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindAcres(pub u32);
 
-/// What it produces each day. Only on kinds that produce; never empty.
+/// What it produces at a time, with all the work done: a batch every `BuildingKindPerDays` (see `BuildingCycle`), or a
+/// harvest a year if it has a `BuildingKindSeason`. Only on kinds that produce; never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindProduces(pub Vec<ResourceAmount>);
+
+/// How many days it takes one building to make a batch and bring it into town. Only on kinds that produce all
+/// year round.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BuildingKindPerDays(pub u32);
+
+/// When it sows and harvests, the same dates every year. Only on kinds that produce by season.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BuildingKindSeason {
+    pub sow: YearDay,
+    pub harvest: YearDay,
+}
 
 /// What it consumes each day to work. Only on kinds that consume;
 /// never empty.
@@ -53,8 +68,8 @@ pub struct WorkerGroup {
     pub count: u32,
 }
 
-/// What it can hold of its own, as (resource, capacity): always room for a day of what it produces
-/// and of what it consumes (set from those when spawned, not listed in `buildings.ron`). Output is
+/// What it can hold of its own, as (resource, capacity): always room for one batch or harvest
+/// of what it produces and a day of what it consumes (set from those when spawned, not listed in `buildings.ron`). Output is
 /// made into it and what it consumes is delivered into it; nothing else fits. Only on kinds that
 /// produce or consume; never empty.
 #[derive(Component, Debug, Clone)]
@@ -73,7 +88,8 @@ impl BuildingKindInternalStorage {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindAdministration;
 
-/// How many days of its town's needs the administration keeps in the storehouses. Below that, the
+/// How many days of its town's needs the administration keeps in the storehouses, on top of the days
+/// until the next harvest for a resource that comes by season. Below half of that, the
 /// shortfall is its town's demand (`BuildingDemands`); above it, the rest is surplus the kingdom's
 /// steward may ship elsewhere. Only on `BuildingKindAdministration` kinds.
 #[derive(Component, Debug, Clone, Copy)]

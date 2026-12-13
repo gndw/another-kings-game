@@ -1,7 +1,7 @@
 //! A building a settlement has built (`settlements.ron` → `buildings`). What it is (ground,
 //! production, storage) comes from its kind, `BuildingKind*`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 use bevy_ecs::prelude::*;
 
@@ -23,8 +23,8 @@ pub struct BuildingOfKind(pub Entity);
 pub struct BuildingCount(pub u32);
 
 /// Its workers today: how many it got from the settlement's workforce (`staffing_buildings`),
-/// out of how many it needs. A building with none can't work; one short of workers makes that
-/// share of its output.
+/// out of how many it needs. A building with none can't work; one short of workers does
+/// that share of a day's work. A seasonal building needs none while nothing grows.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BuildingStaff {
     pub assigned: u32,
@@ -39,13 +39,59 @@ impl BuildingStaff {
 }
 
 /// Whether it worked today: a building with workers whose internal storage held all it
-/// consumes is `Active` and produces; one without is `Inactive` and produces nothing. A
-/// storehouse holds its goods either way.
+/// consumes is `Active`; one without is `Inactive` and gets no work done. A storehouse holds its goods either way.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BuildingStatus {
     #[default]
     Active,
     Inactive,
+}
+
+/// The crop growing on a seasonal building: the full days of work done on it so far (a day with all
+/// its workers, all well fed, counts as 1). `None` with nothing growing: between harvest and
+/// sowing, or because it wasn't there to sow. Only on buildings whose kind has a season.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
+pub struct BuildingCrop(pub Option<f32>);
+
+/// The staggered batches of a building that produces all year round. Each of its `BuildingCount`
+/// takes `BuildingKindPerDays` to make a batch, but they don't finish together: their turns are
+/// spread evenly over those days. Only on buildings whose kind has `BuildingKindPerDays`.
+#[derive(Component, Debug, Clone, PartialEq)]
+pub struct BuildingCycle {
+    /// The day of the cycle, from 1 to its length; 0 before the first day.
+    pub day: u32,
+    /// The work done on each of the last days, one full cycle of them, oldest first: 1 for a day
+    /// with all its workers, all well fed.
+    pub work: VecDeque<f32>,
+}
+
+impl BuildingCycle {
+    /// A cycle of `per_days` already running, with all the work done so far.
+    pub fn running(per_days: u32) -> Self {
+        BuildingCycle { day: 0, work: vec![1.0; per_days as usize].into() }
+    }
+
+    /// Move on a day, on which `work` was done.
+    pub fn advance(&mut self, work: f32) {
+        self.day = self.day % self.work.len() as u32 + 1;
+        self.work.pop_front();
+        self.work.push_back(work);
+    }
+
+    /// How many of `count` buildings finish a batch `ahead` days from the current day (0: on it).
+    /// Over a cycle each finishes exactly once.
+    pub fn due(&self, count: u32, ahead: u32) -> u32 {
+        let per_days = self.work.len() as u32;
+        let day = (self.day + ahead + per_days - 1) % per_days;
+        (day + 1) * count / per_days - day * count / per_days
+    }
+
+    /// The share (0 to 1) of a full batch that one finished `ahead` days from now yields: the work
+    /// done in the cycle up to then, if all of it is done from here on.
+    pub fn share(&self, ahead: u32) -> f32 {
+        let done: f32 = self.work.iter().skip(ahead as usize).sum();
+        (done + ahead as f32) / self.work.len() as f32
+    }
 }
 
 /// The goods a storage building holds, amount by resource entity: at most its capacity, all

@@ -13,7 +13,12 @@
 //            list the administration first, then what matters most (farms, then fuel).
 //            A storage building (one with `capacity`, like the storehouse) may have a `stockpile`:
 //            the goods its whole count starts with, by resource `id`, which must fit. Here they
-//            start with 20 days of food and fuel. Buildings' internal storage starts empty.
+//            start with 240 days of food, to last until the harvest, and 20 days of fuel.
+//            Buildings' internal storage starts empty.
+//            A seasonal building (one with `season`, like the farm) may have `worked_days`: the
+//            full days of work already done on the crop in the ground when the game starts, at most
+//            the days since sowing (93 from 1 October to 1 January). Fewer means a poorer harvest;
+//            left out, nothing was sown.
 //
 // Every settlement is where it is for a reason the map shows: a harbour, a river crossing,
 // farmland, timber, ore. Keep it that way when moving or adding one.
@@ -31,10 +36,10 @@
         buildings: [
             (kind: "town_administration"),
             (kind: "stewards_office"),
-            (kind: "farm", count: 240),
+            (kind: "farm", count: 280, worked_days: 93),
             (kind: "logging_camp", count: 20),
             (kind: "pasture", count: 10),
-            (kind: "storehouse", count: 8, stockpile: { "crop": 200000, "wood": 200000, "stone": 1000 }),
+            (kind: "storehouse", count: 55, stockpile: { "crop": 2400000, "wood": 200000, "stone": 1000 }),
         ],
     ),
     (
@@ -50,9 +55,9 @@
         buildings: [
             (kind: "town_administration"),
             (kind: "stewards_office"),
-            (kind: "farm", count: 45),
+            (kind: "farm", count: 51, worked_days: 93),
             (kind: "pasture", count: 20),
-            (kind: "storehouse", count: 2, stockpile: { "crop": 30000, "wood": 30000, "stone": 1000 }),
+            (kind: "storehouse", count: 9, stockpile: { "crop": 360000, "wood": 30000, "stone": 1000 }),
         ],
     ),
     (
@@ -68,11 +73,11 @@
         buildings: [
             (kind: "town_administration"),
             (kind: "stewards_office"),
-            (kind: "farm", count: 60),
+            (kind: "farm", count: 68, worked_days: 93),
             (kind: "logging_camp", count: 6),
             (kind: "pasture", count: 20),
             (kind: "quarry", count: 4),
-            (kind: "storehouse", count: 2, stockpile: { "crop": 40000, "wood": 40000, "stone": 1000 }),
+            (kind: "storehouse", count: 12, stockpile: { "crop": 480000, "wood": 40000, "stone": 1000 }),
         ],
     ),
     (
@@ -86,10 +91,10 @@
         population: { "peasant": 4000 },
         buildings: [
             (kind: "town_administration"),
-            (kind: "farm", count: 230),
+            (kind: "farm", count: 230, worked_days: 93),
             (kind: "logging_camp", count: 11),
             (kind: "pasture", count: 40),
-            (kind: "storehouse", count: 4, stockpile: { "crop": 80000, "wood": 80000, "stone": 1000 }),
+            (kind: "storehouse", count: 38, stockpile: { "crop": 960000, "wood": 80000, "stone": 1000 }),
         ],
     ),
     (
@@ -103,9 +108,9 @@
         population: { "peasant": 1500 },
         buildings: [
             (kind: "town_administration"),
-            (kind: "farm", count: 43),
+            (kind: "farm", count: 55, worked_days: 93),
             (kind: "logging_camp", count: 15),
-            (kind: "storehouse", count: 2, stockpile: { "crop": 30000, "wood": 30000, "stone": 1000 }),
+            (kind: "storehouse", count: 10, stockpile: { "crop": 360000, "wood": 30000, "stone": 1000 }),
         ],
     ),
     (
@@ -119,9 +124,9 @@
         population: { "peasant": 500 },
         buildings: [
             (kind: "town_administration"),
-            (kind: "farm", count: 15),
+            (kind: "farm", count: 17, worked_days: 93),
             (kind: "logging_camp", count: 6),
-            (kind: "storehouse", stockpile: { "crop": 10000, "wood": 10000, "stone": 1000 }),
+            (kind: "storehouse", count: 5, stockpile: { "crop": 120000, "wood": 10000, "stone": 1000 }),
         ],
     ),
     (
@@ -135,11 +140,11 @@
         population: { "peasant": 2000 },
         buildings: [
             (kind: "town_administration"),
-            (kind: "farm", count: 15),
+            (kind: "farm", count: 15, worked_days: 93),
             (kind: "logging_camp", count: 6),
             (kind: "iron_mine", count: 10),
             (kind: "quarry", count: 5),
-            (kind: "storehouse", count: 2, stockpile: { "crop": 40000, "wood": 40000, "stone": 1000 }),
+            (kind: "storehouse", count: 12, stockpile: { "crop": 480000, "wood": 40000, "stone": 1000 }),
         ],
     ),
 ]

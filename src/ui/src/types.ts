@@ -47,6 +47,23 @@ export interface WorkersView {
   count: number;
 }
 
+/** What a building is producing, and what comes in next. */
+export interface ProductionView {
+  /** Days each of them takes to make a batch, taking turns; null if it produces by season. */
+  perDays: number | null;
+  /** What all of them make in those days, or in a season, with all the work done. */
+  full: ResourceAmountView[];
+  /** Days until the next batch or harvest comes in, or, if nothing grows, until it sows. */
+  daysLeft: number;
+  /** How many of them bring it in; 0 for a seasonal building with nothing growing. */
+  ready: number;
+  /** What they will bring in if all the work is done from here on; empty if nothing grows. */
+  expected: ResourceAmountView[];
+  /** For a seasonal building, the date `daysLeft` counts to. */
+  day: number | null;
+  monthName: string | null;
+}
+
 /** A building a settlement has built (`settlements.ron` → `buildings`). */
 export interface BuildingView {
   kind: BuildingKindRefView;
@@ -62,8 +79,8 @@ export interface BuildingView {
   capacity: number | null;
   /** What it holds now, out of `capacity`; null if it stores nothing. */
   stockpile: StockpileView | null;
-  /** What it produces each day, while active. */
-  produces: ResourceAmountView[];
+  /** What it is producing; null if it produces nothing. */
+  production: ProductionView | null;
   /** Whether it is the town administration, which runs the settlement's logistics. */
   administers: boolean;
   /** For the town administration: what the town wants from the rest of the kingdom. */

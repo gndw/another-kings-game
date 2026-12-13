@@ -21,8 +21,7 @@ pub struct SettlementRowView {
     pub population: Vec<PopulationGroupView>,
     /// How well its people ate today, from 0 to 1.
     pub fed: f32,
-    /// How many of its people could work today (the workforce share of each class, scaled by
-    /// `fed`), and how many of them its buildings employ.
+    /// How many of its people could work today (the workforce share of each class), and how many of them its buildings employ.
     pub workforce: u32,
     pub employed: u32,
     /// What it has built, in the order `settlements.ron` lists them.
@@ -62,7 +61,7 @@ impl SettlementRowView {
                     .iter()
                     .map(|g| {
                         let share = world.get::<PopulationWorkforce>(g.population).map_or(0.0, |w| w.0);
-                        (g.count as f32 * share * fed.0).floor() as u32
+                        (g.count as f32 * share).floor() as u32
                     })
                     .sum();
                 Some(SettlementRowView {

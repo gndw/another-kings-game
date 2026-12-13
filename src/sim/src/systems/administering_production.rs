@@ -77,6 +77,15 @@ pub fn administering_production(
             .sum();
         let mut left = held.min(room.saturating_sub(owed));
 
+        // Goods the town needs may fill their own reserve and an equal share of the room beyond all
+        // the reserves, so a surplus of one (grain) never leaves no room for another (wood).
+        if let Some((reserves, &reserve)) = town_reserves.and_then(|r| Some((r, r.0.get(&good.resource)?))) {
+            let capacity: u32 = stores.iter().map(|&(_, c)| c).sum();
+            let spare = capacity.saturating_sub(reserves.0.values().sum());
+            let have: u32 = stores.iter().filter_map(|&(s, _)| stockpiles.get(s).ok()).map(|s| s.get(good.resource)).sum();
+            left = left.min((reserve + spare / reserves.0.len() as u32).saturating_sub(have));
+        }
+
         // Goods the town keeps no reserve of stay within their share of the capacity.
         if town_reserves.is_some_and(|r| !r.0.contains_key(&good.resource)) {
             let capacity: u32 = stores.iter().map(|&(_, c)| c).sum();

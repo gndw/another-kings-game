@@ -1,16 +1,16 @@
-//! `BuildingProduced`: a building has put today's output into its internal storage.
+//! `BuildingProduced`: a building has goods for the administration to collect.
 
 use bevy_ecs::prelude::*;
 
 use crate::components::ResourceAmount;
 
-/// Triggered by `producing_resources` for every active building that produces, once its output
-/// is in its internal storage. The settlement's administration observes it
+/// Triggered by `producing_resources` when a building has put a batch or harvest into its internal
+/// storage, and again every day after while some of it is still there. The settlement's administration observes it
 /// (`administering_production`) and decides what to do with the goods.
 #[derive(EntityEvent, Debug, Clone)]
 pub struct BuildingProduced {
     /// The building that produced.
     pub entity: Entity,
-    /// What went into its internal storage: its output, less what didn't fit.
+    /// What its internal storage holds of what it produces.
     pub goods: Vec<ResourceAmount>,
 }

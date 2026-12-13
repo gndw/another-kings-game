@@ -1,4 +1,4 @@
-import type { BuildingView, ResourceAmountView } from "@/types";
+import type { BuildingView, ProductionView, ResourceAmountView } from "@/types";
 import { formatNumber } from "@/utils/format";
 import StockpileCard from "../StockpileCard/StockpileCard";
 
@@ -7,6 +7,17 @@ interface BuildingListProps {
 }
 
 const amounts = (list: ResourceAmountView[]) => list.map((a) => `${formatNumber(a.amount)} ${a.name}`).join(", ");
+
+const inDays = (n: number) => (n === 1 ? "tomorrow" : `in ${formatNumber(n)} days`);
+
+/** What a building makes, and when its next batch or harvest comes in. */
+const describeProduction = (p: ProductionView): string[] => {
+  if (p.perDays !== null) {
+    return [`+${amounts(p.full)} every ${p.perDays} days`, `Next: ${formatNumber(p.ready)} ready ${inDays(p.daysLeft)}, +${amounts(p.expected)}`];
+  }
+  if (p.ready === 0) return [`Resting: sows ${p.day} ${p.monthName}, ${inDays(p.daysLeft)}`];
+  return [`Growing: +${amounts(p.expected)}`, `Harvest ${p.day} ${p.monthName}, ${inDays(p.daysLeft)}`];
+};
 
 const BuildingList = ({ buildings }: BuildingListProps) => {
 
@@ -18,13 +29,7 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
     <ul className="flex flex-col gap-2">
       {buildings.map((b) => {
         const inactive = b.status === "inactive";
-        // One line of what it does each day and how big it is.
-        const facts = [
-          b.produces.length > 0 && `+${amounts(b.produces)}`,
-          b.consumes.length > 0 && `−${amounts(b.consumes)}`,
-          b.acres !== null && `${formatNumber(b.acres)} ac`,
-        ].filter(Boolean);
-        const holds = b.internalStorage.map((h) => `${formatNumber(h.amount)}/${formatNumber(h.capacity)} ${h.name}`).join(", ");
+        const holds = b.internalStorage.filter((h) => h.amount > 0).map((h) => `${formatNumber(h.amount)}/${formatNumber(h.capacity)} ${h.name}`).join(", ");
         const kinds = b.workers.map((w) => `${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
         const workers = b.staffNeeded > 0 ? `${formatNumber(b.staffAssigned)}/${formatNumber(b.staffNeeded)} ${kinds}` : "";
         return (
@@ -34,18 +39,19 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
                 {b.kind.name}
                 {b.count > 1 && <span className="ml-1 font-normal text-muted-foreground tabular-nums">×{formatNumber(b.count)}</span>}
               </span>
-              {inactive && <span className="text-[10px] tracking-wider text-foreground uppercase">Inactive</span>}
+              <span className="text-right text-[10px] tabular-nums">
+                {inactive && <span className="mr-1.5 tracking-wider text-foreground uppercase">Inactive</span>}
+                <span className={b.staffAssigned < b.staffNeeded ? "text-foreground" : "text-muted-foreground"}>{workers}</span>
+              </span>
             </div>
             {b.administers && <div className="text-muted-foreground">Runs the town's logistics</div>}
             {b.stewards && <div className="text-muted-foreground">Runs the kingdom's trade</div>}
             {b.demands.length > 0 && <div className="text-[10px] tabular-nums">Wants: {amounts(b.demands)}</div>}
-            {facts.length > 0 && <div className="text-muted-foreground tabular-nums">{facts.join(" · ")} / day</div>}
+            {b.production && describeProduction(b.production).map((line) => (
+              <div key={line} className="text-muted-foreground tabular-nums">{line}</div>
+            ))}
+            {b.consumes.length > 0 && <div className="text-muted-foreground tabular-nums">−{amounts(b.consumes)} / day</div>}
             {holds && <div className="text-[10px] text-muted-foreground tabular-nums">Holds: {holds}</div>}
-            {workers && (
-              <div className={`text-[10px] tabular-nums ${b.staffAssigned < b.staffNeeded ? "text-foreground" : "text-muted-foreground"}`}>
-                Workers: {workers}
-              </div>
-            )}
             {b.stockpile && (
               <div className="mt-1">
                 <StockpileCard stockpile={b.stockpile} />

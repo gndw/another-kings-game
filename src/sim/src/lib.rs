@@ -29,6 +29,7 @@ impl Simulation {
         let mut on_day = Schedule::new(systems::OnDay);
         on_day.add_systems(
             (
+                systems::sowing_fields,
                 systems::feeding_population,
                 systems::staffing_buildings,
                 systems::feeding_buildings,

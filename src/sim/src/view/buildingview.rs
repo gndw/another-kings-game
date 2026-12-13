@@ -5,6 +5,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
+use crate::resources::{Calendar, GameDate};
 use super::{ResourceAmountView, ResourceRefView, StockpileView};
 
 /// A short reference to a kind of building, with what it produces.
@@ -42,8 +43,8 @@ pub struct BuildingView {
     /// What it holds of its own, resource by resource, what it produces first;
     /// empty if it has no internal storage.
     pub internal_storage: Vec<InternalStorageView>,
-    /// What it produces each day, while active.
-    pub produces: Vec<ResourceAmountView>,
+    /// What it is producing; `None` if it produces nothing.
+    pub production: Option<ProductionView>,
     /// Who works it: how many of each class it needs.
     pub workers: Vec<WorkersView>,
     /// How many workers it got today, out of how many it needs.
@@ -59,6 +60,25 @@ pub struct BuildingView {
 pub enum BuildingStatusView {
     Active,
     Inactive,
+}
+
+/// What a building is producing, and what comes in next.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProductionView {
+    /// Days each of them takes to make a batch, taking turns; `None` if it produces by season.
+    pub per_days: Option<u32>,
+    /// What all of them make in those days, or in a season, with all the work done.
+    pub full: Vec<ResourceAmountView>,
+    /// Days until the next batch or harvest comes in, or, if nothing grows, until it sows.
+    pub days_left: u32,
+    /// How many of them bring it in; 0 for a seasonal building with nothing growing.
+    pub ready: u32,
+    /// What they will bring in if all the work is done from here on; empty if nothing grows.
+    pub expected: Vec<ResourceAmountView>,
+    /// For a seasonal building, the date `days_left` counts to.
+    pub day: Option<u32>,
+    pub month_name: Option<String>,
 }
 
 /// What a building holds of one resource in its internal storage, out of its room for it.
@@ -92,6 +112,46 @@ impl BuildingKindRefView {
                 .get::<BuildingKindProduces>()
                 .map(|p| p.0.iter().filter_map(|a| ResourceRefView::of(world, a.resource)).collect())
                 .unwrap_or_default(),
+        })
+    }
+}
+
+impl ProductionView {
+    /// What `count` buildings of `kind` are producing, given their cycle or crop.
+    fn of(world: &World, kind: EntityRef, count: u32, cycle: Option<&BuildingCycle>, crop: Option<&BuildingCrop>) -> Option<Self> {
+        let produces = kind.get::<BuildingKindProduces>()?;
+        let amounts = |buildings: u32, share: f32| -> Vec<ResourceAmountView> {
+            let of = |a: &ResourceAmount| ResourceAmountView::of(world, a.resource, scale(a.amount * buildings, share.min(1.0)));
+            produces.0.iter().filter(|_| buildings > 0).filter_map(of).collect()
+        };
+        let full = amounts(count, 1.0);
+
+        // All year round: the next day on which any of them finish.
+        if let Some(cycle) = cycle {
+            let per_days = kind.get::<BuildingKindPerDays>()?.0;
+            let days_left = (1..=per_days).find(|&ahead| cycle.due(count, ahead) > 0)?;
+            let ready = cycle.due(count, days_left);
+            let expected = amounts(ready, cycle.share(days_left));
+            return Some(ProductionView { per_days: Some(per_days), full, days_left, ready, expected, day: None, month_name: None });
+        }
+
+        // By season: the harvest, or the next sowing if nothing grows. The harvest day itself adds
+        // no work.
+        let season = kind.get::<BuildingKindSeason>()?;
+        let calendar = world.resource::<Calendar>();
+        let worked = crop.and_then(|c| c.0);
+        let date = if worked.is_some() { season.harvest } else { season.sow };
+        let days_left = calendar.days_until(world.resource::<GameDate>().year_day(), date);
+        let ready = worked.map_or(0, |_| count);
+        let share = worked.map_or(0.0, |w| (w + (days_left - 1) as f32) / calendar.days_until(season.sow, season.harvest) as f32);
+        Some(ProductionView {
+            per_days: None,
+            full,
+            days_left,
+            ready,
+            expected: amounts(ready, share),
+            day: Some(date.day),
+            month_name: calendar.month(date.month).map(|m| m.name.clone()),
         })
     }
 }
@@ -148,10 +208,7 @@ impl BuildingView {
                         .collect()
                 })
                 .unwrap_or_default(),
-            produces: kind
-                .get::<BuildingKindProduces>()
-                .map(|p| p.0.iter().filter_map(|a| ResourceAmountView::of(world, a.resource, a.amount * count)).collect())
-                .unwrap_or_default(),
+            production: ProductionView::of(world, kind, count, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()),
             workers: kind
                 .get::<BuildingKindWorkers>()
                 .map(|w| {
