@@ -6,9 +6,7 @@
         land: "kingsmouth",
         position: (588, 462),
         buildings: [
-            (kind: "carters_yard", count: 6),
-            (kind: "stewards_office", enabled: false, treasury: { "gold": 450000, "silver": 400000, "copper": 1000000 }),
-            (kind: "port", enabled: false),
+            (kind: "stewards_office", treasury: { "gold": 450000, "silver": 400000, "copper": 1000000 }),
             (kind: "market", count: 9),
             (kind: "farm", count: 280, worked_days: 93),
             (kind: "logging_camp", count: 2),
@@ -22,8 +20,7 @@
         land: "westreach",
         position: (152, 552),
         buildings: [
-            (kind: "carters_yard", count: 4),
-            (kind: "stewards_office", enabled: false, treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
+            (kind: "stewards_office", treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
             (kind: "market"),
             (kind: "farm", count: 7, worked_days: 93),
             (kind: "pasture", count: 50),
@@ -36,8 +33,7 @@
         land: "thornmark",
         position: (750, 165),
         buildings: [
-            (kind: "carters_yard", count: 8),
-            (kind: "stewards_office", enabled: false, treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
+            (kind: "stewards_office", treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
             (kind: "market", count: 2),
             (kind: "farm", count: 12, worked_days: 93),
             (kind: "logging_camp", count: 1),
@@ -52,7 +48,6 @@
         land: "brightvale",
         position: (395, 532),
         buildings: [
-            (kind: "carters_yard", count: 16),
             (kind: "market", count: 7),
             (kind: "farm", count: 230, worked_days: 93),
             (kind: "logging_camp", count: 2),
@@ -66,7 +61,6 @@
         land: "ashwood",
         position: (633, 285),
         buildings: [
-            (kind: "carters_yard", count: 8),
             (kind: "market", count: 2),
             (kind: "farm", count: 55, worked_days: 93),
             (kind: "logging_camp", count: 8),
@@ -79,7 +73,6 @@
         land: "emberfell",
         position: (112, 590),
         buildings: [
-            (kind: "carters_yard", count: 6),
             (kind: "market"),
             (kind: "farm", count: 3, worked_days: 93),
             (kind: "logging_camp", count: 20),
@@ -92,7 +85,6 @@
         land: "greyspire",
         position: (527, 410),
         buildings: [
-            (kind: "carters_yard", count: 6),
             (kind: "market", count: 2),
             (kind: "farm", count: 15, worked_days: 93),
             (kind: "logging_camp", count: 1),

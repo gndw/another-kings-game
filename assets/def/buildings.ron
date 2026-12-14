@@ -1,26 +1,12 @@
 // All values are for one building. Wages follow from the prices in resources.ron.
 [
     (
-        id: "carters_yard",
-        name: "Carters' Yard",
-        description: "Carters and their carts. They carry nothing yet.",
-        is_need_ground: false,
-        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-    ),
-    (
         id: "stewards_office",
         name: "Steward's Office",
         description: "Holds the kingdom's treasury.",
         is_need_ground: false,
         stewards: true,
         workers: [(population: "peasant", count: 10, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-    ),
-    (
-        id: "port",
-        name: "Port",
-        description: "Quays for ships from overseas. Nothing is traded there yet.",
-        is_need_ground: false,
-        workers: [(population: "peasant", count: 50, wage: { "gold": 1, "silver": 1, "copper": 5 })],
     ),
     (
         id: "market",
