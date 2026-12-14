@@ -1,6 +1,6 @@
 //! A construction site: one more building of a kind its settlement already has, ordered by the player
-//! (`Simulation::build`). What it takes is its kind's `BuildingKindConstruction`. First carts bring its
-//! materials (`supplying_sites`), then builders, households without a job, work on it
+//! (`Simulation::build`). What it takes is its kind's `BuildingKindConstruction`. First its materials
+//! come from the storehouses (`supplying_sites`), then builders, households without a job, work on it
 //! (`raising_buildings`); once done, the `BuildingCount` goes up by one and the site is gone.
 
 use std::collections::BTreeMap;

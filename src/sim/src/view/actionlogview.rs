@@ -23,7 +23,7 @@ pub struct ActionLogEntryView {
     pub building: String,
     pub kind: ActionKindView,
     pub goods: Vec<ResourceAmountView>,
-    /// For `delivered` and `supplied`: the name of the building the goods went to.
+    /// For `supplied`: the name of the building the goods went to.
     pub to: Option<String>,
     /// For `shipped`: the name of the town the goods went to; for `received`, the one they came
     /// from.
@@ -32,8 +32,6 @@ pub struct ActionLogEntryView {
     pub other_kingdom: Option<String>,
     /// The money paid, for trade, wages and what the market sold.
     pub money: Option<Vec<CoinsView>>,
-    /// For `hired` and `letGo`: how many extra workers.
-    pub workers: Option<u32>,
     /// For `built`: how many buildings.
     pub count: Option<u32>,
 }
@@ -45,10 +43,7 @@ pub enum ActionKindView {
     Produced,
     Rotted,
     Paid,
-    Hired,
-    LetGo,
     Retailed,
-    Delivered,
     Supplied,
     Built,
     Shipped,
@@ -83,10 +78,7 @@ impl ActionLogEntryView {
                     Action::Produced(g) => (ActionKindView::Produced, g, None, None),
                     Action::Rotted(g) => (ActionKindView::Rotted, g, None, None),
                     Action::Paid { .. } => (ActionKindView::Paid, &nothing, None, None),
-                    Action::Hired { .. } => (ActionKindView::Hired, &nothing, None, None),
-                    Action::LetGo { .. } => (ActionKindView::LetGo, &nothing, None, None),
                     Action::Retailed { goods, .. } => (ActionKindView::Retailed, goods, None, None),
-                    Action::Delivered { to, goods } => (ActionKindView::Delivered, goods, building_name(*to), None),
                     Action::Supplied { to, goods } => (ActionKindView::Supplied, goods, building_name(*to), None),
                     Action::Built { .. } => (ActionKindView::Built, &nothing, None, None),
                     Action::Shipped { to, goods } => (ActionKindView::Shipped, goods, None, settlement_name(*to)),
@@ -116,10 +108,6 @@ impl ActionLogEntryView {
                     other_settlement,
                     other_kingdom,
                     money,
-                    workers: match e.action {
-                        Action::Hired { workers } | Action::LetGo { workers } => Some(workers),
-                        _ => None,
-                    },
                     count: match e.action {
                         Action::Built { count } => Some(count),
                         _ => None,

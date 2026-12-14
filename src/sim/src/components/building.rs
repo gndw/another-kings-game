@@ -62,17 +62,6 @@ impl BuildingStaff {
     }
 }
 
-/// Jobs it opens for a while when it has more to do than its own workers can (`opening_extra_jobs`), taken by
-/// households without one. Only on carters' yards.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct BuildingExtraJobs {
-    /// How many there are, and how many are taken.
-    pub open: u32,
-    pub filled: u32,
-    /// For how many more days it keeps them at least.
-    pub days_left: u32,
-}
-
 /// How well its workers work today, 1 being a full day's work: the average of their `HouseholdEfficiency`
 /// (`measuring_efficiency`). It scales what the building produces, moves
 /// or ships in a day, and how well storehouses keep goods from rotting. One short of what it consumes
@@ -81,20 +70,20 @@ pub struct BuildingExtraJobs {
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct BuildingEfficiency(pub f32);
 
-/// How many goods it can handle today, and how many it has: a carters' yard by carting them between the
-/// town's buildings, a market by selling them to the town's households. A steward's office handles carts
-/// instead: how many of its kingdom's are on the road, out of how many it can direct. Only on those three;
-/// renewed each day (`renewing_logistics`).
+/// How much it can handle today, and how much it has: the goods a market sells to the town's households, the
+/// carts of a carters' yard that are on the road, out of those it has drivers for, and those of the whole kingdom
+/// out of how many its steward's office can direct. Only on those three; renewed each day
+/// (`renewing_logistics`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BuildingLogistics {
     /// Its kind's `BuildingKindLogistics` times its count, its share of workers and their efficiency; for a
-    /// carters' yard, what the carts that are home move in a day (`BuildingKindCarts`).
+    /// carters' yard, its workers, each with a cart.
     pub capacity: u32,
     pub used: u32,
 }
 
 impl BuildingLogistics {
-    /// How many goods it can still handle today.
+    /// How much it can still handle today.
     pub fn left(&self) -> u32 {
         self.capacity.saturating_sub(self.used)
     }
@@ -107,18 +96,6 @@ pub struct BuildingCartsAway {
     /// All of them, those with goods to sell overseas (`ConvoyErrand::Export`) too.
     pub total: u32,
     pub exporting: u32,
-}
-
-/// What the carts moved today, by errand, in goods; together what its `BuildingLogistics` has used. Only on
-/// carters' yards.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct BuildingErrands {
-    /// From the storehouses to the market's shelves (`stocking_markets`).
-    pub market: u32,
-    /// From the storehouses to buildings that consume something (`feeding_buildings`).
-    pub supplies: u32,
-    /// From the buildings that made them to the storehouses (`collecting_production`).
-    pub collecting: u32,
 }
 
 /// How much of what it consumes it had today, from 0 to 1: the smallest share of any need
@@ -219,7 +196,7 @@ impl BuildingStockpile {
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingExpected(pub BTreeMap<Entity, u32>);
 
-/// What has rotted of each resource but is less than one whole good yet, so not lost so far, by resource entity.
+/// What has rotted or been lost of each resource but is less than one whole good yet, so not lost so far, by resource entity.
 /// Only on storage buildings (`rotting_stockpiles`).
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingRot(pub BTreeMap<Entity, f32>);
@@ -286,40 +263,6 @@ impl BuildingMarket {
     pub fn traded(&mut self, resource: Entity, amount: u32) {
         take(&mut self.supply, resource, amount);
         take(&mut self.demand, resource, amount);
-    }
-}
-
-/// What a building holds of its own, amount by resource entity: what was delivered for it
-/// to consume, and its output, until the carts collect it. Each resource up to its kind's
-/// `BuildingKindInternalStorage` capacity times its count. A market's are its shelves, up to
-/// `BuildingKindMarketplace::shelves_for`. Only on buildings that produce, consume or sell; starts empty, but for a market's
-/// `shelves` in `settlements.ron`.
-#[derive(Component, Debug, Clone, Default)]
-pub struct BuildingInternalStorage(pub BTreeMap<Entity, u32>);
-
-impl BuildingInternalStorage {
-    pub fn get(&self, resource: Entity) -> u32 {
-        self.0.get(&resource).copied().unwrap_or(0)
-    }
-
-    /// Whether it holds at least each `(resource, amount)`.
-    pub fn holds(&self, needs: &[(Entity, u32)]) -> bool {
-        needs.iter().all(|&(r, n)| self.get(r) >= n)
-    }
-
-    /// Put in up to `amount` of `resource`, as far as `capacity` (for that resource) allows;
-    /// returns how much went in.
-    pub fn put(&mut self, resource: Entity, amount: u32, capacity: u32) -> u32 {
-        let put = amount.min(capacity.saturating_sub(self.get(resource)));
-        if put > 0 {
-            *self.0.entry(resource).or_default() += put;
-        }
-        put
-    }
-
-    /// Take out up to `amount` of `resource`; returns how much came out.
-    pub fn take(&mut self, resource: Entity, amount: u32) -> u32 {
-        take(&mut self.0, resource, amount)
     }
 }
 
@@ -393,14 +336,14 @@ impl BuildingHistory {
 pub struct BuildingDay {
     pub produced: BTreeMap<Entity, u32>,
     pub consumed: BTreeMap<Entity, u32>,
-    /// What rotted in it, if it stores goods.
+    /// What rotted in it or was lost for lack of room, if it stores goods.
     pub rotted: BTreeMap<Entity, u32>,
     pub sold: BTreeMap<Entity, u32>,
     pub bought: BTreeMap<Entity, u32>,
     /// The money for what it sold and bought, in the smallest coin.
     pub earned: u64,
     pub spent: u64,
-    /// The goods it handled out of how many it could: its `BuildingLogistics`, or a port's cargo.
+    /// How much it handled out of how much it could: its `BuildingLogistics`, or a port's cargo.
     pub moved: BuildingLogistics,
     /// Its `BuildingEfficiency`, if it has one.
     pub efficiency: Option<f32>,

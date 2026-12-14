@@ -171,9 +171,6 @@ pub struct HouseholdNeedsDef {
 pub struct WorkersDef {
     pub population: String,
     pub count: u32,
-    /// How many more it may take on for a while; only for a carters' yard.
-    #[serde(default)]
-    pub extra: u32,
     /// What each is paid a day: how many coins of each currency, by `id`.
     pub wage: BTreeMap<String, u64>,
 }
@@ -206,11 +203,10 @@ pub struct BuildingDef {
     /// For the storage building that keeps its town's reserves: how many days of the town's needs.
     #[serde(default)]
     pub reserve_days: Option<u32>,
-    /// Next to `reserve_days`: the most of the storehouses' capacity (0 to 1) that goods the town keeps no
-    /// reserve of may fill.
+    /// Next to `capacity`: the share (0 to 1) of what doesn't fit that is lost each day.
     #[serde(default)]
-    pub unneeded_goods_share: Option<f32>,
-    /// For the carters' yard: the carts that move goods between the town's buildings, one for each worker.
+    pub overflow_loss_a_day: Option<f32>,
+    /// For the carters' yard: the carts that take goods to and from other towns, one for each worker.
     #[serde(default)]
     pub carts: Option<CartsDef>,
     /// For the steward's office: how many carts on the road one can direct at once, with all its workers at
@@ -257,28 +253,18 @@ pub struct RequirementsDef {
     pub materials: Vec<ResourceAmountDef>,
 }
 
-/// The carts of a carters' yard: how many goods one takes at a time, driven by a worker of efficiency 1,
-/// and how many times a day it goes back and forth within its town.
+/// The carts of a carters' yard: how many goods one takes at a time, driven by a worker of efficiency 1, and the
+/// share of them that may take goods to a port.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct CartsDef {
     pub load: u32,
-    pub trips_per_day: u32,
-    /// When its own carts would need longer to collect what waits, it takes on extra workers, for at least
-    /// `hire_for_days`.
-    pub clear_within_days: u32,
-    pub hire_for_days: u32,
-    /// The share of its own carts that never leave town, and the share of the others that may take goods to a
-    /// port.
-    pub home_share: f32,
     pub export_share: f32,
 }
 
-/// A market: how many goods one can sell a day, with all its workers at efficiency 1, and how many its
-/// shelves hold.
+/// A market: how many goods one can sell a day, with all its workers at efficiency 1.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct MarketDef {
     pub sales_per_day: u32,
-    pub shelves: u32,
 }
 
 /// How a port trades overseas: the goods one ships a day, and the shares of a resource's price it
@@ -406,12 +392,9 @@ pub struct SettlementBuildingDef {
     #[serde(default)]
     pub treasury: Option<BTreeMap<String, u64>>,
     /// The goods it starts with, by resource `id`; only storage buildings (with `capacity`) have
-    /// one, and it must fit in the building.
+    /// one. What doesn't fit in the building is soon lost.
     #[serde(default)]
     pub stockpile: BTreeMap<String, u32>,
-    /// For the market: the goods on its shelves, by resource `id`.
-    #[serde(default)]
-    pub shelves: BTreeMap<String, u32>,
     /// For the carters' yard: its carts that are on the road to other towns with goods, or to fetch some.
     #[serde(default)]
     pub convoys: Vec<ConvoyDef>,
@@ -833,23 +816,23 @@ impl DataDef {
             if b.reserve_days.is_some() && b.capacity.is_none() {
                 problems.push(format!("building `{}` has `reserve_days`, but only a storage building (with `capacity`) keeps reserves", b.id));
             }
-            if b.reserve_days.is_some() != b.unneeded_goods_share.is_some() {
-                problems.push(format!("building `{}` needs both `reserve_days` and `unneeded_goods_share`, or neither", b.id));
+            if b.capacity.is_some() != b.overflow_loss_a_day.is_some() {
+                problems.push(format!("building `{}` needs both `capacity` and `overflow_loss_a_day`, or neither", b.id));
             }
-            if let Some(s) = b.unneeded_goods_share.filter(|s| !(0.0..=1.0).contains(s)) {
-                problems.push(format!("building `{}` has `unneeded_goods_share` {s}; it must be from 0 to 1", b.id));
+            if let Some(s) = b.overflow_loss_a_day.filter(|s| !(0.0..=1.0).contains(s)) {
+                problems.push(format!("building `{}` has `overflow_loss_a_day` {s}; it must be from 0 to 1", b.id));
             }
-            if b.carts.is_some_and(|c| c.load == 0 || c.trips_per_day == 0 || c.clear_within_days == 0 || c.hire_for_days == 0) {
-                problems.push(format!("building `{}` has `carts` that move nothing; `load`, `trips_per_day`, `clear_within_days` and `hire_for_days` must be above 0", b.id));
+            if b.carts.is_some_and(|c| c.load == 0) {
+                problems.push(format!("building `{}` has `carts` that move nothing; `load` must be above 0", b.id));
             }
-            if b.carts.is_some_and(|c| [c.home_share, c.export_share].iter().any(|s| !(0.0..=1.0).contains(s))) {
-                problems.push(format!("building `{}` has `carts` with a `home_share` or `export_share` that isn't between 0 and 1", b.id));
+            if b.carts.is_some_and(|c| !(0.0..=1.0).contains(&c.export_share)) {
+                problems.push(format!("building `{}` has `carts` with an `export_share` that isn't between 0 and 1", b.id));
             }
             if b.carts.is_some() && b.workers.is_empty() {
                 problems.push(format!("building `{}` has `carts`, one for each worker, so it needs `workers`", b.id));
             }
-            if b.market.is_some_and(|m| m.sales_per_day == 0 || m.shelves == 0) {
-                problems.push(format!("building `{}` is a `market` that sells nothing; `sales_per_day` and `shelves` must be above 0", b.id));
+            if b.market.is_some_and(|m| m.sales_per_day == 0) {
+                problems.push(format!("building `{}` is a `market` that sells nothing; `sales_per_day` must be above 0", b.id));
             }
             if b.market.is_some() && !(b.produces.is_empty() && b.consumes.is_empty()) {
                 problems.push(format!("building `{}` is a market, so it can't produce or consume anything", b.id));
@@ -892,9 +875,6 @@ impl DataDef {
             if b.building_requirements.days == 0 || b.building_requirements.workers.is_empty() {
                 problems.push(format!("building `{}` `building_requirements` need `days` above 0 and `workers`", b.id));
             }
-            if b.building_requirements.workers.iter().any(|w| w.extra > 0) {
-                problems.push(format!("building `{}` `building_requirements` can't have `extra` workers", b.id));
-            }
             if b.is_buildable && (b.is_need_ground || b.season.is_some() || b.stewards) {
                 problems.push(format!("building `{}` can't be `is_buildable`: not supported yet for buildings that need ground or have a season, and a kingdom has only one steward's office", b.id));
             }
@@ -904,9 +884,6 @@ impl DataDef {
                 }
                 if w.count == 0 {
                     problems.push(format!("building `{}` has 0 `{}` workers; leave them out instead", b.id, w.population));
-                }
-                if w.extra > 0 && b.carts.is_none() {
-                    problems.push(format!("building `{}` has `extra` `{}` workers, but only a carters' yard takes them on", b.id, w.population));
                 }
                 check_coins(&mut problems, &format!("building `{}` `{}` wage", b.id, w.population), &w.wage);
             }
@@ -1031,32 +1008,8 @@ impl DataDef {
                             problems.push(format!("{what} has 0 of `{resource}`; leave it out instead"));
                         }
                     }
-                    let stocked: u32 = sb.stockpile.values().sum();
-                    match b.capacity.map(|c| c * sb.count) {
-                        None => problems.push(format!("{what}: only storage buildings (with `capacity`) hold a stockpile")),
-                        Some(holds) if stocked > holds => {
-                            problems.push(format!("{what} has {stocked} goods, but {} of them hold only {holds}", sb.count))
-                        }
-                        Some(_) => {}
-                    }
-                }
-                if !sb.shelves.is_empty() {
-                    let what = format!("settlement `{}` building `{}` `shelves`", s.id, sb.kind);
-                    for (resource, &amount) in &sb.shelves {
-                        if !resource_ids.contains(resource.as_str()) {
-                            problems.push(format!("{what} have unknown resource `{resource}`"));
-                        }
-                        if amount == 0 {
-                            problems.push(format!("{what} have 0 of `{resource}`; leave it out instead"));
-                        }
-                    }
-                    let stocked: u32 = sb.shelves.values().sum();
-                    match b.market.map(|m| m.shelves * sb.count) {
-                        None => problems.push(format!("{what}: only markets have any")),
-                        Some(holds) if stocked > holds => {
-                            problems.push(format!("{what} have {stocked} goods, but {} of them hold only {holds}", sb.count))
-                        }
-                        Some(_) => {}
+                    if b.capacity.is_none() {
+                        problems.push(format!("{what}: only storage buildings (with `capacity`) hold a stockpile"));
                     }
                 }
                 if !sb.convoys.is_empty() {
@@ -1065,10 +1018,9 @@ impl DataDef {
                         None => problems.push(format!("{what} has `convoys`, but only a carters' yard may")),
                         Some(c) => {
                             let carters = b.workers.iter().map(|w| w.count).sum::<u32>() * sb.count;
-                            let may_leave = (carters as f32 * (1.0 - c.home_share)) as u32;
                             let away: u32 = sb.convoys.iter().map(|v| v.carts).sum();
-                            if away > may_leave {
-                                problems.push(format!("{what} has {away} carts in `convoys`, but only {may_leave} may leave town"));
+                            if away > carters {
+                                problems.push(format!("{what} has {away} carts in `convoys`, but drivers for only {carters}"));
                             }
                             for v in sb.convoys.iter().filter(|v| v.amount > scale(v.carts * c.load, highest_efficiency)) {
                                 problems.push(format!("{what} convoy to `{}` has {} goods, too many for {} carts", v.to, v.amount, v.carts));
@@ -1433,10 +1385,9 @@ impl DataDef {
             population_entity.insert(p.id.as_str(), population);
         }
         let groups = |list: &[WorkersDef]| -> Vec<WorkerGroup> {
-            let of = |w: &WorkersDef| WorkerGroup { population: population_entity[w.population.as_str()], count: w.count, extra: w.extra, wage: coinage.worth(&coins(&w.wage)) };
+            let of = |w: &WorkersDef| WorkerGroup { population: population_entity[w.population.as_str()], count: w.count, wage: coinage.worth(&coins(&w.wage)) };
             list.iter().map(of).collect()
         };
-        let highest = lifestyle_entity.values().map(|(_, e)| *e).fold(1.0, f32::max);
         let mut building_kind_entity = HashMap::new();
         for b in &self.buildings {
             let mut kind = world.spawn((
@@ -1464,30 +1415,17 @@ impl DataDef {
             if !b.consumes.is_empty() {
                 kind.insert(BuildingKindConsumes(amounts(&b.consumes)));
             }
-            // Internal storage holds exactly one batch or harvest, made as efficiently as any lifestyle
-            // allows, and a day of what it consumes.
-            let mut storage: Vec<ResourceAmount> = Vec::new();
-            let output = amounts(&b.produces).into_iter().map(|a| ResourceAmount { amount: scale(a.amount, highest), ..a });
-            for a in output.chain(amounts(&b.consumes)) {
-                match storage.iter_mut().find(|s| s.resource == a.resource) {
-                    Some(s) => s.amount += a.amount,
-                    None => storage.push(a),
-                }
-            }
-            if !storage.is_empty() {
-                kind.insert(BuildingKindInternalStorage(storage));
-            }
-            if let (Some(days), Some(share)) = (b.reserve_days, b.unneeded_goods_share) {
-                kind.insert((BuildingKindReserveDays(days), BuildingKindUnneededGoodsShare(share)));
+            if let Some(days) = b.reserve_days {
+                kind.insert(BuildingKindReserveDays(days));
             }
             if let Some(c) = b.carts {
-                kind.insert(BuildingKindCarts { load: c.load, trips_per_day: c.trips_per_day, clear_within_days: c.clear_within_days, hire_for_days: c.hire_for_days, home_share: c.home_share, export_share: c.export_share });
+                kind.insert(BuildingKindCarts { load: c.load, export_share: c.export_share });
             }
             if let Some(carts) = b.directs_carts {
                 kind.insert(BuildingKindLogistics(carts));
             }
             if let Some(m) = b.market {
-                kind.insert((BuildingKindMarketplace { shelves: m.shelves }, BuildingKindLogistics(m.sales_per_day)));
+                kind.insert((BuildingKindMarketplace, BuildingKindLogistics(m.sales_per_day)));
             }
             if b.stewards {
                 kind.insert(BuildingKindStewardship);
@@ -1506,8 +1444,8 @@ impl DataDef {
             if b.is_buildable {
                 kind.insert(BuildingKindBuildable);
             }
-            if let Some(capacity) = b.capacity {
-                kind.insert(BuildingKindCapacity(capacity));
+            if let (Some(capacity), Some(loss)) = (b.capacity, b.overflow_loss_a_day) {
+                kind.insert((BuildingKindCapacity(capacity), BuildingKindOverflowLoss(loss)));
             }
             building_kind_entity.insert(b.id.as_str(), kind.id());
         }
@@ -1563,13 +1501,13 @@ impl DataDef {
                 if kind.is_some_and(|k| k.port.is_some()) {
                     building.insert(BuildingMarket::default());
                 }
-                // How many goods the carts can move, the steward can trade and the market can sell is renewed
-                // each day.
+                // How many carts the yard and the steward can send and how much the market can sell is renewed each
+                // day.
                 if kind.is_some_and(|k| k.carts.is_some() || k.directs_carts.is_some() || k.market.is_some()) {
                     building.insert(BuildingLogistics::default());
                 }
                 if kind.is_some_and(|k| k.carts.is_some()) {
-                    building.insert((BuildingErrands::default(), BuildingExtraJobs::default(), BuildingCartsAway::default()));
+                    building.insert(BuildingCartsAway::default());
                 }
                 // How efficient the workers are is worked out each day, where it makes a difference.
                 if kind.is_some_and(|k| {
@@ -1587,10 +1525,6 @@ impl DataDef {
                 // Nothing is short before the first day.
                 if kind.is_some_and(|k| !k.consumes.is_empty()) {
                     building.insert(BuildingSupplied(1.0));
-                }
-                // Internal storage starts empty; a market has its `shelves`.
-                if kind.is_some_and(|k| !k.produces.is_empty() || !k.consumes.is_empty() || k.market.is_some()) {
-                    building.insert(BuildingInternalStorage(amounts_by_id(&b.shelves)));
                 }
                 // Storage buildings hold goods, starting from their `stockpile`.
                 let stockpile = amounts_by_id(&b.stockpile);

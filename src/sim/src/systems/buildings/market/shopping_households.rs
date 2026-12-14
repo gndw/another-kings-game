@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 
-use crate::systems::KingdomTreasuries;
+use crate::systems::{KingdomStores, KingdomTreasuries};
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 use crate::resources::{Calendar, Coinage, GameDate, YearDay};
@@ -28,9 +28,9 @@ pub fn shopping_households(
     populations: Query<&PopulationLifestyles>,
     lifestyles: Query<&LifestyleNeeds>,
     mut households: Query<(&HouseholdClass, &HouseholdSize, &mut HouseholdLifestyle, &mut HouseholdInventory, &mut HouseholdCoins)>,
-    mut shelves: Query<&mut BuildingInternalStorage>,
     mut logistics: Query<&mut BuildingLogistics>,
     employees: Query<&BuildingHouseholds>,
+    mut stores: KingdomStores,
     mut treasuries: KingdomTreasuries,
     mut log: MessageWriter<ActionMessage>,
 ) {
@@ -41,9 +41,10 @@ pub fn shopping_households(
             .find(|&b| buildings.get(b).is_ok_and(|(kind, staff)| markets.contains(kind.0) && staff.share() > 0.0));
         let mut treasury = treasuries.of(settlement);
 
-        // What it has for sale: everything on its shelves. Nothing if there is nowhere to buy.
+        // What it has for sale: everything in the town's storehouses. Nothing if there is nowhere to buy.
+        let town = stores.town(settlement);
         let mut stock: BTreeMap<Entity, u32> =
-            market.filter(|_| treasury.is_some()).and_then(|m| shelves.get(m).ok()).map(|s| s.0.clone()).unwrap_or_default();
+            town.as_ref().filter(|_| market.is_some() && treasury.is_some()).map(|t| stores.goods(t)).unwrap_or_default();
 
         // How many goods the market can still sell today, as far as its workers get.
         let mut left = market.and_then(|m| logistics.get(m).ok()).map_or(0, |l| l.left());
@@ -141,10 +142,10 @@ pub fn shopping_households(
             logistics.used += sold.values().sum::<u32>();
         }
 
-        // Take what was sold off the shelves.
-        if let Some(mut shelves) = market.and_then(|m| shelves.get_mut(m).ok()) {
+        // Take what was sold out of the storehouses.
+        if let Some(town) = &town {
             for (&r, &n) in &sold {
-                shelves.take(r, n);
+                stores.withdraw(town, r, n);
             }
         }
 

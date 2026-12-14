@@ -68,7 +68,7 @@ pub fn trading_port(
             let want = if stores.stocked(towns, resource) < TOO_SHORT_TO_WAIT { want } else { want.saturating_sub(others) };
             let price = price.0 as f64 * kind.buys_at;
             let amount = want.min(cargo).min(stores.room(port_town)).min(affordable(money, price));
-            let amount = stores.put(port_town, resource, amount, Origin::Overseas);
+            stores.put(port_town, resource, amount, Origin::Overseas);
             cargo -= amount;
             money -= cost(amount, price);
             spent += cost(amount, price);

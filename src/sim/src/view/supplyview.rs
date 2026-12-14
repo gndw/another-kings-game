@@ -18,6 +18,8 @@ pub struct SupplyView {
     pub name: String,
     /// What its households can buy with their wages and what its buildings consume.
     pub uses: u32,
+    /// How much of that its households buy.
+    pub household_uses: u32,
     /// What its buildings make with the workers and efficiency they have today, a harvest spread over the
     /// whole year.
     pub makes: u32,
@@ -66,6 +68,7 @@ impl SupplyView {
                     id: r.id,
                     name: r.name,
                     uses,
+                    household_uses: world.get::<BuildingNeeds>(keeper).and_then(|n| n.households.get(&resource).copied()).unwrap_or(0),
                     makes: makes.get(&resource).map_or(0, |n| n.round() as u32),
                     from_kingdom: a_day(resource, |d| &d.kingdom),
                     from_abroad: a_day(resource, |d| &d.abroad),

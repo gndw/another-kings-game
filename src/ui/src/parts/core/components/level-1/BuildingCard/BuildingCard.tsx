@@ -93,7 +93,6 @@ const BuildingCard = ({ building, settlement, onBuild }: BuildingCardProps) => {
           <Section title="Effect" aside={sites.length > 0 ? "once all are built" : "once built"}>
             <dl className="flex flex-col gap-0.5">
               {construction.adds.sales !== null && <Row name="Can sell a day">{change(construction.adds.sales)} goods</Row>}
-              {construction.adds.shelves !== null && <Row name="Shelves hold">{change(construction.adds.shelves)} goods</Row>}
               <Row name="Jobs">{change(construction.adds.jobs)}</Row>
               <Row name="Wages a day">
                 <span className="inline-flex gap-1">+<CoinAmounts coins={times(construction.adds.wages, sites.length + count)} /></span>

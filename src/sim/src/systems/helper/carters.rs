@@ -76,26 +76,19 @@ impl Carters<'_, '_> {
         self.settlements.get(settlement).ok()?.iter().find(|&b| self.yards.contains(b))
     }
 
-    /// The carts `town` can spare today, as far as the steward in `office` can still direct more. Some always
-    /// stay in town, and goods to `export` get only part of the rest.
+    /// The carts `town` can spare today: those at home, as far as the steward in `office` can still direct more.
+    /// Only part of them may take goods to `export`.
     pub fn crew(&self, office: Entity, town: &Town, export: bool) -> Crew {
         let Some((of_kind, staff, efficiency, logistics, away)) = self.yard(town.settlement).and_then(|y| self.yards.get(y).ok()) else {
             return Crew::default();
         };
         let Ok(kind) = self.kinds.get(of_kind.0) else { return Crew::default() };
-
-        // Only its own carters leave town: those hired for a while stay.
-        let may_leave = staff.assigned as f32 * (1.0 - kind.home_share);
-        let mut carts = (may_leave as u32).saturating_sub(away.total);
+        let mut carts = logistics.left();
         if export {
-            carts = carts.min(((may_leave * kind.export_share) as u32).saturating_sub(away.exporting));
+            carts = carts.min(((staff.assigned as f32 * kind.export_share) as u32).saturating_sub(away.exporting));
         }
-
-        // And only those that haven't worked in town today.
-        let a_day = scale(kind.load * kind.trips_per_day, efficiency.0);
-        let idle = logistics.left() / a_day.max(1);
         let directed = self.offices.get(office).map_or(0, |o| o.left());
-        Crew { carts: carts.min(idle).min(directed), load: scale(kind.load, efficiency.0) }
+        Crew { carts: carts.min(directed), load: scale(kind.load, efficiency.0) }
     }
 
     /// Put carts on the road, with the goods taken from the storehouses they come from. Returns how much they
@@ -118,9 +111,8 @@ impl Carters<'_, '_> {
 
         // The carts leave town, and the steward has that many more to look after.
         let carts = amount.div_ceil(crew.load);
-        if let Ok((of_kind, _, efficiency, mut logistics, mut away)) = self.yards.get_mut(yard) {
-            let a_day = self.kinds.get(of_kind.0).map_or(0, |k| scale(k.load * k.trips_per_day, efficiency.0));
-            logistics.capacity = logistics.capacity.saturating_sub(a_day * carts);
+        if let Ok((_, _, _, mut logistics, mut away)) = self.yards.get_mut(yard) {
+            logistics.used += carts;
             away.total += carts;
             if errand == ConvoyErrand::Export {
                 away.exporting += carts;

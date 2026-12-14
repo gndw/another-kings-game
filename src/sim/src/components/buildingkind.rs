@@ -5,12 +5,9 @@
 //! Which components a kind has says what it does, so systems pick kinds by querying for them:
 //! `BuildingKindGround` + `BuildingKindAcres` if it needs ground, `BuildingKindProduces` if it
 //! produces, `BuildingKindConsumes` if it consumes, `BuildingKindWorkers` if it has workers,
-//! `BuildingKindInternalStorage` if it holds goods of its own, `BuildingKindCapacity` if it
-//! stores for the settlement (+ `BuildingKindReserveDays` if it keeps its reserves), `BuildingKindCarts`
+//! `BuildingKindCapacity` + `BuildingKindOverflowLoss` if it stores for the settlement (+ `BuildingKindReserveDays` if it keeps its reserves), `BuildingKindCarts`
 //! if it has carts, `BuildingKindMarketplace` if it sells to households, `BuildingKindStewardship` if it
 //! runs a kingdom's trade.
-
-use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 
@@ -71,11 +68,6 @@ impl BuildingKindWorkers {
     pub fn wage(&self, population: Entity) -> u64 {
         self.0.iter().find(|g| g.population == population).map_or(0, |g| g.wage)
     }
-
-    /// How many more workers `count` buildings may take on for a while (`BuildingExtraJobs`).
-    pub fn extra(&self, count: u32) -> u32 {
-        self.0.iter().map(|g| g.extra * count).sum()
-    }
 }
 
 /// Some workers of one population class, one from each household.
@@ -86,40 +78,15 @@ pub struct WorkerGroup {
     /// The population class entity.
     pub population: Entity,
     pub count: u32,
-    /// How many more it may take on for a while when there is too much to do.
-    pub extra: u32,
 }
 
-/// What it can hold of its own, as (resource, capacity): always room for one batch or harvest
-/// of what it produces, made as efficiently as any lifestyle allows, and a day of what it consumes (set from those when spawned, not listed in `buildings.ron`). Output is
-/// made into it and what it consumes is delivered into it; nothing else fits. Only on kinds that
-/// produce or consume; never empty.
-#[derive(Component, Debug, Clone)]
-pub struct BuildingKindInternalStorage(pub Vec<ResourceAmount>);
-
-impl BuildingKindInternalStorage {
-    /// How much of `resource` `count` of them hold; 0 for resources it has no room for.
-    pub fn capacity(&self, resource: Entity, count: u32) -> u32 {
-        self.0.iter().find(|a| a.resource == resource).map_or(0, |a| a.amount * count)
-    }
-}
-
-/// The carts of a carters' yard: they carry goods between a town's buildings, and to and from other towns. One for each worker.
+/// The carts of a carters' yard, which carry goods to and from other towns. One for each worker.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindCarts {
     /// How many goods one takes at a time, driven by a worker of efficiency 1.
     pub load: u32,
-    /// How many times a day one goes back and forth within its town.
-    pub trips_per_day: u32,
-    /// When its own carts would need longer than this to collect what waits, it takes on extra workers, each
-    /// with a cart.
-    pub clear_within_days: u32,
-    /// For how many days it keeps them at least.
-    pub hire_for_days: u32,
-    /// The share of its own carts, from 0 to 1, that never leave town.
-    pub home_share: f32,
-    /// The share of those that may leave which may take goods to a port to sell; the rest are kept for what
-    /// the kingdom needs.
+    /// The share of them, from 0 to 1, that may take goods to a port to sell; the rest are kept for what the
+    /// kingdom needs.
     pub export_share: f32,
 }
 
@@ -136,11 +103,10 @@ pub struct BuildingKindReserveDays(pub u32);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindLogistics(pub u32);
 
-/// The most of its town's storehouse capacity (0 to 1) that goods the town
-/// keeps no reserve of (stone, ore, livestock, while nothing uses them) may fill, so they never crowd
-/// out the food and fuel the town and its kingdom need. Only next to `BuildingKindReserveDays`.
+/// The share, from 0 to 1, of what doesn't fit in it that is lost each day, to weather, vermin and thieves, whatever
+/// the goods. Only next to `BuildingKindCapacity`.
 #[derive(Component, Debug, Clone, Copy)]
-pub struct BuildingKindUnneededGoodsShare(pub f32);
+pub struct BuildingKindOverflowLoss(pub f32);
 
 /// Marks the kind that runs a kingdom's trade (the steward's office): each day it sends carts
 /// from towns with a surplus to towns that demand it, and to other kingdoms for what its own lacks. Only a kingdom's
@@ -148,23 +114,10 @@ pub struct BuildingKindUnneededGoodsShare(pub f32);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindStewardship;
 
-/// Where a town's households buy what they need (the market), off its shelves, which carts fill from the
-/// storehouses. Not to be confused with `BuildingMarket`, what a kingdom offers other kingdoms.
+/// Marks where a town's households buy what they need (the market), straight from the storehouses. Not to be
+/// confused with `BuildingMarket`, what a kingdom offers other kingdoms.
 #[derive(Component, Debug, Clone, Copy)]
-pub struct BuildingKindMarketplace {
-    /// How many goods the shelves of one hold, all resources together.
-    pub shelves: u32,
-}
-
-impl BuildingKindMarketplace {
-    /// How much of each resource the shelves of `count` markets hold when full: split the way the town's
-    /// households use them (`daily`, amounts by resource entity).
-    pub fn shelves_for(&self, count: u32, daily: &BTreeMap<Entity, u32>) -> Vec<(Entity, u32)> {
-        let total: u32 = daily.values().sum();
-        let room = self.shelves * count;
-        daily.iter().map(|(&r, &n)| (r, (room as f64 * n as f64 / total.max(1) as f64).round() as u32)).collect()
-    }
-}
+pub struct BuildingKindMarketplace;
 
 /// Trades overseas for its kingdom. Only on ports. The shares are of `ResourcePrice`; selling below
 /// and buying above it makes neighbours the better partners, and keeps reselling from paying forever.
@@ -185,7 +138,8 @@ impl BuildingKindPort {
     }
 }
 
-/// How much it can store, all resources together. Only on storage kinds.
+/// How much it can store, all resources together. It takes in more than that, but what doesn't fit is soon lost
+/// (`BuildingKindOverflowLoss`). Only on storage kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindCapacity(pub u32);
 

@@ -20,7 +20,7 @@ pub struct BuildingStatsView {
     pub efficiency: Option<f32>,
     pub produced: Vec<ResourceAmountView>,
     pub consumed: Vec<ResourceAmountView>,
-    /// What rotted in it; empty if it stores nothing.
+    /// What rotted in it or was lost for lack of room; empty if it stores nothing.
     pub rotted: Vec<ResourceAmountView>,
     /// What it sold, for `earned`: the market to households, the steward's office to other kingdoms,
     /// the port overseas.
@@ -30,9 +30,8 @@ pub struct BuildingStatsView {
     /// from overseas.
     pub bought: Vec<ResourceAmountView>,
     pub spent: Vec<CoinsView>,
-    /// The goods it handled, out of how many it could: moved by the carters' yard, sold by the market, or
-    /// shipped by a port; for the steward's office, the carts on the road, added up over the days. `None`
-    /// elsewhere.
+    /// The goods it handled, out of how many it could: sold by the market, or shipped by a port; for the
+    /// carters' yard and the steward's office, the carts on the road, added up over the days. `None` elsewhere.
     pub moved: Option<MovedView>,
     /// How much more (or less) of each resource it holds than at the start; `None` if it stores nothing.
     pub stock_change: Option<Vec<ResourceChangeView>>,

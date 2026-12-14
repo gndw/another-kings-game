@@ -10,7 +10,7 @@ use crate::components::ResourceAmount;
 /// in when it is recorded.
 #[derive(Message, Debug, Clone)]
 pub struct ActionMessage {
-    /// The building it happened to (for `Delivered`, the one the goods left).
+    /// The building it happened to (for `Supplied`, the storehouse the goods left).
     pub building: Entity,
     pub action: Action,
 }
@@ -18,25 +18,18 @@ pub struct ActionMessage {
 /// What happened. Goods are never empty and no amount is 0.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
-    /// The building ate these from its internal storage (`consuming_resources`).
+    /// The building used up these from the storehouses (`consuming_resources`).
     Consumed(Vec<ResourceAmount>),
-    /// The building made these into its internal storage (`producing_resources`).
+    /// The building made these, and brought them into the storehouses (`producing_resources`).
     Produced(Vec<ResourceAmount>),
-    /// These rotted in the storehouse (`rotting_stockpiles`).
+    /// These rotted in the storehouse, or were lost because they didn't fit in it (`rotting_stockpiles`).
     Rotted(Vec<ResourceAmount>),
     /// The steward paid the kingdom's workers `money` in wages, all together (`paying_wages`). Written on
     /// the steward's office.
     Paid { money: u64 },
-    /// The building took on this many extra workers for a while, or let them go again (`staffing_buildings`).
-    Hired { workers: u32 },
-    LetGo { workers: u32 },
     /// The market sold these to the town's households for `money`, all together (`shopping_households`).
     Retailed { goods: Vec<ResourceAmount>, money: u64 },
-    /// The town's carts carried these from the building to `to`: from a storehouse to the market's shelves
-    /// (`stocking_markets`) or to a building that consumes them (`feeding_buildings`), or from a producer
-    /// to a storehouse (`collecting_production`).
-    Delivered { to: Entity, goods: Vec<ResourceAmount> },
-    /// The town's carts took these from the storehouse to where more of the building `to` are being built
+    /// These went from the storehouse to where more of the building `to` are being built
     /// (`supplying_sites`).
     Supplied { to: Entity, goods: Vec<ResourceAmount> },
     /// This many more of the building were finished (`raising_buildings`).

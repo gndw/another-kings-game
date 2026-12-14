@@ -1,7 +1,7 @@
 import type { ActionLogEntryView, BuildingStatsView, BuildingView, ConvoyView, LandGroundView, SettlementRowView } from "@/types";
 import { formatNumber, formatPeriod } from "@/utils/format";
 import { roadTraffic } from "@/utils/convoys";
-import { cartage, settlementWarnings, storeRows } from "@/utils/settlement";
+import { settlementWarnings, storeRows } from "@/utils/settlement";
 import ActionLogList from "../../level-1/ActionLogList/ActionLogList";
 import BuildingList from "../../level-1/BuildingList/BuildingList";
 import CartSummary from "../../level-1/CartSummary/CartSummary";
@@ -52,7 +52,7 @@ const SettlementDetails = ({ settlement, grounds, buildingStats, convoys, action
           <SupplyList supply={settlement.supply} detailed />
         </Section>
         <Section title="Carts · today">
-          <CartSummary cartage={cartage(settlement)} />
+          <CartSummary carts={settlement.buildings.find((b) => b.carts !== null)?.carts ?? null} />
         </Section>
         <Section title="On the road">
           <TrafficList traffic={roadTraffic(convoys, settlement.id)} />

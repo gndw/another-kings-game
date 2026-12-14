@@ -67,16 +67,29 @@ impl KingdomStores<'_, '_> {
         town.stores.iter().filter_map(|&(s, _)| self.stockpiles.get(s).ok()).map(|s| s.get(resource)).sum()
     }
 
-    /// How much more the town's storehouses can take, all resources together, besides what is on its way to
-    /// them.
+    /// Everything the town's storehouses hold, by resource.
+    pub fn goods(&self, town: &Town) -> BTreeMap<Entity, u32> {
+        let mut goods = BTreeMap::new();
+        for stockpile in town.stores.iter().filter_map(|&(s, _)| self.stockpiles.get(s).ok()) {
+            for (&r, &n) in &stockpile.0 {
+                *goods.entry(r).or_default() += n;
+            }
+        }
+        goods
+    }
+
+    /// What the town's households buy of `resource` a day.
+    pub fn household_needs(&self, town: &Town, resource: Entity) -> u32 {
+        self.keepers.get(town.keeper).ok().and_then(|(_, _, _, n, _, _)| n.households.get(&resource).copied()).unwrap_or(0)
+    }
+
+    /// How much more the town's storehouses have room for of what it needs, all resources together, besides what
+    /// is on its way to them. Its surplus doesn't count: it makes way, and lies outside if need be (`overflow`).
     pub fn room(&self, town: &Town) -> u32 {
         let expected: u32 = self.keepers.get(town.keeper).map_or(0, |(_, e, _, _, _, _)| e.0.values().sum());
-        let free: u32 = town
-            .stores
-            .iter()
-            .filter_map(|&(s, capacity)| self.stockpiles.get(s).ok().map(|st| capacity.saturating_sub(st.total())))
-            .sum();
-        free.saturating_sub(expected)
+        let capacity: u32 = town.stores.iter().map(|&(_, capacity)| capacity).sum();
+        let needed: u32 = self.goods(town).into_iter().map(|(r, n)| n.min(self.provisions(town, r))).sum();
+        capacity.saturating_sub(needed + expected)
     }
 
     /// What is on its way to the town's storehouses.
@@ -107,36 +120,47 @@ impl KingdomStores<'_, '_> {
         self.held(town, resource).saturating_sub(self.reserve(town, resource))
     }
 
-    /// Take up to `amount` out of the town's storehouses, in order, to send it elsewhere; returns how
-    /// much came out.
-    pub fn take(&mut self, town: &Town, resource: Entity, amount: u32) -> u32 {
+    /// Take up to `amount` out of the town's storehouses, in order, for use in the town; returns how much came
+    /// out.
+    pub fn withdraw(&mut self, town: &Town, resource: Entity, amount: u32) -> u32 {
         let mut owed = amount;
         for &(store, _) in &town.stores {
             if let Ok(mut stockpile) = self.stockpiles.get_mut(store) {
                 owed -= stockpile.take(resource, owed);
             }
         }
-        let sent = amount - owed;
-        if let Ok((_, _, mut deliveries, _, _, _)) = self.keepers.get_mut(town.keeper) {
-            deliveries.leave(resource, sent);
-        }
-        sent
+        amount - owed
     }
 
-    /// Put up to `amount`, arriving from `origin`, into the town's storehouses, in order; returns how much
-    /// went in.
-    pub fn put(&mut self, town: &Town, resource: Entity, amount: u32, origin: Origin) -> u32 {
+    /// Put `amount`, made in the town, into its storehouses, in order. They take all of it: what doesn't fit lies
+    /// outside the one that keeps its reserves, and is soon lost (`rotting_stockpiles`).
+    pub fn store(&mut self, town: &Town, resource: Entity, amount: u32) {
         let mut unplaced = amount;
         for &(store, capacity) in &town.stores {
             if let Ok(mut stockpile) = self.stockpiles.get_mut(store) {
                 unplaced -= stockpile.put(resource, unplaced, capacity);
             }
         }
-        let placed = amount - unplaced;
-        if let Ok((_, _, mut deliveries, _, _, _)) = self.keepers.get_mut(town.keeper) {
-            deliveries.arrive(resource, placed, origin);
+        if let Ok(mut stockpile) = self.stockpiles.get_mut(town.keeper) {
+            stockpile.put(resource, unplaced, u32::MAX);
         }
-        placed
+    }
+
+    /// Like `withdraw`, to send it elsewhere.
+    pub fn take(&mut self, town: &Town, resource: Entity, amount: u32) -> u32 {
+        let sent = self.withdraw(town, resource, amount);
+        if let Ok((_, _, mut deliveries, _, _, _)) = self.keepers.get_mut(town.keeper) {
+            deliveries.leave(resource, sent);
+        }
+        sent
+    }
+
+    /// Like `store`, for what arrives from `origin`.
+    pub fn put(&mut self, town: &Town, resource: Entity, amount: u32, origin: Origin) {
+        self.store(town, resource, amount);
+        if let Ok((_, _, mut deliveries, _, _, _)) = self.keepers.get_mut(town.keeper) {
+            deliveries.arrive(resource, amount, origin);
+        }
     }
 
     /// Note that `amount` is on its way to the town, which demands that much less.

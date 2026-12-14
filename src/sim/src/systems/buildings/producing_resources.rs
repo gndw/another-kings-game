@@ -1,5 +1,6 @@
 use bevy_ecs::prelude::*;
 
+use crate::systems::KingdomStores;
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 use crate::resources::{Calendar, GameDate};
@@ -16,16 +17,13 @@ pub fn producing_resources(
         &BuildingStaff,
         Option<&mut BuildingCycle>,
         Option<&mut BuildingCrop>,
-        &mut BuildingInternalStorage,
+        &BuildingSettlement,
     )>,
-    kinds: Query<(
-        &BuildingKindProduces,
-        &BuildingKindInternalStorage,
-        Option<&BuildingKindSeason>,
-    )>,
+    kinds: Query<(&BuildingKindProduces, Option<&BuildingKindSeason>)>,
+    mut stores: KingdomStores,
 ) {
-    for (building, of_kind, efficiency, count, staff, cycle, crop, mut storage) in &mut buildings {
-        let Ok((produces, kind_storage, season)) = kinds.get(of_kind.0) else { continue };
+    for (building, of_kind, efficiency, count, staff, cycle, crop, located) in &mut buildings {
+        let Ok((produces, season)) = kinds.get(of_kind.0) else { continue };
 
         // Today's work: the share of its workers it has, as efficient as they are on average.
         let work = staff.share() * efficiency.0;
@@ -62,17 +60,13 @@ pub fn producing_resources(
             }
         }
 
-        // Put the output into the internal storage, where it waits to be collected (what doesn't fit is
-        // lost), and log it.
-        if let Some((buildings, share)) = ready {
-            let made: Vec<(Entity, u32)> = produces
-                .0
-                .iter()
-                .map(|a| {
-                    let amount = scale(a.amount * buildings, share);
-                    (a.resource, storage.put(a.resource, amount, kind_storage.capacity(a.resource, count.0)))
-                })
-                .collect();
+        // Bring the output into the town's storehouses, which take it even if they are full, and log it.
+        if let (Some((buildings, share)), Some(town)) = (ready, stores.town(located.0)) {
+            let made: Vec<(Entity, u32)> =
+                produces.0.iter().map(|a| (a.resource, scale(a.amount * buildings, share))).collect();
+            for &(resource, amount) in &made {
+                stores.store(&town, resource, amount);
+            }
             log.write_batch(ActionMessage::of(building, made, Action::Produced));
         }
     }

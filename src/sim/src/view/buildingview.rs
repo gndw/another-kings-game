@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use crate::components::*;
 use crate::resources::{Calendar, GameDate};
-use crate::systems::rot_speed;
+use crate::systems::{overflow, rot_speed};
 use super::{CoinsView, ResourceAmountView, ResourceRefView, StockpileView};
 
 /// A short reference to a kind of building, with what it produces.
@@ -36,7 +36,9 @@ pub struct BuildingView {
     /// How many times as fast goods rot in it as they would with all its workers at efficiency 1; `None` if it
     /// stores nothing.
     pub rot_speed: Option<f32>,
-    /// What it carted today; `None` without carts.
+    /// What is lost a day of the goods that don't fit in it; empty if all do.
+    pub overflow_losses: Vec<ResourceAmountView>,
+    /// Its carts; `None` without carts.
     pub carts: Option<CartsView>,
     /// For the storage building that keeps its town's reserves: what the town wants from the rest of the
     /// kingdom (how far its storehouses, with what is on its way, are below them). Empty otherwise.
@@ -51,9 +53,6 @@ pub struct BuildingView {
     pub treasury: Option<Vec<CoinsView>>,
     /// What the kingdom offers and wants today; only on the steward's office and ports.
     pub market: Option<MarketView>,
-    /// What it holds of its own, resource by resource, what it produces first; for a market, what is on its
-    /// shelves. Empty if it has no internal storage.
-    pub internal_storage: Vec<InternalStorageView>,
     /// What it is producing; `None` if it produces nothing.
     pub production: Option<ProductionView>,
     /// How much of what it consumes it had today, from 0 to 1; `None` if it consumes nothing.
@@ -90,9 +89,8 @@ pub struct ConstructionView {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AddsView {
-    /// For a market: the goods it can sell a day, and how many its shelves hold; `None` elsewhere.
+    /// For a market: the goods it can sell a day; `None` elsewhere.
     pub sales: Option<u32>,
-    pub shelves: Option<u32>,
     /// The workers it needs once built, and what they are paid a day, all together.
     pub jobs: u32,
     pub wages: Vec<CoinsView>,
@@ -127,7 +125,6 @@ impl ConstructionView {
             most_at_once: MOST_AT_ONCE,
             adds: AddsView {
                 sales: market.and_then(|_| kind.get::<BuildingKindLogistics>()).map(|l| l.0),
-                shelves: market.map(|m| m.shelves),
                 jobs: workers.iter().map(|g| g.count).sum(),
                 wages: CoinsView::of_sum(world, a_day(workers)),
             },
@@ -157,25 +154,14 @@ pub struct DirectsView {
     pub capacity: u32,
 }
 
-/// What a carters' yard did today, in goods.
+/// The carts of a carters' yard.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CartsView {
-    /// How many carts it has a driver for, extra workers too.
+    /// How many it has a driver for.
     pub count: u32,
-    /// How many of them extra workers drive, out of how many it has work for.
-    pub extra_filled: u32,
-    pub extra_open: u32,
     /// How many of them are on the road to other towns and back.
     pub away: u32,
-    /// How many goods one that is home moves a day, and all of them together.
-    pub per_cart: u32,
-    pub capacity: u32,
-    /// What they brought to the market, brought to buildings that consume it, and collected from the
-    /// buildings that made it.
-    pub market: u32,
-    pub supplies: u32,
-    pub collecting: u32,
 }
 
 /// What a building is producing, and what comes in next.
@@ -216,17 +202,6 @@ impl MarketView {
             resale: market.resale,
         }
     }
-}
-
-/// What a building holds of one resource in its internal storage, out of its room for it.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct InternalStorageView {
-    /// The resource's id and name.
-    pub id: String,
-    pub name: String,
-    pub amount: u32,
-    pub capacity: u32,
 }
 
 /// Some workers of one population class.
@@ -304,7 +279,6 @@ impl BuildingView {
         let b = world.get_entity(building).ok()?;
         let count = b.get::<BuildingCount>()?.0;
         let staff = b.get::<BuildingStaff>().copied().unwrap_or_default();
-        let extra = b.get::<BuildingExtraJobs>().copied().unwrap_or_default();
         let kind_entity = b.get::<BuildingOfKind>()?.0;
         let kind = world.get_entity(kind_entity).ok()?;
         // The work it gets done a day, out of a full day's.
@@ -322,17 +296,17 @@ impl BuildingView {
                 StockpileView::new(world, c.0 * count, &s.0)
             }),
             rot_speed: b.contains::<BuildingRot>().then(|| rot_speed(work)),
-            carts: b.get::<BuildingErrands>().zip(b.get::<BuildingLogistics>()).map(|(errands, logistics)| CartsView {
-                count: staff.assigned + extra.filled,
-                extra_filled: extra.filled,
-                extra_open: extra.open,
-                away: b.get::<BuildingCartsAway>().map_or(0, |a| a.total),
-                per_cart: kind.get::<BuildingKindCarts>().map_or(0, |c| scale(c.load * c.trips_per_day, b.get::<BuildingEfficiency>().map_or(1.0, |e| e.0))),
-                capacity: logistics.capacity,
-                market: errands.market,
-                supplies: errands.supplies,
-                collecting: errands.collecting,
-            }),
+            overflow_losses: kind
+                .get::<BuildingKindCapacity>()
+                .zip(kind.get::<BuildingKindOverflowLoss>())
+                .zip(b.get::<BuildingStockpile>())
+                .map(|((capacity, loss), stockpile)| {
+                    let outside = overflow(stockpile, capacity.0 * count, b.get::<BuildingProvisions>());
+                    let losses = outside.into_iter().map(|(r, n)| (r, (n * loss.0).round() as u32)).filter(|&(_, n)| n > 0).collect();
+                    ResourceAmountView::listed(world, &losses)
+                })
+                .unwrap_or_default(),
+            carts: b.get::<BuildingCartsAway>().map(|away| CartsView { count: staff.assigned, away: away.total }),
             demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
             retails: kind.contains::<BuildingKindMarketplace>(),
             stewards: kind.contains::<BuildingKindStewardship>(),
@@ -342,26 +316,6 @@ impl BuildingView {
                 .map(|l| DirectsView { used: l.used, capacity: l.capacity }),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
             market: b.get::<BuildingMarket>().map(|m| MarketView::of(world, m)),
-            internal_storage: {
-                // Its room for each resource: its kind's, or for a market its shelves, split the way the town
-                // uses what it sells.
-                let of_kind = kind.get::<BuildingKindInternalStorage>().into_iter().flat_map(|s| &s.0).map(|a| (a.resource, a.amount * count));
-                let shelves = kind.get::<BuildingKindMarketplace>().and_then(|m| {
-                    let buildings = world.get::<SettlementBuildings>(b.get::<BuildingSettlement>()?.0)?;
-                    let needs = buildings.iter().find_map(|b| world.get::<BuildingNeeds>(b))?;
-                    Some(m.shelves_for(count, &needs.households))
-                });
-                let mut shelves = shelves.unwrap_or_default();
-                shelves.sort_by_key(|&(r, _)| world.get::<ResourceOrder>(r).copied());
-                let held = b.get::<BuildingInternalStorage>();
-                of_kind
-                    .chain(shelves)
-                    .filter_map(|(resource, capacity)| {
-                        let r = ResourceRefView::of(world, resource)?;
-                        Some(InternalStorageView { id: r.id, name: r.name, amount: held.map_or(0, |h| h.get(resource)), capacity })
-                    })
-                    .collect()
-            },
             production: ProductionView::of(world, kind, count, work, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()),
             supplied: b.get::<BuildingSupplied>().map(|s| s.0),
             workers: kind
