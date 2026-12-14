@@ -118,12 +118,6 @@ fn get_all_building_stats(state: tauri::State<'_, GameState>, days: u32) -> BTre
     state.0.lock().expect("simulation lock poisoned").all_building_stats(days)
 }
 
-/// Order `count` more of a building a settlement has; returns whether they were ordered.
-#[tauri::command]
-fn build(state: tauri::State<'_, GameState>, settlement_id: String, kind_id: String, count: u32) -> bool {
-    state.0.lock().expect("simulation lock poisoned").build(&settlement_id, &kind_id, count)
-}
-
 #[tauri::command]
 fn get_kingdoms(state: tauri::State<'_, GameState>) -> Vec<KingdomRowView> {
     state.0.lock().expect("simulation lock poisoned").kingdom_rows()
@@ -194,7 +188,6 @@ pub fn run() {
             get_action_log,
             get_building_stats,
             get_all_building_stats,
-            build,
             get_clock,
             set_speed,
             toggle_pause

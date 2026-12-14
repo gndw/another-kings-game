@@ -15,8 +15,8 @@
 //          `least_days` to `most_days` days.
 //   coins_up_to: the most money one has, how many of each currency (currencies.ron); each has anything
 //                from nothing to this. Here it is 3 days' wages.
-//   jobless: how many have no job, by the `id` of their settlement; none where left out. They are free to
-//            build more, and to work there, and live on what they own until then.
+//   jobless: how many have no job, by the `id` of their settlement; none where left out. They take
+//            a free place of work if there is one, and live on what they own until then.
 (
     seed: 1100,
     classes: [

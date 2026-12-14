@@ -100,42 +100,6 @@ export interface BuildingView {
   staffNeeded: number;
   /** What it is for. */
   description: string;
-  /** What building more of it takes and brings; null if the player can't. */
-  construction: ConstructionView | null;
-  /** The ones being built, the first ordered first. */
-  sites: SiteView[];
-}
-
-/** What it takes to build one more of a building, and what that one adds. */
-export interface ConstructionView {
-  /** How many days it takes with all its builders doing a full day's work. */
-  days: number;
-  builders: number;
-  /** What all its builders are paid for all those days. */
-  wages: CoinsView[];
-  materials: ResourceAmountView[];
-  /** How many the player can order at a time. */
-  mostAtOnce: number;
-  /** What one adds, with all its workers doing a full day's work. */
-  adds: {
-    /** For a market: the goods it can sell a day; null elsewhere. */
-    sales: number | null;
-    /** The workers it needs once built, and what they are paid a day, all together. */
-    jobs: number;
-    wages: CoinsView[];
-  };
-}
-
-/** One more building being built. */
-export interface SiteView {
-  /** The materials it still waits for; empty once building can start. */
-  lacks: ResourceAmountView[];
-  builders: number;
-  buildersNeeded: number;
-  /** The share of the work done, from 0 to 1. */
-  done: number;
-  /** How many more days it takes at today's pace; null if nobody worked on it today. */
-  daysLeft: number | null;
 }
 
 /** What a building (all of its kind in a settlement) did over the last days, up to today. */
@@ -365,7 +329,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed" | "supplied" | "built";
+export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {
@@ -377,14 +341,10 @@ export interface ActionLogEntryView {
   /** The kingdom holding the settlement then; null if unclaimed. */
   kingdom: KingdomRefView | null;
   settlementId: string;
-  /** The name of the building it happened to (for `supplied`, the storehouse the goods left). */
+  /** The name of the building it happened to. */
   building: string;
   kind: ActionKind;
   goods: ResourceAmountView[];
-  /** For `supplied`: the name of the building the goods went to. */
-  to: string | null;
   /** The money paid, for wages and what the market sold. */
   money: CoinsView[] | null;
-  /** For `built`: how many buildings. */
-  count: number | null;
 }

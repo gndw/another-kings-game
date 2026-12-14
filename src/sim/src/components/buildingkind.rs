@@ -1,4 +1,4 @@
-//! A kind of building from `buildings.ron` (farm, storehouse…): what can be built, not a building
+//! A kind of building from `buildings.ron` (farm, storehouse…): not a building
 //! that stands somewhere (those are `Building*`). Its values are for one building; a settlement's
 //! building has a `BuildingCount` of them, and everything scales with that.
 //!
@@ -108,33 +108,6 @@ pub struct BuildingKindCapacity(pub u32);
 /// A line or two for the player on what it is for.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindDescription(pub String);
-
-/// What it takes to build one (a `Construction*`).
-#[derive(Component, Debug, Clone)]
-pub struct BuildingKindConstruction {
-    /// How many days it takes with all its builders at efficiency 1.
-    pub days: u32,
-    /// Who builds it, and what each is paid a day.
-    pub workers: Vec<WorkerGroup>,
-    /// What must be there before they start.
-    pub materials: Vec<ResourceAmount>,
-}
-
-impl BuildingKindConstruction {
-    /// How many builders one site needs, of any class.
-    pub fn builders(&self) -> u32 {
-        self.workers.iter().map(|g| g.count).sum()
-    }
-
-    /// What one builder of a population class is paid a day, in the smallest coin.
-    pub fn wage(&self, population: Entity) -> u64 {
-        self.workers.iter().find(|g| g.population == population).map_or(0, |g| g.wage)
-    }
-}
-
-/// Marks the kinds the player can build more of.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct BuildingKindBuildable;
 
 /// What `count` buildings consume each day: their kind's `consumes`. Their workers'
 /// households buy their own food, which isn't counted here.

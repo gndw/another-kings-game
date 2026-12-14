@@ -226,21 +226,6 @@ pub struct BuildingDef {
     /// Who works it, from the settlement's households.
     #[serde(default)]
     pub workers: Vec<WorkersDef>,
-    /// What it takes to build one.
-    pub building_requirements: RequirementsDef,
-    /// Whether the player can build more of it.
-    #[serde(default)]
-    pub is_buildable: bool,
-}
-
-/// What it takes to build one of a kind of building: `days` of work by all its `workers`, once the
-/// `materials` are there.
-#[derive(Debug, Clone, Deserialize)]
-pub struct RequirementsDef {
-    pub days: u32,
-    pub workers: Vec<WorkersDef>,
-    #[serde(default)]
-    pub materials: Vec<ResourceAmountDef>,
 }
 
 /// A market: how many goods one can sell a day, with all its workers at efficiency 1.
@@ -722,14 +707,7 @@ impl DataDef {
             }
             check_amounts(&mut problems, &format!("building `{}` `produces`", b.id), &b.produces);
             check_amounts(&mut problems, &format!("building `{}` `consumes`", b.id), &b.consumes);
-            check_amounts(&mut problems, &format!("building `{}` `building_requirements`", b.id), &b.building_requirements.materials);
-            if b.building_requirements.days == 0 || b.building_requirements.workers.is_empty() {
-                problems.push(format!("building `{}` `building_requirements` need `days` above 0 and `workers`", b.id));
-            }
-            if b.is_buildable && (b.is_need_ground || b.season.is_some() || b.stewards) {
-                problems.push(format!("building `{}` can't be `is_buildable`: not supported yet for buildings that need ground or have a season, and a kingdom has only one steward's office", b.id));
-            }
-            for w in b.workers.iter().chain(&b.building_requirements.workers) {
+            for w in &b.workers {
                 if !population_ids.contains(w.population.as_str()) {
                     problems.push(format!("building `{}` workers refer to unknown population `{}`", b.id, w.population));
                 }
@@ -1151,11 +1129,6 @@ impl DataDef {
                 BuildingKindId(b.id.clone()),
                 BuildingKindName(b.name.clone()),
                 BuildingKindDescription(b.description.clone()),
-                BuildingKindConstruction {
-                    days: b.building_requirements.days,
-                    workers: groups(&b.building_requirements.workers),
-                    materials: amounts(&b.building_requirements.materials),
-                },
             ));
             if let (Some(ground), Some(acres)) = (&b.ground, b.acres) {
                 kind.insert((BuildingKindGround(ground_entity[ground.as_str()]), BuildingKindAcres(acres)));
@@ -1180,9 +1153,6 @@ impl DataDef {
             }
             if !b.workers.is_empty() {
                 kind.insert(BuildingKindWorkers(groups(&b.workers)));
-            }
-            if b.is_buildable {
-                kind.insert(BuildingKindBuildable);
             }
             if let (Some(capacity), Some(loss)) = (b.capacity, b.overflow_loss_a_day) {
                 kind.insert((BuildingKindCapacity(capacity), BuildingKindOverflowLoss(loss)));

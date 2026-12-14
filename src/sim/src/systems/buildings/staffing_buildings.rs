@@ -9,9 +9,6 @@ pub fn staffing_buildings(
     settlements: Query<(&SettlementBuildings, Option<&SettlementHouseholds>)>,
     mut buildings: Query<(&BuildingOfKind, &BuildingCount, Option<&BuildingHouseholds>, &mut BuildingStaff)>,
     kinds: Query<Option<&BuildingKindWorkers>>,
-    constructions: Query<(&BuildingOfKind, &BuildingConstructions)>,
-    sites: Query<(&ConstructionLacks, Option<&BuildingHouseholds>)>,
-    requirements: Query<&BuildingKindConstruction>,
     classes: Query<&HouseholdClass>,
     jobless: Query<&HouseholdClass, Without<HouseholdJob>>,
 ) {
@@ -45,27 +42,6 @@ pub fn staffing_buildings(
 
             // Note how many it has, out of how many it needs.
             *staff = BuildingStaff { assigned, needed };
-        }
-
-        // Then those still free go and build, where the materials are there, until the building is done: the
-        // first ordered gets all its builders first.
-        for building in settlement_buildings.iter() {
-            let Ok((of_kind, of_building)) = constructions.get(building) else { continue };
-            let Ok(construction) = requirements.get(of_kind.0) else { continue };
-            for site in of_building.iter() {
-                let Ok((lacks, builders)) = sites.get(site) else { continue };
-                if !lacks.0.is_empty() {
-                    continue;
-                }
-                for group in &construction.workers {
-                    let there = builders.map_or(0, |b| b.iter().filter(|&h| classes.get(h).is_ok_and(|c| c.0 == group.population)).count());
-                    let free = free.entry(group.population).or_default();
-                    let hired = (group.count as usize).saturating_sub(there).min(free.len());
-                    for household in free.drain(..hired) {
-                        commands.entity(household).insert(HouseholdJob(site));
-                    }
-                }
-            }
         }
     }
 }

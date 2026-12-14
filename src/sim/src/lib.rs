@@ -36,10 +36,8 @@ impl Simulation {
                 systems::measuring_efficiency,
                 systems::renewing_logistics,
                 systems::rotting_stockpiles,
-                systems::supplying_sites,
                 systems::consuming_resources,
                 systems::producing_resources,
-                systems::raising_buildings,
                 systems::assessing_demands,
                 systems::paying_wages,
                 systems::shopping_households,
@@ -90,31 +88,6 @@ impl Simulation {
     pub fn toggle_pause(&mut self) {
         let mut clock = self.world.resource_mut::<GameClock>();
         clock.paused = !clock.paused;
-    }
-
-    /// Order `count` more of a building a settlement already has, each on a construction site of its own. Only
-    /// kinds the player can build, and at most `MOST_AT_ONCE`; returns whether they were ordered.
-    pub fn build(&mut self, settlement_id: &str, kind_id: &str, count: u32) -> bool {
-        use components::*;
-        if count == 0 || count > MOST_AT_ONCE {
-            return false;
-        }
-        let mut buildings = self.world.query::<(Entity, &BuildingSettlement, &BuildingOfKind)>();
-        let found = buildings.iter(&self.world).find(|(_, settlement, kind)| {
-            self.world.get::<SettlementId>(settlement.0).is_some_and(|id| id.0 == settlement_id)
-                && self.world.get::<BuildingKindId>(kind.0).is_some_and(|id| id.0 == kind_id)
-                && self.world.get::<BuildingKindBuildable>(kind.0).is_some()
-        });
-        let Some((building, _, kind)) = found else { return false };
-        let Some(construction) = self.world.get::<BuildingKindConstruction>(kind.0) else { return false };
-        let mut lacks = ConstructionLacks::default();
-        for a in &construction.materials {
-            *lacks.0.entry(a.resource).or_default() += a.amount;
-        }
-        for _ in 0..count {
-            self.world.spawn((ConstructionOf(building), lacks.clone(), ConstructionWork::default()));
-        }
-        true
     }
 
     pub fn clock_view(&self) -> ClockView {

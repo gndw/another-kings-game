@@ -20,8 +20,8 @@ pub use recording_actions::*;
 pub use recording_history::*;
 
 /// The schedule run every day, after the date has moved on. Add daily systems to it in
-/// `Simulation::new`. It runs `sowing_fields`, `feeding_households`, `staffing_buildings`, `measuring_efficiency`, `renewing_logistics`, `rotting_stockpiles`, `supplying_sites`,
-/// `consuming_resources`, `producing_resources`, `raising_buildings`, `assessing_demands`,
+/// `Simulation::new`. It runs `sowing_fields`, `feeding_households`, `staffing_buildings`, `measuring_efficiency`, `renewing_logistics`, `rotting_stockpiles`,
+/// `consuming_resources`, `producing_resources`, `assessing_demands`,
 /// `paying_wages` and `shopping_households`, in that order.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct OnDay;

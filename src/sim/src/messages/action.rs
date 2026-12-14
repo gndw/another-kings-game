@@ -10,7 +10,7 @@ use crate::components::ResourceAmount;
 /// in when it is recorded.
 #[derive(Message, Debug, Clone)]
 pub struct ActionMessage {
-    /// The building it happened to (for `Supplied`, the storehouse the goods left).
+    /// The building it happened to.
     pub building: Entity,
     pub action: Action,
 }
@@ -24,16 +24,10 @@ pub enum Action {
     Produced(Vec<ResourceAmount>),
     /// These rotted in the storehouse, or were lost because they didn't fit in it (`rotting_stockpiles`).
     Rotted(Vec<ResourceAmount>),
-    /// The building paid its workers, and those building more of it, `money` in wages, all together, from its
-    /// kingdom's treasury (`paying_wages`).
+    /// The building paid its workers `money` in wages, all together, from its kingdom's treasury (`paying_wages`).
     Paid { money: u64 },
     /// The market sold these to the town's households for `money`, all together (`shopping_households`).
     Retailed { goods: Vec<ResourceAmount>, money: u64 },
-    /// These went from the storehouse to where more of the building `to` are being built
-    /// (`supplying_sites`).
-    Supplied { to: Entity, goods: Vec<ResourceAmount> },
-    /// This many more of the building were finished (`raising_buildings`).
-    Built { count: u32 },
 }
 
 impl ActionMessage {

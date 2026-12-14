@@ -8,7 +8,7 @@ use crate::resources::{Coinage, GameDate};
 pub fn paying_wages(
     coinage: Res<Coinage>,
     date: Res<GameDate>,
-    buildings: Query<(Entity, &BuildingSettlement, Option<&BuildingConstructions>)>,
+    buildings: Query<(Entity, &BuildingSettlement)>,
     workers: Query<&BuildingHouseholds>,
     wages: Wages,
     mut treasuries: KingdomTreasuries,
@@ -16,25 +16,23 @@ pub fn paying_wages(
     mut log: MessageWriter<ActionMessage>,
 ) {
     // Start from another building every day, so when money is short it isn't always the same ones who miss out.
-    let payers: Vec<(Entity, Entity, Option<&BuildingConstructions>)> = buildings.iter().map(|(b, located, sites)| (b, located.0, sites)).collect();
+    let payers: Vec<(Entity, Entity)> = buildings.iter().map(|(b, located)| (b, located.0)).collect();
     let start = date.day as usize * 997 % payers.len().max(1);
 
-    for &(building, settlement, sites) in payers[start..].iter().chain(&payers[..start]) {
+    for &(building, settlement) in payers[start..].iter().chain(&payers[..start]) {
         // The money comes from the treasury of its kingdom. Where no kingdom rules, nobody is paid.
         let Some(mut treasury) = treasuries.of(settlement) else { continue };
 
-        // It pays everyone who works there, also when it is turned off or rests between harvest and sowing, and
-        // those who build more of it. Start far from yesterday's first household too.
-        let jobs = std::iter::once(building).chain(sites.into_iter().flat_map(|s| s.iter()));
-        let staff: Vec<(Entity, Entity)> =
-            jobs.filter_map(|job| Some((job, workers.get(job).ok()?))).flat_map(|(job, w)| w.iter().map(move |h| (job, h))).collect();
+        // It pays everyone who works there, also when it is turned off or rests between harvest and sowing.
+        // Start far from yesterday's first household too.
+        let staff: Vec<Entity> = workers.get(building).into_iter().flat_map(|w| w.iter()).collect();
         let first = date.day as usize * 997 % staff.len().max(1);
         let mut paid = 0;
-        for &(job, worker) in staff[first..].iter().chain(&staff[..first]) {
+        for &worker in staff[first..].iter().chain(&staff[..first]) {
             let Ok((class, mut purse)) = households.get_mut(worker) else { continue };
 
             // The wage its class gets there: all of it, or nothing if the treasury can't.
-            let wage = wages.of(job, class.0);
+            let wage = wages.of(building, class.0);
             let Some(coins) = coinage.pay(&mut treasury.0, wage) else { continue };
             coinage.put(&mut purse.0, coins);
             paid += wage;

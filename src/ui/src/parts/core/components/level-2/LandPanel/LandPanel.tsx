@@ -17,8 +17,6 @@ interface LandPanelProps {
   buildingStats: BuildingStatsView[] | null;
   /** What is wrong in the settlement, most pressing first (`settlementWarnings`). */
   warnings: string[];
-  /** Order `count` more of a kind of building in a settlement. */
-  onBuild: (settlementId: string, kindId: string, count: number) => void;
   onOpenSettlement: (settlementId: string) => void;
   onClose: () => void;
 }
@@ -27,7 +25,7 @@ interface LandPanelProps {
  * A land at a glance: is its town doing well, and if not, why? Everything else is on the settlement's
  * page (`SettlementDetails`).
  */
-const LandPanel = ({ land, settlement, buildingStats, warnings, onBuild, onOpenSettlement, onClose }: LandPanelProps) => {
+const LandPanel = ({ land, settlement, buildingStats, warnings, onOpenSettlement, onClose }: LandPanelProps) => {
 
   const treasury = settlement?.buildings.find((b) => b.treasury !== null)?.treasury ?? null;
 
@@ -56,7 +54,7 @@ const LandPanel = ({ land, settlement, buildingStats, warnings, onBuild, onOpenS
             <SupplyList supply={settlement.supply} />
           </Section>
           <Section title="Buildings">
-            <BuildingSummary settlement={settlement} stats={buildingStats} onBuild={(kindId, count) => onBuild(settlement.id, kindId, count)} />
+            <BuildingSummary settlement={settlement} stats={buildingStats} />
           </Section>
           {warnings.length > 0 && (
             <Section title="Notice">

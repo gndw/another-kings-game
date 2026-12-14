@@ -23,12 +23,8 @@ pub struct ActionLogEntryView {
     pub building: String,
     pub kind: ActionKindView,
     pub goods: Vec<ResourceAmountView>,
-    /// For `supplied`: the name of the building the goods went to.
-    pub to: Option<String>,
     /// The money paid, for wages and what the market sold.
     pub money: Option<Vec<CoinsView>>,
-    /// For `built`: how many buildings.
-    pub count: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -39,8 +35,6 @@ pub enum ActionKindView {
     Rotted,
     Paid,
     Retailed,
-    Supplied,
-    Built,
 }
 
 impl ActionLogEntryView {
@@ -62,14 +56,12 @@ impl ActionLogEntryView {
             .filter(|e| e.land == land)
             .take(limit)
             .filter_map(|e| {
-                let (kind, goods, to) = match &e.action {
-                    Action::Consumed(g) => (ActionKindView::Consumed, g, None),
-                    Action::Produced(g) => (ActionKindView::Produced, g, None),
-                    Action::Rotted(g) => (ActionKindView::Rotted, g, None),
-                    Action::Paid { .. } => (ActionKindView::Paid, &nothing, None),
-                    Action::Retailed { goods, .. } => (ActionKindView::Retailed, goods, None),
-                    Action::Supplied { to, goods } => (ActionKindView::Supplied, goods, building_name(*to)),
-                    Action::Built { .. } => (ActionKindView::Built, &nothing, None),
+                let (kind, goods) = match &e.action {
+                    Action::Consumed(g) => (ActionKindView::Consumed, g),
+                    Action::Produced(g) => (ActionKindView::Produced, g),
+                    Action::Rotted(g) => (ActionKindView::Rotted, g),
+                    Action::Paid { .. } => (ActionKindView::Paid, &nothing),
+                    Action::Retailed { goods, .. } => (ActionKindView::Retailed, goods),
                 };
                 let money = match e.action {
                     Action::Paid { money } | Action::Retailed { money, .. } => Some(CoinsView::of_sum(world, money)),
@@ -86,12 +78,7 @@ impl ActionLogEntryView {
                     building: building_name(e.building)?,
                     kind,
                     goods: goods.iter().filter_map(|a| ResourceAmountView::of(world, a.resource, a.amount)).collect(),
-                    to,
                     money,
-                    count: match e.action {
-                        Action::Built { count } => Some(count),
-                        _ => None,
-                    },
                 })
             })
             .collect()

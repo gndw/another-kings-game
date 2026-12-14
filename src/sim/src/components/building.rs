@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, VecDeque};
 
 use bevy_ecs::prelude::*;
 
-use super::{BuildingKindBuildings, Coins, ConstructionOf, HouseholdJob, SettlementBuildings};
+use super::{BuildingKindBuildings, Coins, HouseholdJob, SettlementBuildings};
 
 /// The settlement that owns this building. Bevy mirrors it to [`SettlementBuildings`].
 #[derive(Component, Debug)]
@@ -35,18 +35,6 @@ pub struct BuildingEnabled(pub bool);
 pub struct BuildingHouseholds(Vec<Entity>);
 
 impl BuildingHouseholds {
-    pub fn iter(&self) -> impl Iterator<Item = Entity> + '_ {
-        self.0.iter().copied()
-    }
-}
-
-/// Back-reference to the sites where more of it are being built, the first ordered first. Maintained
-/// automatically by bevy from [`ConstructionOf`]; never insert it by hand.
-#[derive(Component, Debug)]
-#[relationship_target(relationship = ConstructionOf)]
-pub struct BuildingConstructions(Vec<Entity>);
-
-impl BuildingConstructions {
     pub fn iter(&self) -> impl Iterator<Item = Entity> + '_ {
         self.0.iter().copied()
     }

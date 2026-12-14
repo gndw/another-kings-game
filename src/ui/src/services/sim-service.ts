@@ -12,8 +12,6 @@ export const getActionLog = (landId: string) => invoke<ActionLogEntryView[]>("ge
 export const getBuildingStats = (settlementId: string, days: number) => invoke<BuildingStatsView[]>("get_building_stats", { settlementId, days });
 /** What the buildings of every settlement did over the last week, by the settlement's id: what the map judges towns by. */
 export const getWeekStats = () => invoke<Record<string, BuildingStatsView[]>>("get_all_building_stats", { days: 7 });
-/** Order `count` more of a building a settlement has; resolves to whether they were ordered. */
-export const build = (settlementId: string, kindId: string, count: number) => invoke<boolean>("build", { settlementId, kindId, count });
 
 export const getClock = () => invoke<ClockView>("get_clock");
 /** `speed` must be one of `ClockView.speeds`; the sim ignores anything else. */

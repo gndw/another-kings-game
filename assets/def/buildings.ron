@@ -1,4 +1,4 @@
-// Buildings: what a settlement can build, what they make and what they need.
+// Buildings: what a settlement can have, what they make and what they need.
 // Add a building here; no code changes needed. All values are for one building; a settlement has a
 // `count` of each kind, and everything scales with it.
 //
@@ -56,15 +56,6 @@
 //          `wage` is what each is paid a day, in coins (currencies.ron): the building pays it from its kingdom's treasury. Here
 //          it is exactly what a peasant household of 2 needs to live modestly for a day (2 crop and 1
 //          wood), so smaller ones have some to spare and bigger ones live poorly.
-// building_requirements: what it takes to build one, as (days, workers, materials). First come the
-//                        `materials`, from the storehouses; what those don't hold, the town demands. Then
-//                        its `workers` (like those above), households without a job, build
-//                        it, at that `wage` a day: `days` is how long that takes with all of them at full
-//                        efficiency, and longer with fewer or poorer ones. 1 wood or stone is about 1 kg, so
-//                        a timber barn takes 10 to 20 tonnes of wood, and a stone hall hundreds of stone.
-//                        Sites never take what the town needs itself for the next `reserve_days`.
-// is_buildable: whether the player can build more of it where a town has one. For now only the market. Not
-//               supported yet for buildings that need ground or have a season.
 [
     (
         // Does nothing for now, until moving goods between towns is worked out anew.
@@ -73,12 +64,6 @@
         description: "Carters and their carts. They carry nothing yet.",
         is_need_ground: false,
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-        // Stables, a cart shed and the carts themselves.
-        building_requirements: (
-            days: 90,
-            workers: [(population: "peasant", count: 6, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-            materials: [(resource: "wood", amount: 15000), (resource: "stone", amount: 10000)],
-        ),
     ),
     (
         // Holds the kingdom's treasury, and does nothing else for now. Only a kingdom's capital has one, and every capital does.
@@ -88,12 +73,6 @@
         is_need_ground: false,
         stewards: true,
         workers: [(population: "peasant", count: 10, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-        // A stone hall with a timber roof.
-        building_requirements: (
-            days: 365,
-            workers: [(population: "peasant", count: 15, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-            materials: [(resource: "wood", amount: 40000), (resource: "stone", amount: 200000)],
-        ),
     ),
     (
         // Does nothing for now, until trade overseas is worked out anew.
@@ -102,12 +81,6 @@
         description: "Quays for ships from overseas. Nothing is traded there yet.",
         is_need_ground: false,
         workers: [(population: "peasant", count: 50, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-        // Stone quays, with timber piles, cranes and sheds.
-        building_requirements: (
-            days: 730,
-            workers: [(population: "peasant", count: 60, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-            materials: [(resource: "wood", amount: 300000), (resource: "stone", amount: 2000000)],
-        ),
     ),
     (
         // Where households spend their wages on grain and firewood. Every town needs one.
@@ -118,13 +91,6 @@
         // It sells about what 300 households buy.
         market: (sales_per_day: 1000),
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-        is_buildable: true,
-        // An open timber hall with a tiled roof, on stone footings and paving.
-        building_requirements: (
-            days: 90,
-            workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-            materials: [(resource: "wood", amount: 12000), (resource: "stone", amount: 20000)],
-        ),
     ),
     (
         id: "farm",
@@ -138,12 +104,6 @@
         produces: [(resource: "crop", amount: 12775)],
         season: (sow: (month: 10, day: 1), harvest: (month: 8, day: 1), harvest_days: 31),
         workers: [(population: "peasant", count: 7, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-        // A farmhouse and a barn.
-        building_requirements: (
-            days: 120,
-            workers: [(population: "peasant", count: 4, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-            materials: [(resource: "wood", amount: 15000), (resource: "stone", amount: 10000)],
-        ),
     ),
     (
         id: "pasture",
@@ -156,12 +116,6 @@
         produces: [(resource: "livestock", amount: 300)],
         per_days: 30,
         workers: [(population: "peasant", count: 2, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-        // A byre, and fences round the land.
-        building_requirements: (
-            days: 60,
-            workers: [(population: "peasant", count: 3, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-            materials: [(resource: "wood", amount: 10000), (resource: "stone", amount: 3000)],
-        ),
     ),
     (
         id: "logging_camp",
@@ -174,12 +128,6 @@
         produces: [(resource: "wood", amount: 2800)],
         per_days: 7,
         workers: [(population: "peasant", count: 4, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-        // Huts and a saw pit.
-        building_requirements: (
-            days: 30,
-            workers: [(population: "peasant", count: 4, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-            materials: [(resource: "wood", amount: 5000), (resource: "stone", amount: 1000)],
-        ),
     ),
     (
         id: "quarry",
@@ -192,12 +140,6 @@
         produces: [(resource: "stone", amount: 7000)],
         per_days: 14,
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-        // Cranes, sledges and sheds; most of the work is clearing the rock.
-        building_requirements: (
-            days: 90,
-            workers: [(population: "peasant", count: 8, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-            materials: [(resource: "wood", amount: 6000), (resource: "stone", amount: 2000)],
-        ),
     ),
     (
         id: "iron_mine",
@@ -210,12 +152,6 @@
         produces: [(resource: "iron_ore", amount: 2800)],
         per_days: 14,
         workers: [(population: "peasant", count: 8, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-        // Shafts and galleries held up by timber.
-        building_requirements: (
-            days: 180,
-            workers: [(population: "peasant", count: 10, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-            materials: [(resource: "wood", amount: 25000), (resource: "stone", amount: 5000)],
-        ),
     ),
     (
         // A granary and woodyard. After harvest a town holds over a year of grain, so it needs about
@@ -230,11 +166,5 @@
         // Half of what doesn't fit is gone in two weeks.
         overflow_loss_a_day: 0.05,
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-        // A great barn on a stone base, to keep 100 tonnes dry.
-        building_requirements: (
-            days: 150,
-            workers: [(population: "peasant", count: 10, wage: { "gold": 1, "silver": 1, "copper": 5 })],
-            materials: [(resource: "wood", amount: 40000), (resource: "stone", amount: 60000)],
-        ),
     ),
 ]
