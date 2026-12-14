@@ -72,7 +72,7 @@ Roads (`roads.ron`, part of the state) are the routes between settlements, hand-
 
 ### Lifestyles
 
-**Lifestyles** (a class's `lifestyles`: `id`, `name`, `color`, `efficiency`, `households`) are how its households can live. `households` lists every size (people) one can have, the same in each lifestyle, with what one that size `needs` each day, as `(resource, amount)` in whole numbers: bigger households need less for each person. `efficiency` is how well its worker works, 1 being a full day's work (it may be higher, so never cap work at 1). From best to worst: `comfortable` (1.05), `modest` (1), `poor` (0.75, about half of modest's needs) and `wretched` (0.25, needs nothing). `color` (`#rrggbb`) is what the UI shows it in. Entities with `LifestyleId`, `LifestyleName`, `LifestyleColor`, `LifestyleEfficiency` and `LifestyleNeeds` (`of(size)`). In code, go through `PopulationLifestyles`.
+**Lifestyles** (a class's `lifestyles`: `id`, `name`, `color`, `efficiency`, `households`) are how its households can live. `households` lists every size (people) one can have, the same in each lifestyle, with what one that size `needs` each day, as `(resource, amount)` in whole numbers: bigger households need less for each person. `efficiency` is how well its worker works, 1 being a full day's work (it may be higher, so never cap work at 1). From best to worst: `comfortable` (1.05), `modest` (1), `poor` (0.9, about half of modest's needs) and `wretched` (0.25, needs nothing). `color` (`#rrggbb`) is what the UI shows it in. Entities with `LifestyleId`, `LifestyleName`, `LifestyleColor`, `LifestyleEfficiency` and `LifestyleNeeds` (`of(size)`). In code, go through `PopulationLifestyles`.
 
 ### Households
 
