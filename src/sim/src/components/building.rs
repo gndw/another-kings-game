@@ -313,8 +313,8 @@ impl BuildingDeliveries {
     }
 }
 
-/// What it did on each of the last days, oldest first, up to a year of them. Starts from
-/// `histories.ron`; a day is added at the end of each (`recording_history`). Only the UI reads it.
+/// What it did on each of the last days, oldest first, up to a year of them. Starts empty;
+/// a day is added at the end of each (`recording_history`). Only the UI reads it.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingHistory {
     pub days: VecDeque<BuildingDay>,

@@ -127,7 +127,10 @@ export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, s
   }
   if (!stats || stats.days === 0) return fine("");
   const made = stats.produced.map((g) => `+${formatNumber(Math.round((g.amount * 7) / stats.days))} ${g.name.toLowerCase()}`);
-  return made.length > 0 ? fine(`${made.join(", ")} a week`) : problem("nothing made");
+  if (made.length > 0) return fine(`${made.join(", ")} a week`);
+  // Until a whole cycle is recorded, its first batch may not be due yet.
+  if (b.production?.perDays && stats.days < b.production.perDays) return fine(`next batch ${inDays(b.production.daysLeft)}`);
+  return problem("nothing made");
 };
 
 /** What is wrong in a town, most pressing first; empty if all is well. */

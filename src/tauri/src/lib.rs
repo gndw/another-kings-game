@@ -19,7 +19,6 @@ const MAP_RON: &str = include_str!("../../../assets/def/map.ron");
 const START_RON: &str = include_str!("../../../assets/states/default/start.ron");
 const SETTLEMENTS_RON: &str = include_str!("../../../assets/states/default/settlements.ron");
 const HOUSEHOLDS_RON: &str = include_str!("../../../assets/states/default/households.ron");
-const HISTORIES_RON: &str = include_str!("../../../assets/states/default/histories.ron");
 const KINGDOMS_RON: &str = include_str!("../../../assets/states/default/kingdoms.ron");
 const ROADS_RON: &str = include_str!("../../../assets/states/default/roads.ron");
 
@@ -155,7 +154,6 @@ fn starting_state(mut args: impl Iterator<Item = String>) -> Result<StateFiles, 
         start: START_RON.into(),
         settlements: SETTLEMENTS_RON.into(),
         households: HOUSEHOLDS_RON.into(),
-        histories: HISTORIES_RON.into(),
         kingdoms: KINGDOMS_RON.into(),
         roads: ROADS_RON.into(),
     })
@@ -181,7 +179,6 @@ pub fn run() {
         start: &state.start,
         settlements: &state.settlements,
         households: &state.households,
-        histories: &state.histories,
         kingdoms: &state.kingdoms,
         roads: &state.roads,
     })

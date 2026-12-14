@@ -1,4 +1,4 @@
-.PHONY: run build check history install clean
+.PHONY: run build check install clean
 
 # Shell-agnostic helpers (GNU make on Windows runs recipes in cmd.exe).
 ifeq ($(OS),Windows_NT)
@@ -31,11 +31,6 @@ build: node_modules
 check: node_modules
 	cargo build
 	npm run typecheck -w src/ui
-
-## Record what each building did in the year before the game starts (histories.ron) again, from a simulation.
-## `make history STATE=<name>` records it for assets/states/<name> instead of the default state.
-history:
-	cargo run --release -p sim --example record_history -- assets/def assets/states/$(or $(STATE),default)
 
 clean:
 	cargo clean
