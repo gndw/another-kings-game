@@ -50,7 +50,7 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
     <ul className="flex flex-col gap-3">
       {buildings.map((b) => {
         const s = stats?.find((s) => s.kindId === b.kind.id) ?? null;
-        const efficiency = s?.efficiency ?? null;
+        const efficiency = b.enabled ? (s?.efficiency ?? null) : null;
         const kinds = b.workers.map((w) => `${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
         const workers = b.staffNeeded > 0 ? `${formatNumber(b.staffAssigned)}/${formatNumber(b.staffNeeded)} ${kinds}` : "";
         return (
@@ -59,6 +59,7 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
               <span className="font-semibold">
                 {b.kind.name}
                 {efficiency !== null && <span className="ml-1 font-normal tabular-nums">({Math.round(efficiency * 100)}%)</span>}
+                {!b.enabled && <span className="ml-1 font-normal text-muted-foreground">(turned off)</span>}
                 {b.count > 1 && <span className="ml-1 font-normal text-muted-foreground tabular-nums">×{formatNumber(b.count)}</span>}
               </span>
               <span className={`text-right text-[10px] tabular-nums ${b.staffAssigned < b.staffNeeded ? "text-foreground" : "text-muted-foreground"}`}>{workers}</span>
@@ -68,9 +69,9 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
             ))}
             {b.production && <div className="text-muted-foreground tabular-nums">{describeNext(b.production)}</div>}
             {b.carts && <div className="tabular-nums">Carts: {formatNumber(b.carts.away)}/{formatNumber(b.carts.count)} on the road</div>}
-            {b.directs && <div className="tabular-nums">Directs: {formatNumber(b.directs.used)}/{formatNumber(b.directs.capacity)} carts on the road</div>}
+            {b.directs && b.enabled && <div className="tabular-nums">Directs: {formatNumber(b.directs.used)}/{formatNumber(b.directs.capacity)} carts on the road</div>}
             {b.treasury !== null && <div className="text-muted-foreground">Treasury: <CoinAmounts coins={b.treasury} /></div>}
-            {b.market && (
+            {b.market && b.enabled && (
               <div className="text-[10px] text-muted-foreground tabular-nums">
                 <div>Supply: {amounts(b.market.supply)}</div>
                 <div>Demand: {amounts(b.market.demand)}</div>

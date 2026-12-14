@@ -383,6 +383,9 @@ pub struct SettlementBuildingDef {
     /// How many of them; 1 if left out.
     #[serde(default = "one")]
     pub count: u32,
+    /// Whether it is turned on; true if left out. Turned off, it does none of its work.
+    #[serde(default = "yes")]
+    pub enabled: bool,
     /// For a seasonal building: full days of work already done on the crop growing when the game
     /// starts. Left out, nothing was sown.
     #[serde(default)]
@@ -495,6 +498,10 @@ pub struct FieldDef {
 
 fn one() -> u32 {
     1
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// The files of a state: what a game starts from. The definitions are the same for every state.
@@ -1486,6 +1493,7 @@ impl DataDef {
                     BuildingSettlement(entity),
                     BuildingOfKind(building_kind_entity[b.kind.as_str()]),
                     BuildingCount(b.count),
+                    BuildingEnabled(b.enabled),
                     BuildingStaff::default(),
                 ));
                 building_entities.insert((s.id.as_str(), b.kind.as_str()), building.id());

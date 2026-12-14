@@ -17,7 +17,7 @@ pub fn trading_port(
     capitals: Query<&SettlementCapitalOf>,
     kingdom_of: Query<&SettlementKingdom>,
     port_kinds: Query<&BuildingKindPort>,
-    ports: Query<(Entity, &BuildingOfKind, &BuildingCount, &BuildingStaff, &BuildingEfficiency, &BuildingSettlement)>,
+    ports: Query<(Entity, &BuildingEnabled, &BuildingOfKind, &BuildingCount, &BuildingStaff, &BuildingEfficiency, &BuildingSettlement)>,
     offices: Query<(Entity, &BuildingSettlement), With<BuildingTreasury>>,
     mut convoys: Query<(&ConvoyErrand, &ConvoyRoute, &ConvoyDay, &mut ConvoyCargo)>,
     mut treasuries: Query<&mut BuildingTreasury>,
@@ -38,7 +38,12 @@ pub fn trading_port(
     let mut by_price: Vec<(Entity, f64)> = prices.iter().map(|(r, p)| (r, p.0 as f64)).collect();
     by_price.sort_by(|a, b| b.1.total_cmp(&a.1));
 
-    for (port, of_kind, count, staff, efficiency, located) in &ports {
+    for (port, enabled, of_kind, count, staff, efficiency, located) in &ports {
+        // Turned off, it trades nothing, and carts with goods to sell wait there.
+        if !enabled.0 {
+            continue;
+        }
+
         let Ok(kind) = port_kinds.get(of_kind.0) else { continue };
         let Ok(kingdom) = kingdom_of.get(located.0) else { continue };
         let Some((office, _, towns)) = stewards.iter().find(|(_, k, _)| *k == kingdom.0) else { continue };

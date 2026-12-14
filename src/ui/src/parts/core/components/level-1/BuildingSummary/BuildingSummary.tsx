@@ -36,7 +36,7 @@ const BuildingSummary = ({ settlement, stats, onBuild }: BuildingSummaryProps) =
           <>
             <span className="shrink-0">
               <span className="font-semibold">{b.kind.name}</span>
-              {s?.efficiency != null && ` (${Math.round(s.efficiency * 100)}%)`}
+              {b.enabled && s?.efficiency != null && ` (${Math.round(s.efficiency * 100)}%)`}
               {(b.count > 1 || b.sites.length > 0) && <span className="text-muted-foreground"> ×{formatNumber(b.count)}</span>}
               {b.sites.length > 0 && <span className="text-muted-foreground" title="being built"> +{b.sites.length}</span>}
             </span>

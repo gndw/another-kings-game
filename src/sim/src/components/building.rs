@@ -22,6 +22,12 @@ pub struct BuildingOfKind(pub Entity);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BuildingCount(pub u32);
 
+/// Whether it is turned on (`enabled` in `settlements.ron`). Turned off, it does none of its work and uses up
+/// nothing: its `BuildingEfficiency` is 0. Its workers keep their job and wage, and a steward's office still holds
+/// the treasury and pays the wages. On every building.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BuildingEnabled(pub bool);
+
 /// Back-reference to every household with a job here. Maintained automatically by bevy from
 /// [`HouseholdJob`]; never insert it by hand.
 #[derive(Component, Debug)]

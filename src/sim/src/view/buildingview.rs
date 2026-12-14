@@ -27,6 +27,8 @@ pub struct BuildingView {
     pub ground_id: Option<String>,
     /// How many of them the settlement has; every amount here is for all of them together.
     pub count: u32,
+    /// Whether it is turned on; turned off, it does none of its work.
+    pub enabled: bool,
     /// Acres of its ground it takes; `None` if it needs no ground.
     pub acres: Option<u32>,
     /// How much it stores; `None` if it stores nothing.
@@ -290,6 +292,7 @@ impl BuildingView {
                 .and_then(|g| world.get::<GroundId>(g.0))
                 .map(|id| id.0.clone()),
             count,
+            enabled: b.get::<BuildingEnabled>().is_none_or(|e| e.0),
             acres: kind.get::<BuildingKindAcres>().map(|a| a.0 * count),
             capacity: kind.get::<BuildingKindCapacity>().map(|c| c.0 * count),
             stockpile: kind.get::<BuildingKindCapacity>().zip(b.get::<BuildingStockpile>()).map(|(c, s)| {

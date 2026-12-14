@@ -13,6 +13,10 @@
 //            storehouses, and a kingdom's capital (kingdoms.ron) exactly one steward's office; no
 //            other settlement has one. Without a carters' yard a town can't send for anything. Workers are sent in
 //            list order, so list the yard first, then what matters most (farms, then fuel).
+//            One with `enabled: false` (true if left out) is turned off: it does none of its work and uses up
+//            nothing, but keeps its workers, who are still paid. A steward's office turned off sends no carts and
+//            trades nothing, but still pays its kingdom's wages. For now the steward's offices and the port are
+//            off, so there is no trade between towns or overseas, until trade is worked out anew.
 //            A storage building (one with `capacity`, like the storehouse) may have a `stockpile`:
 //            the goods its whole count starts with, by resource `id`. What doesn't fit is soon lost. Here they
 //            start with 240 days of food for the households, to last until the harvest, and 20 days
@@ -23,7 +27,7 @@
 //            overseas). `day` is how many days ago they left; goods arrive after the days the roads take
 //            (roads.ron), fetched ones after twice that, and must still be on their way. The goods are in
 //            no stockpile. A yard has one cart for each worker.
-//            The convoys here are from the same simulated day as the end of histories.ron.
+//            There are none for now, as there is no trade.
 //            The steward's office may have a `treasury`: the coins its kingdom starts
 //            with, how many of each currency (currencies.ron).
 //            A seasonal building (one with `season`, like the farm) may have `worked_days`: the
@@ -44,28 +48,9 @@
         // Port city: the fields around it feed it and fill ships with grain. Ashwood's wood isn't enough
         // for it, so Varrow buys more from Westreach, and its port's stone from Thornmark.
         buildings: [
-            (kind: "carters_yard", count: 6, convoys: [
-                (errand: Fetch, to: "emberfell", carts: 2, resource: "wood", amount: 1824, day: 21),
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 917, day: 18),
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 917, day: 15),
-                (errand: Fetch, to: "graylake", carts: 1, resource: "stone", amount: 917, day: 14),
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 917, day: 14),
-                (errand: Fetch, to: "graylake", carts: 1, resource: "stone", amount: 912, day: 12),
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 912, day: 12),
-                (errand: Fetch, to: "graylake", carts: 1, resource: "stone", amount: 917, day: 11),
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 917, day: 11),
-                (errand: Fetch, to: "graylake", carts: 1, resource: "stone", amount: 915, day: 9),
-                (errand: Fetch, to: "graylake", carts: 1, resource: "stone", amount: 915, day: 7),
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 915, day: 7),
-                (errand: Fetch, to: "graylake", carts: 1, resource: "stone", amount: 917, day: 5),
-                (errand: Fetch, to: "emberfell", carts: 2, resource: "wood", amount: 1820, day: 4),
-                (errand: Fetch, to: "graylake", carts: 1, resource: "stone", amount: 915, day: 3),
-                (errand: Fetch, to: "graylake", carts: 1, resource: "stone", amount: 917, day: 1),
-                (errand: Deliver, to: "ashwood", carts: 1, resource: "crop", amount: 913, day: 0),
-                (errand: Fetch, to: "graylake", carts: 1, resource: "stone", amount: 913, day: 0),
-            ]),
-            (kind: "stewards_office", treasury: { "gold": 450000, "silver": 400000, "copper": 1000000 }),
-            (kind: "port"),
+            (kind: "carters_yard", count: 6),
+            (kind: "stewards_office", enabled: false, treasury: { "gold": 450000, "silver": 400000, "copper": 1000000 }),
+            (kind: "port", enabled: false),
             (kind: "market", count: 9),
             (kind: "farm", count: 280, worked_days: 93),
             (kind: "logging_camp", count: 2),
@@ -84,12 +69,8 @@
         // Fortress: marsh and cattle, with grain for about half its households; the rest is bought from
         // Varrow, paid for with cattle and Emberfell's wood, which is also all its fuel.
         buildings: [
-            (kind: "carters_yard", count: 4, convoys: [
-                (errand: Export, to: "kingsport", carts: 4, resource: "livestock", amount: 3692, day: 7),
-                (errand: Export, to: "kingsport", carts: 2, resource: "livestock", amount: 1846, day: 3),
-                (errand: Fetch, to: "brightvale", carts: 1, resource: "crop", amount: 923, day: 2),
-            ]),
-            (kind: "stewards_office", treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
+            (kind: "carters_yard", count: 4),
+            (kind: "stewards_office", enabled: false, treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
             (kind: "market"),
             (kind: "farm", count: 7, worked_days: 93),
             (kind: "pasture", count: 50),
@@ -107,19 +88,8 @@
         // Herds and stone: alone in its kingdom, it grows grain for half its households and cuts too
         // little fuel. It buys the rest from its neighbours, and sells them stone for Varrow's port.
         buildings: [
-            (kind: "carters_yard", count: 8, convoys: [
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 884, day: 39),
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 882, day: 25),
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 881, day: 11),
-                (errand: Fetch, to: "kingsport", carts: 1, resource: "crop", amount: 883, day: 9),
-                (errand: Export, to: "kingsport", carts: 1, resource: "livestock", amount: 883, day: 7),
-                (errand: Export, to: "kingsport", carts: 6, resource: "livestock", amount: 5292, day: 6),
-                (errand: Export, to: "kingsport", carts: 4, resource: "stone", amount: 3528, day: 6),
-                (errand: Export, to: "kingsport", carts: 1, resource: "livestock", amount: 883, day: 5),
-                (errand: Export, to: "kingsport", carts: 6, resource: "stone", amount: 5298, day: 5),
-                (errand: Fetch, to: "kingsport", carts: 1, resource: "crop", amount: 884, day: 1),
-            ]),
-            (kind: "stewards_office", treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
+            (kind: "carters_yard", count: 8),
+            (kind: "stewards_office", enabled: false, treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
             (kind: "market", count: 2),
             (kind: "farm", count: 12, worked_days: 93),
             (kind: "logging_camp", count: 1),
@@ -138,20 +108,7 @@
         // The breadbasket: its surplus grain feeds Greyspire and the neighbouring kingdoms, and goes
         // overseas from Kingsport.
         buildings: [
-            (kind: "carters_yard", count: 16, convoys: [
-                (errand: Fetch, to: "emberfell", carts: 2, resource: "wood", amount: 1786, day: 12),
-                (errand: Fetch, to: "emberfell", carts: 3, resource: "wood", amount: 2667, day: 11),
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 893, day: 8),
-                (errand: Fetch, to: "emberfell", carts: 3, resource: "wood", amount: 2676, day: 7),
-                (errand: Fetch, to: "emberfell", carts: 2, resource: "wood", amount: 1782, day: 5),
-                (errand: Fetch, to: "emberfell", carts: 2, resource: "wood", amount: 1786, day: 4),
-                (errand: Export, to: "kingsport", carts: 1, resource: "livestock", amount: 893, day: 3),
-                (errand: Export, to: "kingsport", carts: 21, resource: "crop", amount: 18753, day: 3),
-                (errand: Export, to: "kingsport", carts: 1, resource: "livestock", amount: 890, day: 2),
-                (errand: Export, to: "kingsport", carts: 3, resource: "crop", amount: 2670, day: 2),
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 891, day: 1),
-                (errand: Fetch, to: "emberfell", carts: 4, resource: "wood", amount: 3572, day: 0),
-            ]),
+            (kind: "carters_yard", count: 16),
             (kind: "market", count: 7),
             (kind: "farm", count: 230, worked_days: 93),
             (kind: "logging_camp", count: 2),
@@ -168,13 +125,7 @@
         position: (633, 285),
         // Timber town: its surplus wood fuels Kingsport.
         buildings: [
-            (kind: "carters_yard", count: 8, convoys: [
-                (errand: Deliver, to: "brightvale", carts: 1, resource: "wood", amount: 872, day: 6),
-                (errand: Deliver, to: "kingsport", carts: 3, resource: "wood", amount: 2622, day: 2),
-                (errand: Deliver, to: "brightvale", carts: 3, resource: "wood", amount: 2622, day: 2),
-                (errand: Deliver, to: "kingsport", carts: 4, resource: "wood", amount: 3492, day: 1),
-                (errand: Deliver, to: "kingsport", carts: 3, resource: "wood", amount: 2625, day: 0),
-            ]),
+            (kind: "carters_yard", count: 8),
             (kind: "market", count: 2),
             (kind: "farm", count: 55, worked_days: 93),
             (kind: "logging_camp", count: 8),
@@ -191,10 +142,7 @@
         // Island woods: fuels itself and Westhold across the water, and sells wood to Varrow and
         // Thornmark. Most of its grain is bought.
         buildings: [
-            (kind: "carters_yard", count: 6, convoys: [
-                (errand: Export, to: "kingsport", carts: 11, resource: "wood", amount: 9273, day: 5),
-                (errand: Export, to: "kingsport", carts: 4, resource: "wood", amount: 3368, day: 4),
-            ]),
+            (kind: "carters_yard", count: 6),
             (kind: "market"),
             (kind: "farm", count: 3, worked_days: 93),
             (kind: "logging_camp", count: 20),
@@ -210,9 +158,7 @@
         position: (527, 410),
         // Mining town: little farmland, so the rest of its grain comes from Brightvale.
         buildings: [
-            (kind: "carters_yard", count: 6, convoys: [
-                (errand: Fetch, to: "emberfell", carts: 1, resource: "wood", amount: 910, day: 18),
-            ]),
+            (kind: "carters_yard", count: 6),
             (kind: "market", count: 2),
             (kind: "farm", count: 15, worked_days: 93),
             (kind: "logging_camp", count: 1),

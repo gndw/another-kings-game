@@ -12,19 +12,20 @@ pub fn listing_offers(
     capitals: Query<&SettlementCapitalOf>,
     kingdom_of: Query<&SettlementKingdom>,
     port_kinds: Query<&BuildingKindPort>,
-    mut stewards: Query<(&BuildingStaff, &BuildingSettlement, &mut BuildingMarket), With<BuildingTreasury>>,
+    mut stewards: Query<(&BuildingEnabled, &BuildingStaff, &BuildingSettlement, &mut BuildingMarket), With<BuildingTreasury>>,
     mut ports: Query<
         (&BuildingOfKind, &BuildingCount, &BuildingStaff, &BuildingEfficiency, &BuildingSettlement, &mut BuildingMarket),
         Without<BuildingTreasury>,
     >,
     stores: KingdomStores,
 ) {
-    for (staff, located, mut market) in &mut stewards {
-        // Start from empty lists every day. Without workers in the steward's office they stay empty.
+    for (enabled, staff, located, mut market) in &mut stewards {
+        // Start from empty lists every day. If the steward's office is turned off or has no
+        // workers they stay empty.
         *market = BuildingMarket::default();
         let Ok(capital_of) = capitals.get(located.0) else { continue };
         let kingdom = capital_of.get();
-        let working = staff.share() > 0.0;
+        let working = enabled.0 && staff.share() > 0.0;
 
         // Look at the kingdom as a whole, after its towns have traded with each other: one town's
         // surplus may be what another eats in spring.

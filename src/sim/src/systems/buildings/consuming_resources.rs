@@ -8,7 +8,7 @@ use crate::messages::{Action, ActionMessage};
 
 pub fn consuming_resources(
     settlements: Query<(Entity, &SettlementBuildings)>,
-    mut buildings: Query<(&BuildingOfKind, &BuildingCount, &BuildingStaff, &mut BuildingSupplied, Option<&mut BuildingEfficiency>)>,
+    mut buildings: Query<(&BuildingEnabled, &BuildingOfKind, &BuildingCount, &BuildingStaff, &mut BuildingSupplied, Option<&mut BuildingEfficiency>)>,
     kinds: Query<&BuildingKindConsumes>,
     mut stores: KingdomStores,
     mut log: MessageWriter<ActionMessage>,
@@ -18,11 +18,11 @@ pub fn consuming_resources(
 
         // Go through the buildings in list order, so the first ones listed come first when goods are short.
         for building in settlement_buildings.iter() {
-            let Ok((of_kind, count, staff, mut supplied, efficiency)) = buildings.get_mut(building) else { continue };
+            let Ok((enabled, of_kind, count, staff, mut supplied, efficiency)) = buildings.get_mut(building) else { continue };
             let Ok(consumes) = kinds.get(of_kind.0) else { continue };
 
-            // Without workers it uses up nothing.
-            if staff.share() == 0.0 {
+            // Turned off or without workers it uses up nothing.
+            if !enabled.0 || staff.share() == 0.0 {
                 continue;
             }
 

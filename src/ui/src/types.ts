@@ -87,6 +87,8 @@ export interface BuildingView {
   groundId: string | null;
   /** How many of them; every amount here is for all of them together. */
   count: number;
+  /** Whether it is turned on; turned off, it does none of its work. */
+  enabled: boolean;
   /** Acres of its ground it takes; null if it needs no ground. */
   acres: number | null;
   /** How much it stores; null if it stores nothing. */

@@ -13,7 +13,7 @@ pub fn assessing_demands(
     convoys: Query<(&ConvoyErrand, &ConvoyRoute, &ConvoyCargo)>,
     seasonal: Query<(&BuildingKindProduces, &BuildingKindSeason)>,
     settlements: Query<(Entity, &SettlementBuildings, Option<&SettlementHouseholds>)>,
-    buildings: Query<(&BuildingOfKind, &BuildingCount, Option<&BuildingConstructions>)>,
+    buildings: Query<(&BuildingOfKind, &BuildingCount, &BuildingEnabled, Option<&BuildingConstructions>)>,
     kinds: Query<(Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
     prices: Query<&ResourcePrice>,
     populations: Query<&PopulationLifestyles>,
@@ -69,21 +69,21 @@ pub fn assessing_demands(
         // room is kept free for all a town demands, and that of many sites would leave none for its food and fuel.
         let materials: BTreeMap<Entity, u32> = settlement_buildings
             .iter()
-            .filter_map(|b| buildings.get(b).ok()?.2)
+            .filter_map(|b| buildings.get(b).ok()?.3)
             .flat_map(|of_building| of_building.iter())
             .filter_map(|site| sites.get(site).ok())
             .find(|lacks| !lacks.0.is_empty())
             .map(|lacks| lacks.0.clone())
             .unwrap_or_default();
 
-        // Go through the buildings: add what they consume a day to the needs, total what the
+        // Go through the buildings: add what those turned on consume a day to the needs, total what the
         // storehouses hold, and find the one that keeps the reserves, with its reserve days.
         let mut held: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut keeper = None;
         for building in settlement_buildings.iter() {
-            let Ok((of_kind, count, _)) = buildings.get(building) else { continue };
+            let Ok((of_kind, count, enabled, _)) = buildings.get(building) else { continue };
             let Ok((consumes, reserve_days)) = kinds.get(of_kind.0) else { continue };
-            for (r, n) in daily_needs(consumes, count.0) {
+            for (r, n) in daily_needs(consumes.filter(|_| enabled.0), count.0) {
                 *needs.buildings.entry(r).or_default() += n;
             }
             if let Ok(stockpile) = stockpiles.get(building) {

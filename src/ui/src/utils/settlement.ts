@@ -76,6 +76,9 @@ export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, s
   const percent = (share: number) => `${Math.floor(share * 100)}%`;
   const inDays = (n: number) => (n === 1 ? "tomorrow" : `in ${formatNumber(n)} days`);
 
+  // Turned off, nothing else matters.
+  if (!b.enabled) return fine("turned off");
+
   // Any building: too few workers, or too little of what it consumes.
   const empty = b.staffNeeded - b.staffAssigned;
   if (empty > 0) return problem(`${formatNumber(empty)} job${empty === 1 ? "" : "s"} empty`);
@@ -157,8 +160,8 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     warnings.push(`Short of ${s.name.toLowerCase()}: gets only ${Math.floor(((s.makes + broughtIn(s)) / s.uses) * 100)}% of what it uses`);
   }
 
-  // Buildings held back by a lack of workers, supplies or logistics.
-  for (const b of buildings) {
+  // Buildings held back by a lack of workers, supplies or logistics, but for those turned off.
+  for (const b of buildings.filter((b) => b.enabled)) {
     const empty = b.staffNeeded - b.staffAssigned;
     if (empty > 0) warnings.push(`${b.kind.name}: ${formatNumber(empty)} job${empty === 1 ? "" : "s"} empty`);
     if (b.supplied !== null && b.supplied < 1) warnings.push(`${b.kind.name}: only ${Math.floor(b.supplied * 100)}% of its supplies`);
