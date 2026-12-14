@@ -205,7 +205,14 @@ impl BuildingNeeds {
     }
 }
 
-/// What its town keeps in reserve, amount by resource entity: `BuildingKindReserveDays` days of
+/// How many days of its town's needs are kept in the storehouses, on top of the days until the next harvest
+/// for a resource that comes by season. Below that, the shortfall is its town's demand (`BuildingDemands`);
+/// above it, the rest is surplus. Each town has its own, starting from `reserve_days` in `settlements.ron`. Only
+/// on the storage building that keeps its town's reserves; every settlement has exactly one.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BuildingReserveDays(pub u32);
+
+/// What its town keeps in reserve, amount by resource entity: `BuildingReserveDays` days of
 /// what it uses each day. Only on the storage building that keeps them for its town; set by
 /// `assessing_demands`. What the storehouses hold above it is surplus.
 #[derive(Component, Debug, Clone, Default)]

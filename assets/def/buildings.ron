@@ -91,7 +91,6 @@
         description: "Holds the town's goods and keeps its reserves. Its workers keep them dry, so that less rots. What doesn't fit lies outside, and is soon lost.",
         is_need_ground: false,
         capacity: 100000,
-        reserve_days: 30,
         overflow_loss_a_day: 0.05,
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
     ),

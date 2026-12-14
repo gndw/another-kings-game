@@ -11,8 +11,8 @@ pub fn assessing_demands(
     calendar: Res<Calendar>,
     seasonal: Query<(&BuildingKindProduces, &BuildingKindSeason)>,
     settlements: Query<(&SettlementBuildings, Option<&SettlementHouseholds>)>,
-    buildings: Query<(&BuildingOfKind, &BuildingCount, &BuildingEnabled)>,
-    kinds: Query<(Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
+    buildings: Query<(&BuildingOfKind, &BuildingCount, &BuildingEnabled, Option<&BuildingReserveDays>)>,
+    kinds: Query<Option<&BuildingKindConsumes>>,
     prices: Query<&ResourcePrice>,
     populations: Query<&PopulationLifestyles>,
     lifestyles: Query<&LifestyleNeeds>,
@@ -67,8 +67,8 @@ pub fn assessing_demands(
         let mut held: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut keeper = None;
         for building in settlement_buildings.iter() {
-            let Ok((of_kind, count, enabled)) = buildings.get(building) else { continue };
-            let Ok((consumes, reserve_days)) = kinds.get(of_kind.0) else { continue };
+            let Ok((of_kind, count, enabled, reserve_days)) = buildings.get(building) else { continue };
+            let Ok(consumes) = kinds.get(of_kind.0) else { continue };
             for (r, n) in daily_needs(consumes.filter(|_| enabled.0), count.0) {
                 *needs.buildings.entry(r).or_default() += n;
             }

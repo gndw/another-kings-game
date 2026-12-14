@@ -200,9 +200,6 @@ pub struct BuildingDef {
     /// How much it stores, all resources together; only storage buildings have it.
     #[serde(default)]
     pub capacity: Option<u32>,
-    /// For the storage building that keeps its town's reserves: how many days of the town's needs.
-    #[serde(default)]
-    pub reserve_days: Option<u32>,
     /// Next to `capacity`: the share (0 to 1) of what doesn't fit that is lost each day.
     #[serde(default)]
     pub overflow_loss_a_day: Option<f32>,
@@ -288,6 +285,10 @@ pub struct SettlementBuildingDef {
     /// starts. Left out, nothing was sown.
     #[serde(default)]
     pub worked_days: Option<u32>,
+    /// For the storage building that keeps its town's reserves, one in each settlement: how many days of the
+    /// town's needs it keeps.
+    #[serde(default)]
+    pub reserve_days: Option<u32>,
     /// For the steward's office: the coins its kingdom starts with, how many of each currency
     /// by `id`; none if left out.
     #[serde(default)]
@@ -661,12 +662,6 @@ impl DataDef {
             if b.capacity == Some(0) {
                 problems.push(format!("building `{}` has capacity 0; leave it out instead", b.id));
             }
-            if b.reserve_days == Some(0) {
-                problems.push(format!("building `{}` keeps 0 `reserve_days`; it must be above 0", b.id));
-            }
-            if b.reserve_days.is_some() && b.capacity.is_none() {
-                problems.push(format!("building `{}` has `reserve_days`, but only a storage building (with `capacity`) keeps reserves", b.id));
-            }
             if b.capacity.is_some() != b.overflow_loss_a_day.is_some() {
                 problems.push(format!("building `{}` needs both `capacity` and `overflow_loss_a_day`, or neither", b.id));
             }
@@ -763,13 +758,10 @@ impl DataDef {
                     s.id, s.position, s.land
                 ));
             }
-            // Exactly one kind of storage building keeps a settlement's reserves.
-            let kinds_with = |has: fn(&BuildingDef) -> bool| {
-                s.buildings.iter().filter(|sb| buildings_by_id.get(sb.kind.as_str()).is_some_and(|b| has(b))).count()
-            };
-            let keepers = kinds_with(|b| b.reserve_days.is_some());
+            // Exactly one storage building keeps a settlement's reserves.
+            let keepers = s.buildings.iter().filter(|sb| sb.reserve_days.is_some()).count();
             if keepers != 1 {
-                problems.push(format!("settlement `{}` has {keepers} kinds of building with `reserve_days` (storehouses); it needs exactly one", s.id));
+                problems.push(format!("settlement `{}` has {keepers} buildings with `reserve_days` (storehouses); it needs exactly one", s.id));
             }
             // A kingdom's capital has exactly one steward's office, and nowhere else has one.
             let stewards = s
@@ -799,6 +791,12 @@ impl DataDef {
                     problems.push(format!("settlement `{}` has unknown building `{}`", s.id, sb.kind));
                     continue;
                 };
+                if sb.reserve_days == Some(0) {
+                    problems.push(format!("settlement `{}` `{}` has 0 `reserve_days`; it must be above 0", s.id, sb.kind));
+                }
+                if sb.reserve_days.is_some() && b.capacity.is_none() {
+                    problems.push(format!("settlement `{}` `{}` has `reserve_days`, but only a storage building (with `capacity`) keeps reserves", s.id, sb.kind));
+                }
                 if sb.treasury.is_some() && !b.stewards {
                     problems.push(format!("settlement `{}` `{}` has a `treasury`, but only a steward's office may", s.id, sb.kind));
                 }
@@ -1145,9 +1143,6 @@ impl DataDef {
             if !b.consumes.is_empty() {
                 kind.insert(BuildingKindConsumes(amounts(&b.consumes)));
             }
-            if let Some(days) = b.reserve_days {
-                kind.insert(BuildingKindReserveDays(days));
-            }
             if let Some(m) = b.market {
                 kind.insert((BuildingKindMarketplace, BuildingKindLogistics(m.sales_per_day)));
             }
@@ -1202,8 +1197,8 @@ impl DataDef {
                 building_entities.insert((s.id.as_str(), b.kind.as_str()), building.id());
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
                 // A town's demands and reserves are worked out each day, by the building that keeps them.
-                if kind.is_some_and(|k| k.reserve_days.is_some()) {
-                    building.insert((BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
+                if let Some(days) = b.reserve_days {
+                    building.insert((BuildingReserveDays(days), BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
                 }
                 // The steward's office holds the kingdom's money.
                 if kind.is_some_and(|k| k.stewards) {

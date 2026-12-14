@@ -20,8 +20,8 @@ pub struct Town {
 #[derive(SystemParam)]
 pub struct KingdomStores<'w, 's> {
     settlements: Query<'w, 's, &'static SettlementBuildings>,
-    buildings: Query<'w, 's, (&'static BuildingOfKind, &'static BuildingCount)>,
-    kinds: Query<'w, 's, (Option<&'static BuildingKindCapacity>, Has<BuildingKindReserveDays>)>,
+    buildings: Query<'w, 's, (&'static BuildingOfKind, &'static BuildingCount, Has<BuildingReserveDays>)>,
+    kinds: Query<'w, 's, &'static BuildingKindCapacity>,
     stockpiles: Query<'w, 's, &'static mut BuildingStockpile>,
     keepers: Query<'w, 's, &'static BuildingNeeds>,
 }
@@ -32,12 +32,11 @@ impl KingdomStores<'_, '_> {
         let mut keeper = None;
         let mut stores = Vec::new();
         for building in self.settlements.get(settlement).ok()?.iter() {
-            let Ok((of_kind, count)) = self.buildings.get(building) else { continue };
-            let Ok((capacity, keeps)) = self.kinds.get(of_kind.0) else { continue };
+            let Ok((of_kind, count, keeps)) = self.buildings.get(building) else { continue };
             if keeps {
                 keeper.get_or_insert(building);
             }
-            if let Some(c) = capacity {
+            if let Ok(c) = self.kinds.get(of_kind.0) {
                 stores.push((building, c.0 * count.0));
             }
         }

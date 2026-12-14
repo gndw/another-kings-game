@@ -5,7 +5,7 @@
 //! Which components a kind has says what it does, so systems pick kinds by querying for them:
 //! `BuildingKindGround` + `BuildingKindAcres` if it needs ground, `BuildingKindProduces` if it
 //! produces, `BuildingKindConsumes` if it consumes, `BuildingKindWorkers` if it has workers,
-//! `BuildingKindCapacity` + `BuildingKindOverflowLoss` if it stores for the settlement (+ `BuildingKindReserveDays` if it keeps its reserves),
+//! `BuildingKindCapacity` + `BuildingKindOverflowLoss` if it stores for the settlement,
 //! `BuildingKindMarketplace` if it sells to households.
 
 use bevy_ecs::prelude::*;
@@ -78,13 +78,6 @@ pub struct WorkerGroup {
     pub population: Entity,
     pub count: u32,
 }
-
-/// How many days of its town's needs are kept in the storehouses, on top of the days until the
-/// next harvest for a resource that comes by season. Below that, the
-/// shortfall is its town's demand (`BuildingDemands`); above it, the rest is surplus. Only on the kind of storage building that keeps a town's reserves; every
-/// settlement has exactly one.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct BuildingKindReserveDays(pub u32);
 
 /// How much one can handle, with all its workers at efficiency 1: the goods a market sells a day. Only on
 /// `BuildingKindMarketplace` kinds.

@@ -13,7 +13,7 @@
             (kind: "farm", count: 280, worked_days: 93),
             (kind: "logging_camp", count: 2),
             (kind: "pasture", count: 10),
-            (kind: "storehouse", count: 34, stockpile: { "crop": 1289000, "wood": 63000, "stone": 15000 }),
+            (kind: "storehouse", count: 34, reserve_days: 30, stockpile: { "crop": 1289000, "wood": 63000, "stone": 15000 }),
         ],
     ),
     (
@@ -27,7 +27,7 @@
             (kind: "market"),
             (kind: "farm", count: 7, worked_days: 93),
             (kind: "pasture", count: 50),
-            (kind: "storehouse", count: 4, stockpile: { "crop": 115000, "wood": 6000, "stone": 1000 }),
+            (kind: "storehouse", count: 4, reserve_days: 30, stockpile: { "crop": 115000, "wood": 6000, "stone": 1000 }),
         ],
     ),
     (
@@ -43,7 +43,7 @@
             (kind: "logging_camp", count: 1),
             (kind: "pasture", count: 60),
             (kind: "quarry", count: 16),
-            (kind: "storehouse", count: 6, stockpile: { "crop": 200000, "wood": 10000, "stone": 1000 }),
+            (kind: "storehouse", count: 6, reserve_days: 30, stockpile: { "crop": 200000, "wood": 10000, "stone": 1000 }),
         ],
     ),
     (
@@ -57,7 +57,7 @@
             (kind: "farm", count: 230, worked_days: 93),
             (kind: "logging_camp", count: 2),
             (kind: "pasture", count: 40),
-            (kind: "storehouse", count: 26, stockpile: { "crop": 1064000, "wood": 52000, "stone": 1000 }),
+            (kind: "storehouse", count: 26, reserve_days: 30, stockpile: { "crop": 1064000, "wood": 52000, "stone": 1000 }),
         ],
     ),
     (
@@ -70,7 +70,7 @@
             (kind: "market", count: 2),
             (kind: "farm", count: 55, worked_days: 93),
             (kind: "logging_camp", count: 8),
-            (kind: "storehouse", count: 7, stockpile: { "crop": 272000, "wood": 13000, "stone": 1000 }),
+            (kind: "storehouse", count: 7, reserve_days: 30, stockpile: { "crop": 272000, "wood": 13000, "stone": 1000 }),
         ],
     ),
     (
@@ -83,7 +83,7 @@
             (kind: "market"),
             (kind: "farm", count: 3, worked_days: 93),
             (kind: "logging_camp", count: 20),
-            (kind: "storehouse", count: 2, stockpile: { "crop": 75000, "wood": 4000, "stone": 1000 }),
+            (kind: "storehouse", count: 2, reserve_days: 30, stockpile: { "crop": 75000, "wood": 4000, "stone": 1000 }),
         ],
     ),
     (
@@ -97,7 +97,7 @@
             (kind: "farm", count: 15, worked_days: 93),
             (kind: "logging_camp", count: 1),
             (kind: "iron_mine", count: 13),
-            (kind: "storehouse", count: 4, stockpile: { "crop": 146000, "wood": 7000, "stone": 1000 }),
+            (kind: "storehouse", count: 4, reserve_days: 30, stockpile: { "crop": 146000, "wood": 7000, "stone": 1000 }),
         ],
     ),
 ]
