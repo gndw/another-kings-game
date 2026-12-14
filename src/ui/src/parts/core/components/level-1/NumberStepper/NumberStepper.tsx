@@ -13,6 +13,8 @@ interface NumberStepperProps {
   step?: number;
   /** Shown after the number, such as "%". */
   unit?: string;
+  /** Start with the cursor in it, when it appears. */
+  autoFocus?: boolean;
   /** Called with a whole number from `min` to `max`. */
   onChange: (value: number) => void;
   /** Called with true when the player starts typing in it and false when they are done. */
@@ -20,7 +22,7 @@ interface NumberStepperProps {
 }
 
 /** A whole number to type in or to step up and down. What is typed counts on Enter or on leaving the field; Escape drops it. */
-const NumberStepper = ({ label, value, min, max, step = 1, unit, onChange, onEditing }: NumberStepperProps) => {
+const NumberStepper = ({ label, value, min, max, step = 1, unit, autoFocus, onChange, onEditing }: NumberStepperProps) => {
 
   const [text, setText] = useState(String(value));
 
@@ -43,6 +45,7 @@ const NumberStepper = ({ label, value, min, max, step = 1, unit, onChange, onEdi
       <Input
         className="h-6 w-12 rounded-sm px-1 text-center text-xs tabular-nums md:text-xs"
         inputMode="numeric"
+        autoFocus={autoFocus}
         aria-label={label}
         value={text}
         onChange={(e) => setText(e.target.value.replace(/\D/g, ""))}
