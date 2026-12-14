@@ -15,7 +15,7 @@
 //            list order, so list the yard first, then what matters most (farms, then fuel).
 //            One with `enabled: false` (true if left out) is turned off: it does none of its work and uses up
 //            nothing, but keeps its workers, who are still paid. A steward's office turned off sends no carts and
-//            trades nothing, but still pays its kingdom's wages. For now the steward's offices and the port are
+//            trades nothing, but still holds its kingdom's treasury. For now the steward's offices and the port are
 //            off, so there is no trade between towns or overseas, until trade is worked out anew.
 //            A storage building (one with `capacity`, like the storehouse) may have a `stockpile`:
 //            the goods its whole count starts with, by resource `id`. What doesn't fit is soon lost. Here they

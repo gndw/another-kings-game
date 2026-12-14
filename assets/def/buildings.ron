@@ -43,7 +43,7 @@
 //           carts with surplus from its kingdom's towns to the towns that demand it, then lists what the
 //           kingdom can sell and must buy, for other stewards and ports, and sends carts to fetch what it
 //           buys. It holds the kingdom's coins
-//           (`treasury` in settlements.ron) and pays the wages in all its towns. Only a kingdom's
+//           (`treasury` in settlements.ron), from which every building pays its workers. Only a kingdom's
 //           capital has one, and every capital does.
 // port: for a port, which trades its kingdom's goods overseas, for money, as the steward lists them:
 //       `cargo_per_day` is how many goods one ships a day, in and out together, with all its
@@ -77,7 +77,7 @@
 //          populations.ron. Each is one household's worker, who keeps the job from day to day; free
 //          households fill empty places in the order the settlement lists its buildings. A building
 //          short of workers does that share of the day's work; one with none does nothing.
-//          `wage` is what each is paid a day, in coins (currencies.ron), from the kingdom's treasury. Here
+//          `wage` is what each is paid a day, in coins (currencies.ron): the building pays it from its kingdom's treasury. Here
 //          it is exactly what a peasant household of 2 needs to live modestly for a day (2 crop and 1
 //          wood), so smaller ones have some to spare and bigger ones live poorly.
 // building_requirements: what it takes to build one, as (days, workers, materials). First come the
@@ -107,10 +107,10 @@
     ),
     (
         // Runs a kingdom's trade: each day it sends carts from towns with a surplus to towns that
-        // demand it, and to other kingdoms for what its own lacks. It also pays the wages. Only a kingdom's capital has one, and every capital does.
+        // demand it, and to other kingdoms for what its own lacks. Only a kingdom's capital has one, and every capital does.
         id: "stewards_office",
         name: "Steward's Office",
-        description: "Runs the kingdom's trade: sends carts where goods are needed, buys what is missing, and pays everyone's wages.",
+        description: "Runs the kingdom's trade: sends carts where goods are needed, and buys what is missing.",
         is_need_ground: false,
         stewards: true,
         directs_carts: 300,

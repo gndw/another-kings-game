@@ -24,8 +24,8 @@ pub enum Action {
     Produced(Vec<ResourceAmount>),
     /// These rotted in the storehouse, or were lost because they didn't fit in it (`rotting_stockpiles`).
     Rotted(Vec<ResourceAmount>),
-    /// The steward paid the kingdom's workers `money` in wages, all together (`paying_wages`). Written on
-    /// the steward's office.
+    /// The building paid its workers, and those building more of it, `money` in wages, all together, from its
+    /// kingdom's treasury (`paying_wages`).
     Paid { money: u64 },
     /// The market sold these to the town's households for `money`, all together (`shopping_households`).
     Retailed { goods: Vec<ResourceAmount>, money: u64 },
