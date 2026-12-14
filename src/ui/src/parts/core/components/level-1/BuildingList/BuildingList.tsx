@@ -66,7 +66,6 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
               <div key={line} className="tabular-nums">{line}</div>
             ))}
             {b.production && <div className="text-muted-foreground tabular-nums">{describeNext(b.production)}</div>}
-            {b.carts && <div className="tabular-nums">Carts: {formatNumber(b.carts.away)}/{formatNumber(b.carts.count)} on the road</div>}
             {b.treasury !== null && <div className="text-muted-foreground">Treasury: <CoinAmounts coins={b.treasury} /></div>}
             {b.demands.length > 0 && <div className="text-[10px] text-muted-foreground tabular-nums">Wants: {amounts(b.demands)}</div>}
             {b.overflowLosses.length > 0 && <div className="font-semibold tabular-nums">Too full: loses {amounts(b.overflowLosses)} a day</div>}

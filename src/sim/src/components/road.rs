@@ -8,7 +8,7 @@ use super::Point;
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RoadId(pub String);
 
-/// How many days a cart takes from one end to the other.
+/// How many days it takes from one end to the other.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RoadDays(pub u32);
 

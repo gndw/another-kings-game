@@ -23,7 +23,7 @@ pub struct KingdomStores<'w, 's> {
     buildings: Query<'w, 's, (&'static BuildingOfKind, &'static BuildingCount)>,
     kinds: Query<'w, 's, (Option<&'static BuildingKindCapacity>, Has<BuildingKindReserveDays>)>,
     stockpiles: Query<'w, 's, &'static mut BuildingStockpile>,
-    keepers: Query<'w, 's, (&'static mut BuildingDemands, &'static mut BuildingExpected, &'static BuildingNeeds)>,
+    keepers: Query<'w, 's, &'static BuildingNeeds>,
 }
 
 impl KingdomStores<'_, '_> {
@@ -62,7 +62,7 @@ impl KingdomStores<'_, '_> {
 
     /// What the town's households buy of `resource` a day.
     pub fn household_needs(&self, town: &Town, resource: Entity) -> u32 {
-        self.keepers.get(town.keeper).ok().and_then(|(_, _, n)| n.households.get(&resource).copied()).unwrap_or(0)
+        self.keepers.get(town.keeper).ok().and_then(|n| n.households.get(&resource).copied()).unwrap_or(0)
     }
 
     /// Take up to `amount` out of the town's storehouses, in order, for use in the town; returns how much came
@@ -88,17 +88,6 @@ impl KingdomStores<'_, '_> {
         }
         if let Ok(mut stockpile) = self.stockpiles.get_mut(town.keeper) {
             stockpile.put(resource, unplaced, u32::MAX);
-        }
-    }
-
-    /// Note that `amount` is on its way to the town, which demands that much less.
-    pub fn expect(&mut self, town: &Town, resource: Entity, amount: u32) {
-        if let Ok((mut demands, mut expected, _)) = self.keepers.get_mut(town.keeper) {
-            *expected.0.entry(resource).or_default() += amount;
-            match demands.0.get(&resource).map_or(0, |d| d.saturating_sub(amount)) {
-                0 => demands.0.remove(&resource),
-                left => demands.0.insert(resource, left),
-            };
         }
     }
 }

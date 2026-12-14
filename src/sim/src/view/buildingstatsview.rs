@@ -25,8 +25,7 @@ pub struct BuildingStatsView {
     /// What the market sold to households, for `earned`.
     pub sold: Vec<ResourceAmountView>,
     pub earned: Vec<CoinsView>,
-    /// For the market, the goods it sold, out of how many it could; for the carters' yard, its carts on the road,
-    /// out of those it has, added up over the days. `None` elsewhere.
+    /// For the market, the goods it sold, out of how many it could, added up over the days. `None` elsewhere.
     pub moved: Option<MovedView>,
     /// How much more (or less) of each resource it holds than at the start; `None` if it stores nothing.
     pub stock_change: Option<Vec<ResourceChangeView>>,

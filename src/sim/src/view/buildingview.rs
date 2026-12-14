@@ -40,10 +40,8 @@ pub struct BuildingView {
     pub rot_speed: Option<f32>,
     /// What is lost a day of the goods that don't fit in it; empty if all do.
     pub overflow_losses: Vec<ResourceAmountView>,
-    /// Its carts; `None` without carts.
-    pub carts: Option<CartsView>,
     /// For the storage building that keeps its town's reserves: what the town wants from the rest of the
-    /// kingdom (how far its storehouses, with what is on its way, are below them). Empty otherwise.
+    /// kingdom (how far its storehouses are below them). Empty otherwise.
     pub demands: Vec<ResourceAmountView>,
     /// Whether it is the market, where the town's households buy what they need.
     pub retails: bool,
@@ -140,16 +138,6 @@ impl SiteView {
             days_left: (work.today > 0.0).then(|| (work.left(construction.days) / work.today).ceil() as u32),
         })
     }
-}
-
-/// The carts of a carters' yard.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CartsView {
-    /// How many it has a driver for.
-    pub count: u32,
-    /// How many of them are on the road to other towns and back.
-    pub away: u32,
 }
 
 /// What a building is producing, and what comes in next.
@@ -275,7 +263,6 @@ impl BuildingView {
                     ResourceAmountView::listed(world, &losses)
                 })
                 .unwrap_or_default(),
-            carts: b.get::<BuildingCartsAway>().map(|away| CartsView { count: staff.assigned, away: away.0 }),
             demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
             retails: kind.contains::<BuildingKindMarketplace>(),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),

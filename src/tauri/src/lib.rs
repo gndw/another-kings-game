@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use sim::{ActionLogEntryView, BuildingStatsView, ClockView, ConvoyView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles};
+use sim::{ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles};
 use tauri::{AppHandle, Emitter};
 
 /// The definitions are embedded at compile time; edit `assets/def/*.ron` and rebuild.
@@ -96,12 +96,6 @@ fn get_lands(state: tauri::State<'_, GameState>) -> Vec<LandRowView> {
 #[tauri::command]
 fn get_settlements(state: tauri::State<'_, GameState>) -> Vec<SettlementRowView> {
     state.0.lock().expect("simulation lock poisoned").settlement_rows()
-}
-
-/// The carts on the road between towns.
-#[tauri::command]
-fn get_convoys(state: tauri::State<'_, GameState>) -> Vec<ConvoyView> {
-    state.0.lock().expect("simulation lock poisoned").convoys()
 }
 
 /// How many entries of a land's action log the UI gets, newest first.
@@ -196,7 +190,6 @@ pub fn run() {
             get_map,
             get_lands,
             get_settlements,
-            get_convoys,
             get_kingdoms,
             get_action_log,
             get_building_stats,

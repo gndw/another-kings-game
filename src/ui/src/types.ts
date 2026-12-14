@@ -47,14 +47,6 @@ export interface WorkersView {
   count: number;
 }
 
-/** The carts of a carters' yard. */
-export interface CartsView {
-  /** How many it has a driver for. */
-  count: number;
-  /** How many of them are on the road to other towns and back. */
-  away: number;
-}
-
 /** What a building is producing, and what comes in next. */
 export interface ProductionView {
   /** Days each of them takes to make a batch, taking turns; null if it produces by season. */
@@ -93,8 +85,6 @@ export interface BuildingView {
   rotSpeed: number | null;
   /** What is lost a day of the goods that don't fit in it; empty if all do. */
   overflowLosses: ResourceAmountView[];
-  /** Its carts; null without any. */
-  carts: CartsView | null;
   /** For the storehouses that keep the town's reserves: what the town is short of. */
   demands: ResourceAmountView[];
   /** Whether it is the market, where the town's households buy what they need. */
@@ -163,7 +153,7 @@ export interface BuildingStatsView {
   /** What the market sold to households, for `earned`. */
   sold: ResourceAmountView[];
   earned: CoinsView[];
-  /** For the market, the goods it sold, out of how many it could; for the carters' yard, its carts on the road, out of those it has, added up over the days. Null elsewhere. */
+  /** For the market, the goods it sold, out of how many it could, added up over the days. Null elsewhere. */
   moved: { used: number; capacity: number } | null;
   /** How much more (or less, below 0) of each resource it holds than at the start; null if it stores nothing. */
   stockChange: { id: string; name: string; change: number }[] | null;
@@ -210,24 +200,6 @@ export interface RoadView {
   id: string;
   settlementIds: [string, string];
   points: Point[];
-}
-
-/** Some of a town's carts on a trip to another town and back. */
-export interface ConvoyView {
-  id: number;
-  carts: number;
-  /** The settlement the carts are from, and the one they are sent to. */
-  home: { id: string; name: string };
-  to: { id: string; name: string };
-  /** What they carry or were sent to fetch. */
-  resource: ResourceRefView;
-  /** How much of it; 0 on the way home after a delivery. */
-  amount: number;
-  /** Whether they come home with the goods, rather than take them away. */
-  isFetching: boolean;
-  /** Days until the goods arrive (0: they wait to be unloaded), and until the carts are home. */
-  arrivesIn: number;
-  homeIn: number;
 }
 
 /** A river (`map.ron`). `points` runs from its source to its mouth. */
@@ -393,7 +365,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed" | "supplied" | "built" | "shipped" | "received";
+export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed" | "supplied" | "built";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {
@@ -411,8 +383,6 @@ export interface ActionLogEntryView {
   goods: ResourceAmountView[];
   /** For `supplied`: the name of the building the goods went to. */
   to: string | null;
-  /** For `shipped`: the town the goods went to; for `received`, the town they came from. */
-  otherSettlement: string | null;
   /** The money paid, for wages and what the market sold. */
   money: CoinsView[] | null;
   /** For `built`: how many buildings. */

@@ -69,20 +69,18 @@ impl BuildingStaff {
 }
 
 /// How well its workers work today, 1 being a full day's work: the average of their `HouseholdEfficiency`
-/// (`measuring_efficiency`). It scales what the building produces, moves
-/// or ships in a day, and how well storehouses keep goods from rotting. One short of what it consumes
+/// (`measuring_efficiency`). It scales what the building produces
+/// or sells in a day, and how well storehouses keep goods from rotting. One short of what it consumes
 /// works that much less well (`consuming_resources`).
-/// Only on buildings that produce, carters' yards, storehouses and markets.
+/// Only on buildings that produce, storehouses and markets.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct BuildingEfficiency(pub f32);
 
-/// How much it can handle today, and how much it has: the goods a market sells to the town's households, or the
-/// carts of a carters' yard that are on the road, out of those it has drivers for. Only on those two; renewed
-/// each day (`renewing_logistics`).
+/// How much it can handle today, and how much it has: the goods a market sells to the town's households. Only on
+/// markets; renewed each day (`renewing_logistics`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BuildingLogistics {
-    /// Its kind's `BuildingKindLogistics` times its count, its share of workers and their efficiency; for a
-    /// carters' yard, its workers, each with a cart.
+    /// Its kind's `BuildingKindLogistics` times its count, its share of workers and their efficiency.
     pub capacity: u32,
     pub used: u32,
 }
@@ -93,11 +91,6 @@ impl BuildingLogistics {
         self.capacity.saturating_sub(self.used)
     }
 }
-
-/// How many of its carts are on the road to other towns and back (`Convoy*`), with their drivers. Only on
-/// carters' yards. Goes up as they are sent (`Carters`) and down as they get home (`driving_convoys`).
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct BuildingCartsAway(pub u32);
 
 /// How much of what it consumes it had today, from 0 to 1: the smallest share of any need
 /// (`consuming_resources`). Only on buildings whose kind consumes something.
@@ -192,19 +185,14 @@ impl BuildingStockpile {
     }
 }
 
-/// What is on its way to its town's storehouses, amount by resource entity. Only next to `BuildingReserves`;
-/// worked out each day by `assessing_demands`, and raised as carts are sent.
-#[derive(Component, Debug, Clone, Default)]
-pub struct BuildingExpected(pub BTreeMap<Entity, u32>);
-
 /// What has rotted or been lost of each resource but is less than one whole good yet, so not lost so far, by resource entity.
 /// Only on storage buildings (`rotting_stockpiles`).
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingRot(pub BTreeMap<Entity, f32>);
 
-/// What its town wants, amount by resource entity: how far its storehouses, with what is on its way to them,
+/// What its town wants, amount by resource entity: how far its storehouses
 /// are below the reserve it keeps (`BuildingReserves`). Only on the storage building that keeps its town's reserves;
-/// worked out each day by `assessing_demands` and lowered as carts are sent (`Carters`).
+/// worked out each day by `assessing_demands`. Nothing fills it for now.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingDemands(pub BTreeMap<Entity, u32>);
 
@@ -230,7 +218,7 @@ impl BuildingNeeds {
 }
 
 /// What its town keeps in reserve, amount by resource entity: `BuildingKindReserveDays` days of
-/// what it uses each day, on top of the longest a delivery can take. Only on the storage building that keeps them for its town; set by
+/// what it uses each day. Only on the storage building that keeps them for its town; set by
 /// `assessing_demands`. What the storehouses hold above it is surplus.
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingReserves(pub BTreeMap<Entity, u32>);

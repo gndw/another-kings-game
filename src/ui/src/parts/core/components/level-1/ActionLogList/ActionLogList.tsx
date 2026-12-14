@@ -23,17 +23,12 @@ const describe = (e: ActionLogEntryView): { tag: string; subject: string } => {
       return { tag: "Moved", subject: `${e.building} → new ${e.to ?? "?"}` };
     case "built":
       return { tag: "Built", subject: `${formatNumber(e.count ?? 0)} ${e.building}` };
-    case "shipped":
-      return { tag: "Shipped", subject: `to ${e.otherSettlement ?? "?"}` };
-    case "received":
-      return { tag: "Received", subject: `from ${e.otherSettlement ?? "?"}` };
   }
 };
 
 /**
  * A land's action log, grouped by day, newest first. Each entry is one row: a tag for what
  * happened, what it happened to, and the goods, aligned on the right so amounts read down a column.
- * What carts bring and take stands out; everything else is muted.
  */
 const ActionLogList = ({ entries }: ActionLogListProps) => {
 
@@ -61,9 +56,8 @@ const ActionLogList = ({ entries }: ActionLogListProps) => {
           <ul className="grid grid-cols-[4.5rem_1fr_auto] gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
             {day.entries.map((e, i) => {
               const { tag, subject } = describe(e);
-              const trade = ["shipped", "received"].includes(e.kind);
               return (
-                <li key={i} className={`col-span-3 grid grid-cols-subgrid ${trade ? "text-foreground" : "text-muted-foreground"}`}>
+                <li key={i} className="col-span-3 grid grid-cols-subgrid text-muted-foreground">
                   <span className="col-start-1 row-start-1 text-[10px] tracking-wider uppercase">{tag}</span>
                   <span className="col-start-2 row-start-1 truncate" title={subject}>{subject}</span>
                   <span className="col-start-3 row-start-1 text-right">

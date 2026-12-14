@@ -11,7 +11,7 @@ use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources, StateFiles};
 pub use resources::{ActionLog, Calendar, GameClock, GameDate};
-pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, ConvoyView, KingdomRowView, LandRowView, MapView, SettlementRowView};
+pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView};
 
 /// Owns the ECS world. The UI bridge talks only to this type.
 pub struct Simulation {
@@ -40,7 +40,6 @@ impl Simulation {
                 systems::consuming_resources,
                 systems::producing_resources,
                 systems::raising_buildings,
-                systems::driving_convoys,
                 systems::assessing_demands,
                 systems::paying_wages,
                 systems::shopping_households,
@@ -152,11 +151,6 @@ impl Simulation {
     pub fn all_building_stats(&mut self, days: u32) -> BTreeMap<String, Vec<BuildingStatsView>> {
         let ids: Vec<String> = self.world.query::<&components::SettlementId>().iter(&self.world).map(|id| id.0.clone()).collect();
         ids.into_iter().map(|id| (id.clone(), self.building_stats(&id, days))).collect()
-    }
-
-    /// The carts on the road between towns.
-    pub fn convoys(&mut self) -> Vec<ConvoyView> {
-        ConvoyView::all(&mut self.world)
     }
 
     pub fn settlement_rows(&mut self) -> Vec<SettlementRowView> {

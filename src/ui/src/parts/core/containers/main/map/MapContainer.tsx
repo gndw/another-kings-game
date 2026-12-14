@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { useDay } from "@/hooks/useDay";
-import { build, getConvoys, getMap, getSettlements, getWeekStats } from "@/services/sim-service";
+import { build, getMap, getSettlements, getWeekStats } from "@/services/sim-service";
 import { settlementWarnings } from "@/utils/settlement";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
 import MapView from "../../../components/level-2/MapView/MapView";
@@ -16,22 +16,21 @@ interface MapContainerProps {
 const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
 
   const { data: map, error } = useLoad(getMap);
-  // The map is loaded once; what changes as buildings work (stockpiles, staff) and carts travel comes
-  // from the small settlements and convoys calls, reloaded as days pass.
+  // The map is loaded once; what changes as buildings work (stockpiles, staff) comes
+  // from the small settlements call, reloaded as days pass.
   const day = useDay();
   // How many orders to build the player gave: each shows at once, also while the game is paused.
   const [orders, setOrders] = useState(0);
   const { data: settlementRows } = useLoad(getSettlements, `${day} ${orders}`);
-  const { data: convoys } = useLoad(getConvoys, day);
   const [selectedLandId, setSelectedLandId] = useState<string | null>(null);
   const selectedSettlementId = map?.lands.find((l) => l.id === selectedLandId)?.settlementId ?? null;
   // Towns are judged by their last week; other time ranges are on the settlement's page.
   const { data: weekStats } = useLoad(getWeekStats, day);
   const warnings = useMemo<Record<string, string[]>>(() => {
-    // Without what is on the road and the stats, towns would seem worse off than they are.
-    if (!settlementRows || !weekStats || !convoys) return {};
-    return Object.fromEntries(settlementRows.map((s) => [s.id, settlementWarnings(s, weekStats[s.id] ?? null, convoys)]));
-  }, [settlementRows, weekStats, convoys]);
+    // Without the stats, towns would seem worse off than they are.
+    if (!settlementRows || !weekStats) return {};
+    return Object.fromEntries(settlementRows.map((s) => [s.id, settlementWarnings(s, weekStats[s.id] ?? null)]));
+  }, [settlementRows, weekStats]);
 
   if (!map) {
     return <LoadStatusContainer what="map" error={error} />;

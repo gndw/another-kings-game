@@ -4,15 +4,13 @@ use bevy_ecs::prelude::*;
 
 use crate::systems::{Wages, basket_cost};
 use crate::components::*;
-use crate::resources::{Calendar, GameDate, Routes};
+use crate::resources::{Calendar, GameDate};
 
 pub fn assessing_demands(
     date: Res<GameDate>,
     calendar: Res<Calendar>,
-    routes: Res<Routes>,
-    convoys: Query<(&ConvoyErrand, &ConvoyRoute, &ConvoyCargo)>,
     seasonal: Query<(&BuildingKindProduces, &BuildingKindSeason)>,
-    settlements: Query<(Entity, &SettlementBuildings, Option<&SettlementHouseholds>)>,
+    settlements: Query<(&SettlementBuildings, Option<&SettlementHouseholds>)>,
     buildings: Query<(&BuildingOfKind, &BuildingCount, &BuildingEnabled, Option<&BuildingConstructions>)>,
     kinds: Query<(Option<&BuildingKindConsumes>, Option<&BuildingKindReserveDays>)>,
     prices: Query<&ResourcePrice>,
@@ -22,7 +20,7 @@ pub fn assessing_demands(
     wages: Wages,
     sites: Query<&ConstructionLacks>,
     stockpiles: Query<&BuildingStockpile>,
-    mut keepers: Query<(&mut BuildingNeeds, &mut BuildingExpected, &mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
+    mut keepers: Query<(&mut BuildingNeeds, &mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
 ) {
     // How long until the next harvest of each resource that comes by season. While a harvest is coming
     // in, only until it is all in: saving for the next one starts then.
@@ -54,7 +52,7 @@ pub fn assessing_demands(
             .unwrap_or_default()
     };
 
-    for (settlement, settlement_buildings, households) in &settlements {
+    for (settlement_buildings, households) in &settlements {
         // What the town's households buy a day with their wage. Those without a job have none.
         let mut needs = BuildingNeeds::default();
         for household in households.into_iter().flat_map(|h| h.iter()) {
@@ -98,20 +96,11 @@ pub fn assessing_demands(
 
         // A town where nothing keeps them has no reserves and posts no demands.
         let Some((keeper, days)) = keeper else { continue };
-        let Ok((mut daily, mut expected, mut demands, mut reserves, mut provisions)) = keepers.get_mut(keeper) else { continue };
+        let Ok((mut daily, mut demands, mut reserves, mut provisions)) = keepers.get_mut(keeper) else { continue };
 
-        // What is already on its way to its storehouses.
-        expected.0.clear();
-        for (errand, route, cargo) in &convoys {
-            if cargo.amount > 0 && errand.goods_to(route) == settlement {
-                *expected.0.entry(cargo.resource).or_default() += cargo.amount;
-            }
-        }
-
-        // The reserve is that many days of the town's needs, on top of the longest it can take to fetch more;
+        // The reserve is that many days of the town's needs;
         // for a resource that comes by season, what must last until the next harvest; and what it is waiting for to
         // build.
-        let days = days + routes.farthest(settlement) * 2;
         let total = needs.total();
         let lasting = |until: &BTreeMap<Entity, u32>| -> BTreeMap<Entity, u32> {
             let mut lasting: BTreeMap<Entity, u32> =
@@ -127,12 +116,11 @@ pub fn assessing_demands(
         // indoors first when the storehouses are too full (`overflow`).
         provisions.0 = lasting(&until_next_harvest);
 
-        // It demands whatever it is short of that, counting what is on its way. Nothing sends for
-        // it yet.
+        // It demands whatever it is short of that. Nothing fills it yet.
         demands.0 = reserves
             .0
             .iter()
-            .map(|(&r, &reserve)| (r, reserve.saturating_sub(held.get(&r).copied().unwrap_or(0) + expected.0.get(&r).copied().unwrap_or(0))))
+            .map(|(&r, &reserve)| (r, reserve.saturating_sub(held.get(&r).copied().unwrap_or(0))))
             .filter(|&(_, short)| short > 0)
             .collect();
         *daily = needs;

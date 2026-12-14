@@ -56,6 +56,8 @@ This file holds only what we agreed on: conventions, decisions and workflow. How
 - **No test files for now.** Tests will be added once there is proper gameplay. Don't create
   `tests/` dirs or `#[cfg(test)]` modules until asked. Check work with `cargo build` and
   `npm run typecheck` instead.
+- **Don't simulate to check a change.** Never run the game forward (a throwaway program that ticks days, before-and-after
+  comparisons) when changing a feature, unless the user asks for it, e.g. "simulate 5 years".
 
 ## Platform
 

@@ -13,7 +13,7 @@ use bevy_ecs::prelude::*;
 use serde::Deserialize;
 
 use crate::components::*;
-use crate::resources::{Calendar, CalendarMonth, Coinage, ConvoysSent, GameClock, GameDate, Routes, YearDay};
+use crate::resources::{Calendar, CalendarMonth, Coinage, GameClock, GameDate, YearDay};
 
 
 pub const MAP_FILE: &str = "map.ron";
@@ -204,9 +204,6 @@ pub struct BuildingDef {
     /// Next to `capacity`: the share (0 to 1) of what doesn't fit that is lost each day.
     #[serde(default)]
     pub overflow_loss_a_day: Option<f32>,
-    /// For the carters' yard: the carts that take goods to and from other towns, one for each worker.
-    #[serde(default)]
-    pub carts: Option<CartsDef>,
     /// Whether it is the steward's office, which holds its kingdom's treasury.
     #[serde(default)]
     pub stewards: bool,
@@ -242,12 +239,6 @@ pub struct RequirementsDef {
     pub workers: Vec<WorkersDef>,
     #[serde(default)]
     pub materials: Vec<ResourceAmountDef>,
-}
-
-/// The carts of a carters' yard: how many goods one takes at a time, driven by a worker of efficiency 1.
-#[derive(Debug, Clone, Copy, Deserialize)]
-pub struct CartsDef {
-    pub load: u32,
 }
 
 /// A market: how many goods one can sell a day, with all its workers at efficiency 1.
@@ -340,23 +331,6 @@ pub struct SettlementBuildingDef {
     /// one. What doesn't fit in the building is soon lost.
     #[serde(default)]
     pub stockpile: BTreeMap<String, u32>,
-    /// For the carters' yard: its carts that are on the road to other towns with goods, or to fetch some.
-    #[serde(default)]
-    pub convoys: Vec<ConvoyDef>,
-}
-
-/// Some of a yard's carts, under way when the game starts. Their goods aren't in any stockpile.
-#[derive(Debug, Clone, Deserialize)]
-pub struct ConvoyDef {
-    pub errand: ConvoyErrand,
-    /// The `id` of the settlement they were sent to.
-    pub to: String,
-    pub carts: u32,
-    /// What they carry or fetch, by `id`, and how much of it.
-    pub resource: String,
-    pub amount: u32,
-    /// How many days ago they left. The goods haven't arrived yet.
-    pub day: u32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -374,7 +348,7 @@ pub struct RoadDef {
     /// The `id`s of the two settlements it joins.
     pub from: String,
     pub to: String,
-    /// How many days a cart takes from one to the other.
+    /// How many days it takes from one to the other.
     pub days: u32,
     /// The hand-drawn points between the two settlements, in order, in map units.
     #[serde(default)]
@@ -552,27 +526,6 @@ impl DataDef {
             kingdoms: &state.kingdoms,
             roads: &state.roads,
         })
-    }
-
-    /// How many days it is between two settlements by road; `None` if no roads join them.
-    fn days_between(&self, from: &str, to: &str) -> Option<u32> {
-        // Go out from the nearest settlement each time, as far as the roads reach.
-        let mut reached: BTreeMap<&str, u32> = BTreeMap::new();
-        let mut ahead = BTreeSet::from([(0, from)]);
-        while let Some((days, at)) = ahead.pop_first() {
-            if reached.contains_key(at) {
-                continue;
-            }
-            reached.insert(at, days);
-            for r in &self.roads {
-                if r.from == at {
-                    ahead.insert((days + r.days, r.to.as_str()));
-                } else if r.to == at {
-                    ahead.insert((days + r.days, r.from.as_str()));
-                }
-            }
-        }
-        reached.get(to).copied()
     }
 
     /// Catch hand-editing mistakes early, reporting every problem at once.
@@ -755,20 +708,14 @@ impl DataDef {
             if let Some(s) = b.overflow_loss_a_day.filter(|s| !(0.0..=1.0).contains(s)) {
                 problems.push(format!("building `{}` has `overflow_loss_a_day` {s}; it must be from 0 to 1", b.id));
             }
-            if b.carts.is_some_and(|c| c.load == 0) {
-                problems.push(format!("building `{}` has `carts` that move nothing; `load` must be above 0", b.id));
-            }
-            if b.carts.is_some() && b.workers.is_empty() {
-                problems.push(format!("building `{}` has `carts`, one for each worker, so it needs `workers`", b.id));
-            }
             if b.market.is_some_and(|m| m.sales_per_day == 0) {
                 problems.push(format!("building `{}` is a `market` that sells nothing; `sales_per_day` must be above 0", b.id));
             }
             if b.market.is_some() && !(b.produces.is_empty() && b.consumes.is_empty()) {
                 problems.push(format!("building `{}` is a market, so it can't produce or consume anything", b.id));
             }
-            if [b.carts.is_some(), b.stewards, b.market.is_some()].into_iter().filter(|&is| is).count() > 1 {
-                problems.push(format!("building `{}` may be only one of a carters' yard, a steward's office and a market", b.id));
+            if b.stewards && b.market.is_some() {
+                problems.push(format!("building `{}` can't be both a steward's office and a market", b.id));
             }
             match (b.produces.is_empty(), b.per_days, b.season) {
                 (true, None, None) => {}
@@ -836,7 +783,6 @@ impl DataDef {
             }
         }
 
-        let highest_efficiency = self.populations.iter().flat_map(|p| &p.lifestyles).map(|l| l.efficiency).fold(1.0, f32::max);
         let mut settlement_ids = HashSet::new();
         let mut occupied_lands = HashMap::new();
         for s in &self.settlements {
@@ -859,17 +805,13 @@ impl DataDef {
                     s.id, s.position, s.land
                 ));
             }
-            // Exactly one kind of storage building keeps a settlement's reserves, and one kind has its carts.
+            // Exactly one kind of storage building keeps a settlement's reserves.
             let kinds_with = |has: fn(&BuildingDef) -> bool| {
                 s.buildings.iter().filter(|sb| buildings_by_id.get(sb.kind.as_str()).is_some_and(|b| has(b))).count()
             };
             let keepers = kinds_with(|b| b.reserve_days.is_some());
             if keepers != 1 {
                 problems.push(format!("settlement `{}` has {keepers} kinds of building with `reserve_days` (storehouses); it needs exactly one", s.id));
-            }
-            let yards = kinds_with(|b| b.carts.is_some());
-            if yards > 1 {
-                problems.push(format!("settlement `{}` has {yards} kinds of building with `carts`; it may have only one", s.id));
             }
             // A kingdom's capital has exactly one steward's office, and nowhere else has one.
             let stewards = s
@@ -934,22 +876,6 @@ impl DataDef {
                     }
                     if b.capacity.is_none() {
                         problems.push(format!("{what}: only storage buildings (with `capacity`) hold a stockpile"));
-                    }
-                }
-                if !sb.convoys.is_empty() {
-                    let what = format!("settlement `{}` building `{}`", s.id, sb.kind);
-                    match b.carts {
-                        None => problems.push(format!("{what} has `convoys`, but only a carters' yard may")),
-                        Some(c) => {
-                            let carters = b.workers.iter().map(|w| w.count).sum::<u32>() * sb.count;
-                            let away: u32 = sb.convoys.iter().map(|v| v.carts).sum();
-                            if away > carters {
-                                problems.push(format!("{what} has {away} carts in `convoys`, but drivers for only {carters}"));
-                            }
-                            for v in sb.convoys.iter().filter(|v| v.amount > scale(v.carts * c.load, highest_efficiency)) {
-                                problems.push(format!("{what} convoy to `{}` has {} goods, too many for {} carts", v.to, v.amount, v.carts));
-                            }
-                        }
                     }
                 }
                 let (Some(ground), Some(acres)) = (&b.ground, b.acres) else { continue };
@@ -1084,32 +1010,6 @@ impl DataDef {
             // Path points may be on land or at sea (routes to the islands), so no land check.
         }
 
-        // Carts already on the road need goods, a way there, and to be still on it.
-        for s in &self.settlements {
-            for v in s.buildings.iter().flat_map(|b| &b.convoys) {
-                let what = format!("settlement `{}` convoy to `{}`", s.id, v.to);
-                if !resource_ids.contains(v.resource.as_str()) {
-                    problems.push(format!("{what} has unknown resource `{}`", v.resource));
-                }
-                if v.amount == 0 || v.carts == 0 {
-                    problems.push(format!("{what} has no goods or no carts; leave it out instead"));
-                }
-                if !settlements_by_id.contains_key(v.to.as_str()) {
-                    problems.push(format!("{what} goes to an unknown settlement"));
-                    continue;
-                }
-                match self.days_between(&s.id, &v.to) {
-                    None => problems.push(format!("{what}: no roads go there")),
-                    Some(days) => {
-                        let arrives = if v.errand == ConvoyErrand::Fetch { days * 2 } else { days };
-                        if v.day >= arrives {
-                            problems.push(format!("{what} is on `day` {}, but its goods arrive on day {arrives}", v.day));
-                        }
-                    }
-                }
-            }
-        }
-
         let on_land = |p: Point| self.lands.iter().any(|l| l.territory.iter().any(|poly| polygon_contains(poly, p)));
         let mut river_ids = HashSet::new();
         for r in &self.rivers {
@@ -1198,7 +1098,7 @@ impl DataDef {
     }
 
     /// Insert the calendar, the start date and the clock (slowest speed, paused) as resources, and
-    /// spawn one entity per ground, currency, resource, population class, lifestyle, building kind, land, settlement, household, building, kingdom, road, convoy, river, mountain, hill, forest,
+    /// spawn one entity per ground, currency, resource, population class, lifestyle, building kind, land, settlement, household, building, kingdom, road, river, mountain, hill, forest,
     /// marsh and field patch.
     pub fn spawn(&self, world: &mut World) {
         world.insert_resource(Calendar { months: self.calendar.months.clone(), speeds: self.calendar.speeds.clone() });
@@ -1301,9 +1201,6 @@ impl DataDef {
             if let Some(days) = b.reserve_days {
                 kind.insert(BuildingKindReserveDays(days));
             }
-            if let Some(c) = b.carts {
-                kind.insert(BuildingKindCarts { load: c.load });
-            }
             if let Some(m) = b.market {
                 kind.insert((BuildingKindMarketplace, BuildingKindLogistics(m.sales_per_day)));
             }
@@ -1362,22 +1259,19 @@ impl DataDef {
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
                 // A town's demands and reserves are worked out each day, by the building that keeps them.
                 if kind.is_some_and(|k| k.reserve_days.is_some()) {
-                    building.insert((BuildingNeeds::default(), BuildingExpected::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
+                    building.insert((BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
                 }
                 // The steward's office holds the kingdom's money.
                 if kind.is_some_and(|k| k.stewards) {
                     building.insert(BuildingTreasury(b.treasury.as_ref().map(&coins).unwrap_or_default()));
                 }
-                // How many carts the yard can send and how much the market can sell is renewed each day.
-                if kind.is_some_and(|k| k.carts.is_some() || k.market.is_some()) {
+                // How much the market can sell is renewed each day.
+                if kind.is_some_and(|k| k.market.is_some()) {
                     building.insert(BuildingLogistics::default());
-                }
-                if kind.is_some_and(|k| k.carts.is_some()) {
-                    building.insert(BuildingCartsAway::default());
                 }
                 // How efficient the workers are is worked out each day, where it makes a difference.
                 if kind.is_some_and(|k| {
-                    !k.produces.is_empty() || k.capacity.is_some() || k.carts.is_some() || k.market.is_some()
+                    !k.produces.is_empty() || k.capacity.is_some() || k.market.is_some()
                 }) {
                     building.insert(BuildingEfficiency(1.0));
                 }
@@ -1447,32 +1341,6 @@ impl DataDef {
                 RoadPath(line),
             ));
         }
-
-        // With the roads there, the ways between towns are known, and the carts on them can be placed.
-        let routes = Routes::find(world);
-        let mut sent = ConvoysSent::default();
-        for s in &self.settlements {
-            for (b, v) in s.buildings.iter().flat_map(|b| b.convoys.iter().map(move |v| (b, v))) {
-                let (home, to) = (settlement_entities[s.id.as_str()], settlement_entities[v.to.as_str()]);
-                let Some(days) = routes.between(home, to).map(|r| r.days) else { continue };
-                let yard = building_entities[&(s.id.as_str(), b.kind.as_str())];
-                if let Some(mut away) = world.get_mut::<BuildingCartsAway>(yard) {
-                    away.0 += v.carts;
-                }
-                sent.0 += 1;
-                world.spawn((
-                    ConvoyId(sent.0),
-                    ConvoyYard(yard),
-                    ConvoyCarts(v.carts),
-                    v.errand,
-                    ConvoyRoute { home, to, days },
-                    ConvoyDay(v.day),
-                    ConvoyCargo { resource: resource_entity[v.resource.as_str()], amount: v.amount },
-                ));
-            }
-        }
-        world.insert_resource(routes);
-        world.insert_resource(sent);
         for r in &self.rivers {
             world.spawn((RiverId(r.id.clone()), RiverName(r.name.clone()), RiverPath(r.path.clone())));
         }

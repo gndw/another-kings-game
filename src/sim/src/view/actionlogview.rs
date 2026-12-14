@@ -25,9 +25,6 @@ pub struct ActionLogEntryView {
     pub goods: Vec<ResourceAmountView>,
     /// For `supplied`: the name of the building the goods went to.
     pub to: Option<String>,
-    /// For `shipped`: the name of the town the goods went to; for `received`, the one they came
-    /// from.
-    pub other_settlement: Option<String>,
     /// The money paid, for wages and what the market sold.
     pub money: Option<Vec<CoinsView>>,
     /// For `built`: how many buildings.
@@ -44,8 +41,6 @@ pub enum ActionKindView {
     Retailed,
     Supplied,
     Built,
-    Shipped,
-    Received,
 }
 
 impl ActionLogEntryView {
@@ -58,7 +53,6 @@ impl ActionLogEntryView {
             let kind = world.get::<BuildingOfKind>(b)?.0;
             Some(world.get::<BuildingKindName>(kind)?.0.clone())
         };
-        let settlement_name = |s: Entity| world.get::<SettlementName>(s).map(|n| n.0.clone());
         let calendar = world.resource::<Calendar>();
         let nothing = Vec::new();
         world
@@ -68,16 +62,14 @@ impl ActionLogEntryView {
             .filter(|e| e.land == land)
             .take(limit)
             .filter_map(|e| {
-                let (kind, goods, to, other_settlement) = match &e.action {
-                    Action::Consumed(g) => (ActionKindView::Consumed, g, None, None),
-                    Action::Produced(g) => (ActionKindView::Produced, g, None, None),
-                    Action::Rotted(g) => (ActionKindView::Rotted, g, None, None),
-                    Action::Paid { .. } => (ActionKindView::Paid, &nothing, None, None),
-                    Action::Retailed { goods, .. } => (ActionKindView::Retailed, goods, None, None),
-                    Action::Supplied { to, goods } => (ActionKindView::Supplied, goods, building_name(*to), None),
-                    Action::Built { .. } => (ActionKindView::Built, &nothing, None, None),
-                    Action::Shipped { to, goods } => (ActionKindView::Shipped, goods, None, settlement_name(*to)),
-                    Action::Received { from, goods } => (ActionKindView::Received, goods, None, settlement_name(*from)),
+                let (kind, goods, to) = match &e.action {
+                    Action::Consumed(g) => (ActionKindView::Consumed, g, None),
+                    Action::Produced(g) => (ActionKindView::Produced, g, None),
+                    Action::Rotted(g) => (ActionKindView::Rotted, g, None),
+                    Action::Paid { .. } => (ActionKindView::Paid, &nothing, None),
+                    Action::Retailed { goods, .. } => (ActionKindView::Retailed, goods, None),
+                    Action::Supplied { to, goods } => (ActionKindView::Supplied, goods, building_name(*to)),
+                    Action::Built { .. } => (ActionKindView::Built, &nothing, None),
                 };
                 let money = match e.action {
                     Action::Paid { money } | Action::Retailed { money, .. } => Some(CoinsView::of_sum(world, money)),
@@ -95,7 +87,6 @@ impl ActionLogEntryView {
                     kind,
                     goods: goods.iter().filter_map(|a| ResourceAmountView::of(world, a.resource, a.amount)).collect(),
                     to,
-                    other_settlement,
                     money,
                     count: match e.action {
                         Action::Built { count } => Some(count),

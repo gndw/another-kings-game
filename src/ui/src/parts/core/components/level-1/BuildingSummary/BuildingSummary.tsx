@@ -17,12 +17,12 @@ interface BuildingSummaryProps {
   onBuild: (kindId: string, count: number) => void;
 }
 
-/** The buildings that store, make, sell or move something, one line each with what to notice about it; problems stand out. Those the player can build more of open a card beside the panel when pointed at or clicked. */
+/** The buildings that store, make or sell something, one line each with what to notice about it; problems stand out. Those the player can build more of open a card beside the panel when pointed at or clicked. */
 const BuildingSummary = ({ settlement, stats, onBuild }: BuildingSummaryProps) => {
 
   // The kind whose card is open.
   const [openKind, setOpenKind] = useState<string | null>(null);
-  const shown = settlement.buildings.filter((b) => b.stockpile || b.production || b.retails || b.carts);
+  const shown = settlement.buildings.filter((b) => b.stockpile || b.production || b.retails);
   if (shown.length === 0) {
     return <div className="text-muted-foreground">Nothing built</div>;
   }

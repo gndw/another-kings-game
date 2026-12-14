@@ -11,22 +11,17 @@
 //            left out). At most one entry per kind (raise its count instead); those that need
 //            ground may not together take more acres of a ground than the land holds. Leave ground free to build on later. Every settlement has
 //            storehouses, and a kingdom's capital (kingdoms.ron) exactly one steward's office; no
-//            other settlement has one. Without a carters' yard a town can't send for anything. Workers are sent in
-//            list order, so list the yard first, then what matters most (farms, then fuel).
+//            other settlement has one. Workers are sent in list order, so list what matters
+//            most first (farms, then fuel).
 //            One with `enabled: false` (true if left out) is turned off: it does none of its work and uses up
 //            nothing, but keeps its workers, who are still paid. A steward's office still holds its
 //            kingdom's treasury. The steward's offices and the port are off, and have nothing to do yet:
-//            there is no trade between towns or overseas, until it is worked out anew.
+//            there is no trade between towns or overseas, until it is worked out anew. Nor have the
+//            carters' yards.
 //            A storage building (one with `capacity`, like the storehouse) may have a `stockpile`:
 //            the goods its whole count starts with, by resource `id`. What doesn't fit is soon lost. Here they
 //            start with 240 days of food for the households, to last until the harvest, and 20 days
 //            of fuel.
-//            The carters' yard may have `convoys`: its carts already on the road when the game starts, each
-//            as (errand, to, carts, resource, amount, day). `errand` is Deliver (takes goods to the town
-//            `to`) or Fetch (brings them from there). `day` is how many days ago they left; goods arrive after the days the roads take
-//            (roads.ron), fetched ones after twice that, and must still be on their way. The goods are in
-//            no stockpile. A yard has one cart for each worker.
-//            There are none for now, as there is no trade.
 //            The steward's office may have a `treasury`: the coins its kingdom starts
 //            with, how many of each currency (currencies.ron).
 //            A seasonal building (one with `season`, like the farm) may have `worked_days`: the

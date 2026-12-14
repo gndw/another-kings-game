@@ -34,12 +34,6 @@ pub enum Action {
     Supplied { to: Entity, goods: Vec<ResourceAmount> },
     /// This many more of the building were finished (`raising_buildings`).
     Built { count: u32 },
-    /// Carts left the building's town with these for the settlement `to`: its own, sent there (`Carters`), or
-    /// that town's, come to fetch them (`driving_convoys`). Written on the storage building that keeps the sending town's reserves.
-    Shipped { to: Entity, goods: Vec<ResourceAmount> },
-    /// Carts brought these into the building's town from the settlement `from` (`driving_convoys`).
-    /// Written on the one that keeps the receiving town's.
-    Received { from: Entity, goods: Vec<ResourceAmount> },
 }
 
 impl ActionMessage {
