@@ -90,6 +90,36 @@ impl Simulation {
         clock.paused = !clock.paused;
     }
 
+    /// Set how many days of its needs a settlement keeps in reserve, from 1 to a year; more or fewer count as
+    /// the nearest of those. Returns whether there is such a settlement.
+    pub fn set_reserve_days(&mut self, settlement_id: &str, days: u32) -> bool {
+        let max = self.world.resource::<Calendar>().year_days();
+        let Some(keeper) = self.keeper(settlement_id) else { return false };
+        self.world.entity_mut(keeper).insert(components::BuildingReserveDays(days.clamp(1, max)));
+
+        // Work out the reserves again at once, so the change shows while the game is paused too. It moves no goods.
+        self.world.run_system_cached(systems::assessing_demands).expect("assessing demands needs only what every world has");
+        true
+    }
+
+    /// Keep `percent` of a settlement's storehouses for one resource alone, or as much of it as the other resources
+    /// leave; 0 keeps none. Returns whether there are such a settlement and resource.
+    pub fn set_storage_share(&mut self, settlement_id: &str, resource_id: &str, percent: u32) -> bool {
+        let mut resources = self.world.query::<(Entity, &components::ResourceId)>();
+        let resource = resources.iter(&self.world).find(|(_, id)| id.0 == resource_id).map(|(r, _)| r);
+        let (Some(keeper), Some(resource)) = (self.keeper(settlement_id), resource) else { return false };
+        let Some(mut shares) = self.world.get_mut::<components::BuildingStorageShares>(keeper) else { return false };
+        shares.set(resource, percent);
+        true
+    }
+
+    /// The storage building that keeps a settlement's reserves.
+    fn keeper(&mut self, settlement_id: &str) -> Option<Entity> {
+        let mut settlements = self.world.query::<(&components::SettlementId, &components::SettlementBuildings)>();
+        let (_, buildings) = settlements.iter(&self.world).find(|(id, _)| id.0 == settlement_id)?;
+        buildings.iter().find(|&b| self.world.get::<components::BuildingReserveDays>(b).is_some())
+    }
+
     pub fn clock_view(&self) -> ClockView {
         ClockView::from_world(&self.world)
     }

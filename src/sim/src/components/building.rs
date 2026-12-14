@@ -224,6 +224,32 @@ pub struct BuildingReserves(pub BTreeMap<Entity, u32>);
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingProvisions(pub BTreeMap<Entity, u32>);
 
+/// How its room is split: the percentage of its capacity kept for each resource alone, by resource entity. What is
+/// left is shared by all goods, also by those that outgrow their own room (`overflow`). Together never above 100;
+/// empty, everything is shared. Set by the player. Only on the storage building that keeps its town's reserves.
+#[derive(Component, Debug, Clone, PartialEq, Eq, Default)]
+pub struct BuildingStorageShares(pub BTreeMap<Entity, u32>);
+
+impl BuildingStorageShares {
+    pub fn percent(&self, resource: Entity) -> u32 {
+        self.0.get(&resource).copied().unwrap_or(0)
+    }
+
+    /// The room kept for `resource` alone, out of `capacity`.
+    pub fn room(&self, resource: Entity, capacity: u32) -> u32 {
+        (capacity as u64 * self.percent(resource) as u64 / 100) as u32
+    }
+
+    /// Keep `percent` for `resource`, or as much of it as the others leave.
+    pub fn set(&mut self, resource: Entity, percent: u32) {
+        self.0.remove(&resource);
+        let percent = percent.min(100 - self.0.values().sum::<u32>());
+        if percent > 0 {
+            self.0.insert(resource, percent);
+        }
+    }
+}
+
 /// The kingdom's money: the coins it holds, how many of each. Only on steward's offices; starts from
 /// `treasury` in `settlements.ron`. Coins are not a resource: they take no room in storehouses. Pay from
 /// and into it with `Coinage`.

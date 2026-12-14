@@ -43,6 +43,10 @@ pub struct BuildingView {
     /// For the storage building that keeps its town's reserves: what the town wants from the rest of the
     /// kingdom (how far its storehouses are below them). Empty otherwise.
     pub demands: Vec<ResourceAmountView>,
+    /// For the same building: the policy on how many days of its needs the town keeps. `None` elsewhere.
+    pub reserve: Option<ReserveView>,
+    /// For the same building: the policy on how its room is split, every resource in `resources.ron` order. Empty elsewhere.
+    pub storage_shares: Vec<StorageShareView>,
     /// Whether it is the market, where the town's households buy what they need.
     pub retails: bool,
     /// The coins the kingdom holds, in the steward's office; `None` elsewhere.
@@ -58,6 +62,52 @@ pub struct BuildingView {
     pub staff_needed: u32,
     /// What it is for.
     pub description: String,
+}
+
+/// How many days of its needs a town keeps in reserve, which the player sets.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReserveView {
+    pub days: u32,
+    /// The most it can be set to; the least is 1.
+    pub max_days: u32,
+}
+
+/// The room kept for one resource alone in a storage building, which the player sets.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageShareView {
+    /// The resource's id and name.
+    pub id: String,
+    pub name: String,
+    /// The percentage of the capacity kept for it; what all of them leave is shared.
+    pub percent: u32,
+    /// The same as an amount.
+    pub room: u32,
+    /// How much of it is held, in its own room or not.
+    pub held: u32,
+}
+
+impl StorageShareView {
+    /// Every resource's, in a building that can hold `capacity`.
+    fn all(world: &World, shares: &BuildingStorageShares, stockpile: &BuildingStockpile, capacity: u32) -> Vec<Self> {
+        let mut resources: Vec<(ResourceOrder, Entity)> =
+            world.iter_entities().filter_map(|e| Some((*e.get::<ResourceOrder>()?, e.id()))).collect();
+        resources.sort();
+        resources
+            .into_iter()
+            .filter_map(|(_, r)| {
+                let resource = ResourceRefView::of(world, r)?;
+                Some(StorageShareView {
+                    id: resource.id,
+                    name: resource.name,
+                    percent: shares.percent(r),
+                    room: shares.room(r, capacity),
+                    held: stockpile.get(r),
+                })
+            })
+            .collect()
+    }
 }
 
 /// What a building is producing, and what comes in next.
@@ -178,12 +228,21 @@ impl BuildingView {
                 .zip(kind.get::<BuildingKindOverflowLoss>())
                 .zip(b.get::<BuildingStockpile>())
                 .map(|((capacity, loss), stockpile)| {
-                    let outside = overflow(stockpile, capacity.0 * count, b.get::<BuildingProvisions>());
+                    let outside = overflow(stockpile, capacity.0 * count, b.get::<BuildingStorageShares>(), b.get::<BuildingProvisions>());
                     let losses = outside.into_iter().map(|(r, n)| (r, (n * loss.0).round() as u32)).filter(|&(_, n)| n > 0).collect();
                     ResourceAmountView::listed(world, &losses)
                 })
                 .unwrap_or_default(),
             demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
+            reserve: b
+                .get::<BuildingReserveDays>()
+                .map(|d| ReserveView { days: d.0, max_days: world.resource::<Calendar>().year_days() }),
+            storage_shares: kind
+                .get::<BuildingKindCapacity>()
+                .zip(b.get::<BuildingStorageShares>())
+                .zip(b.get::<BuildingStockpile>())
+                .map(|((capacity, shares), stockpile)| StorageShareView::all(world, shares, stockpile, capacity.0 * count))
+                .unwrap_or_default(),
             retails: kind.contains::<BuildingKindMarketplace>(),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
             production: ProductionView::of(world, kind, count, work, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()),

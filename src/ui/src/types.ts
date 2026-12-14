@@ -64,6 +64,26 @@ export interface ProductionView {
   monthName: string | null;
 }
 
+/** How many days of its needs a town keeps in reserve, which the player sets. */
+export interface ReserveView {
+  days: number;
+  /** The most it can be set to; the least is 1. */
+  maxDays: number;
+}
+
+/** The room kept for one resource alone in a town's storehouses, which the player sets. */
+export interface StorageShareView {
+  /** The resource's id and name. */
+  id: string;
+  name: string;
+  /** The percentage of the capacity kept for it; what all of them leave is shared. */
+  percent: number;
+  /** The same as an amount. */
+  room: number;
+  /** How much of it is held, in its own room or not. */
+  held: number;
+}
+
 /** A building a settlement has built (`settlements.ron` → `buildings`). */
 export interface BuildingView {
   kind: BuildingKindRefView;
@@ -87,6 +107,10 @@ export interface BuildingView {
   overflowLosses: ResourceAmountView[];
   /** For the storehouses that keep the town's reserves: what the town is short of. */
   demands: ResourceAmountView[];
+  /** For the same storehouses: the policy on how many days of its needs the town keeps; null elsewhere. */
+  reserve: ReserveView | null;
+  /** For the same storehouses: the policy on how their room is split, every resource; empty elsewhere. */
+  storageShares: StorageShareView[];
   /** Whether it is the market, where the town's households buy what they need. */
   retails: boolean;
   /** The coins the kingdom holds, in the steward's office; null elsewhere. */

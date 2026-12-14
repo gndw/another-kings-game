@@ -28,6 +28,8 @@
   --input: #d4d4d4;
   --ring: #737373;
   --warning: #f2c230;
+  /* The same yellow, dark enough to read as text. */
+  --warning-text: #a07000;
   --radius: 0.125rem;
 
   --map-sea-inner: #dde8ef;
@@ -65,6 +67,7 @@
   --font-mono: var(--mono);
   --color-ring: var(--ring);
   --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);

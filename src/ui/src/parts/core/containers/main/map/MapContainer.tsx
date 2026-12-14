@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { useDay } from "@/hooks/useDay";
-import { getMap, getSettlements, getWeekStats } from "@/services/sim-service";
-import { settlementWarnings } from "@/utils/settlement";
+import { useHoverPanel } from "@/hooks/useHoverPanel";
+import { getMap, getSettlements, getWeekStats, setReserveDays, setStorageShare } from "@/services/sim-service";
+import { settlementWarnings, storeRows } from "@/utils/settlement";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
 import MapView from "../../../components/level-2/MapView/MapView";
+import BuildingPanel from "../../../components/level-2/BuildingPanel/BuildingPanel";
 import LandPanel from "../../../components/level-2/LandPanel/LandPanel";
 import ControlsHint from "../../../components/level-1/ControlsHint/ControlsHint";
 import LoadStatusContainer from "../../LoadStatusContainer";
@@ -19,8 +21,11 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
   // The map is loaded once; what changes as buildings work (stockpiles, staff) comes
   // from the small settlements call, reloaded as days pass.
   const day = useDay();
-  const { data: settlementRows } = useLoad(getSettlements, day);
+  // Counts the policies changed, to reload them at once, also while the game is paused.
+  const [policyChanges, setPolicyChanges] = useState(0);
+  const { data: settlementRows } = useLoad(getSettlements, `${day}/${policyChanges}`);
   const [selectedLandId, setSelectedLandId] = useState<string | null>(null);
+  const buildingPanel = useHoverPanel();
   const selectedSettlementId = map?.lands.find((l) => l.id === selectedLandId)?.settlementId ?? null;
   // Towns are judged by their last week; other time ranges are on the settlement's page.
   const { data: weekStats } = useLoad(getWeekStats, day);
@@ -36,10 +41,20 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
 
   const land = map.lands.find((l) => l.id === selectedLandId) ?? null;
   const settlement = settlementRows?.find((s) => s.id === selectedSettlementId) ?? null;
+  const building = settlement?.buildings.find((b) => b.kind.id === buildingPanel.openId) ?? null;
+
+  const selectLand = (landId: string | null) => {
+    buildingPanel.close();
+    setSelectedLandId(landId);
+  };
+
+  const reloadAfter = (change: Promise<unknown>) => {
+    change.then(() => setPolicyChanges((n) => n + 1));
+  };
 
   return (
     <MapLayout
-      map={<MapView map={map} warnings={warnings} selectedLandId={selectedLandId} onSelectLand={setSelectedLandId} />}
+      map={<MapView map={map} warnings={warnings} selectedLandId={selectedLandId} onSelectLand={selectLand} />}
       right={
         land && (
           <LandPanel
@@ -48,7 +63,26 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
             buildingStats={(settlement && weekStats?.[settlement.id]) ?? null}
             warnings={(settlement && warnings[settlement.id]) ?? []}
             onOpenSettlement={onOpenSettlement}
-            onClose={() => setSelectedLandId(null)}
+            openBuildingId={building?.kind.id ?? null}
+            onEnterBuilding={buildingPanel.enter}
+            onLeaveBuilding={buildingPanel.leave}
+            onClose={() => selectLand(null)}
+          />
+        )
+      }
+      rightDetail={
+        settlement &&
+        building && (
+          <BuildingPanel
+            key={settlement.id}
+            building={building}
+            stats={weekStats?.[settlement.id]?.find((s) => s.kindId === building.kind.id) ?? null}
+            stores={storeRows(settlement, null)}
+            onSetReserveDays={(days) => reloadAfter(setReserveDays(settlement.id, days))}
+            onSetStorageShare={(resourceId, percent) => reloadAfter(setStorageShare(settlement.id, resourceId, percent))}
+            onEditing={buildingPanel.setEditing}
+            onMouseEnter={buildingPanel.enterPanel}
+            onMouseLeave={buildingPanel.leave}
           />
         )
       }

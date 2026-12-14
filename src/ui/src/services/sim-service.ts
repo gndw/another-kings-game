@@ -5,6 +5,11 @@ import type { ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, 
 export const getMap = () => invoke<MapView>("get_map");
 export const getLands = () => invoke<LandRowView[]>("get_lands");
 export const getSettlements = () => invoke<SettlementRowView[]>("get_settlements");
+/** Set how many days of its needs a settlement keeps in reserve, from 1 to `ReserveView.maxDays`. */
+export const setReserveDays = (settlementId: string, days: number) => invoke<boolean>("set_reserve_days", { settlementId, days });
+/** Keep a percentage of a settlement's storehouses for one resource alone, at most what the others leave. */
+export const setStorageShare = (settlementId: string, resourceId: string, percent: number) =>
+  invoke<boolean>("set_storage_share", { settlementId, resourceId, percent });
 export const getKingdoms = () => invoke<KingdomRowView[]>("get_kingdoms");
 /** What happened on a land, newest first (the most recent few hundred entries). */
 export const getActionLog = (landId: string) => invoke<ActionLogEntryView[]>("get_action_log", { landId });

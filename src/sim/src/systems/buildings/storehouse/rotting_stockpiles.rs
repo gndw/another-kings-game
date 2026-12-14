@@ -21,18 +21,19 @@ pub fn rotting_stockpiles(
         &BuildingStaff,
         &BuildingEfficiency,
         Option<&BuildingProvisions>,
+        Option<&BuildingStorageShares>,
         &mut BuildingStockpile,
         &mut BuildingRot,
     )>,
     mut log: MessageWriter<ActionMessage>,
 ) {
-    for (building, of_kind, count, staff, efficiency, provisions, mut stockpile, mut rot) in &mut stores {
+    for (building, of_kind, count, staff, efficiency, provisions, shares, mut stockpile, mut rot) in &mut stores {
         let Ok((capacity, loss)) = kinds.get(of_kind.0) else { continue };
 
         // The fewer and the poorer its workers, the faster goods rot. What doesn't fit lies outside, where
         // no one can keep it.
         let times = rot_speed(staff.share() * efficiency.0);
-        let outside = overflow(&stockpile, capacity.0 * count.0, provisions);
+        let outside = overflow(&stockpile, capacity.0 * count.0, shares, provisions);
 
         // Lose a day's part of the yearly share of what is indoors, and far more of what is outside. What is
         // less than one whole good is kept for tomorrow, so small stocks rot too.
@@ -58,27 +59,40 @@ pub fn rot_speed(work: f32) -> f32 {
     1.0 / work.max(1.0 / WORST_ROT)
 }
 
-/// What lies outside storehouses that hold more than their `capacity`, by resource; empty if all fits. What the
-/// town needs until the next harvest (its `provisions`) is kept indoors, so its surplus is left out first, the
-/// same share of every good's; only when that isn't enough, the same share of the rest too.
-pub fn overflow(stockpile: &BuildingStockpile, capacity: u32, provisions: Option<&BuildingProvisions>) -> BTreeMap<Entity, f32> {
-    let total = stockpile.total();
-    if total <= capacity {
-        return BTreeMap::new();
-    }
-    let over = (total - capacity) as f32;
-    let needed = |r: Entity, held: u32| provisions.and_then(|p| p.0.get(&r)).map_or(0, |&n| n.min(held));
-    let all_needed: u32 = stockpile.0.iter().map(|(&r, &n)| needed(r, n)).sum();
-    let all_surplus = (total - all_needed) as f32;
-    let of_surplus = (over / all_surplus.max(1.0)).min(1.0);
-    let of_needed = (over - all_surplus).max(0.0) / all_needed.max(1) as f32;
-    stockpile
+/// What lies outside storehouses that hold more than fits, by resource; empty if all fits. Each good fills the room
+/// kept for it alone first (its `shares` of the `capacity`); the rest of it goes into the room all goods share. When
+/// that is too small, what the town needs until the next harvest (its `provisions`) is kept indoors, so its surplus
+/// is left out first, the same share of every good's; only when that isn't enough, the same share of the rest too.
+pub fn overflow(
+    stockpile: &BuildingStockpile,
+    capacity: u32,
+    shares: Option<&BuildingStorageShares>,
+    provisions: Option<&BuildingProvisions>,
+) -> BTreeMap<Entity, f32> {
+    let room = |r: Entity| shares.map_or(0, |s| s.room(r, capacity));
+    let shared = capacity - shares.map_or(0, |s| s.0.keys().map(|&r| room(r)).sum());
+
+    // What doesn't fit in each good's own room: how much of it the town needs, and how much is surplus.
+    let past: Vec<(Entity, u32, u32)> = stockpile
         .0
         .iter()
         .map(|(&r, &held)| {
-            let needed = needed(r, held);
-            (r, (held - needed) as f32 * of_surplus + needed as f32 * of_needed)
+            let needed = provisions.and_then(|p| p.0.get(&r)).map_or(0, |&n| n.min(held)).saturating_sub(room(r));
+            (r, needed, held.saturating_sub(room(r)) - needed)
         })
+        .collect();
+    let all_needed: u32 = past.iter().map(|&(_, needed, _)| needed).sum();
+    let all_surplus: u32 = past.iter().map(|&(_, _, surplus)| surplus).sum();
+    if all_needed + all_surplus <= shared {
+        return BTreeMap::new();
+    }
+
+    // What the shared room can't take either lies outside, the surplus first.
+    let over = (all_needed + all_surplus - shared) as f32;
+    let of_surplus = (over / all_surplus.max(1) as f32).min(1.0);
+    let of_needed = (over - all_surplus as f32).max(0.0) / all_needed.max(1) as f32;
+    past.into_iter()
+        .map(|(r, needed, surplus)| (r, surplus as f32 * of_surplus + needed as f32 * of_needed))
         .filter(|&(_, n)| n > 0.0)
         .collect()
 }

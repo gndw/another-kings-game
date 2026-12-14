@@ -134,8 +134,9 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     if (isAtLimit(b)) warnings.push(`${b.kind.name}: can't sell any more goods`);
   }
 
-  if (stockpile.capacity > 0 && stockpile.used >= stockpile.capacity * NEARLY_ALL) {
-    const losses = buildings.map(overflowLosses).filter((l) => l !== "").join(", ");
+  // Storehouses with rooms kept for some goods can lose others long before they are full.
+  const losses = buildings.map(overflowLosses).filter((l) => l !== "").join(", ");
+  if (stockpile.capacity > 0 && (losses || stockpile.used >= stockpile.capacity * NEARLY_ALL)) {
     warnings.push(`Storehouses ${Math.floor((stockpile.used / stockpile.capacity) * 100)}% full${losses ? `: losing ${losses} a day` : ""}`);
   }
   return warnings;

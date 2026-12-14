@@ -17,6 +17,11 @@ interface LandPanelProps {
   buildingStats: BuildingStatsView[] | null;
   /** What is wrong in the settlement, most pressing first (`settlementWarnings`). */
   warnings: string[];
+  /** The id of the kind of building whose panel is open beside this one; null if none is. */
+  openBuildingId: string | null;
+  /** The mouse came onto a building that has a panel, or left it. */
+  onEnterBuilding: (kindId: string) => void;
+  onLeaveBuilding: () => void;
   onOpenSettlement: (settlementId: string) => void;
   onClose: () => void;
 }
@@ -25,7 +30,7 @@ interface LandPanelProps {
  * A land at a glance: is its town doing well, and if not, why? Everything else is on the settlement's
  * page (`SettlementDetails`).
  */
-const LandPanel = ({ land, settlement, buildingStats, warnings, onOpenSettlement, onClose }: LandPanelProps) => {
+const LandPanel = ({ land, settlement, buildingStats, warnings, openBuildingId, onEnterBuilding, onLeaveBuilding, onOpenSettlement, onClose }: LandPanelProps) => {
 
   const treasury = settlement?.buildings.find((b) => b.treasury !== null)?.treasury ?? null;
 
@@ -54,7 +59,13 @@ const LandPanel = ({ land, settlement, buildingStats, warnings, onOpenSettlement
             <SupplyList supply={settlement.supply} />
           </Section>
           <Section title="Buildings">
-            <BuildingSummary settlement={settlement} stats={buildingStats} />
+            <BuildingSummary
+              settlement={settlement}
+              stats={buildingStats}
+              openBuildingId={openBuildingId}
+              onEnterBuilding={onEnterBuilding}
+              onLeaveBuilding={onLeaveBuilding}
+            />
           </Section>
           {warnings.length > 0 && (
             <Section title="Notice">

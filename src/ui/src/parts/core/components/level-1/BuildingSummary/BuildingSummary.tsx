@@ -6,10 +6,15 @@ interface BuildingSummaryProps {
   settlement: SettlementRowView;
   /** What each building did over the last week; null while loading. */
   stats: BuildingStatsView[] | null;
+  /** The id of the kind whose panel is open; null if none is. */
+  openBuildingId: string | null;
+  /** The mouse came onto a building that has a panel (for now only storehouses), or left it. */
+  onEnterBuilding: (kindId: string) => void;
+  onLeaveBuilding: () => void;
 }
 
 /** The buildings that store, make or sell something, one line each with what to notice about it; problems stand out. */
-const BuildingSummary = ({ settlement, stats }: BuildingSummaryProps) => {
+const BuildingSummary = ({ settlement, stats, openBuildingId, onEnterBuilding, onLeaveBuilding }: BuildingSummaryProps) => {
 
   const shown = settlement.buildings.filter((b) => b.stockpile || b.production || b.retails);
   if (shown.length === 0) {
@@ -21,8 +26,14 @@ const BuildingSummary = ({ settlement, stats }: BuildingSummaryProps) => {
       {shown.map((b) => {
         const s = stats?.find((s) => s.kindId === b.kind.id) ?? null;
         const status = buildingStatus(b, settlement, s);
+        const hasPanel = b.stockpile !== null;
         return (
-          <li key={b.kind.id} className="flex items-baseline justify-between gap-3">
+          <li
+            key={b.kind.id}
+            className={`-mx-1 flex items-baseline justify-between gap-3 rounded-sm px-1 ${hasPanel ? "hover:bg-muted" : ""} ${openBuildingId === b.kind.id ? "bg-muted" : ""}`}
+            onMouseEnter={hasPanel ? () => onEnterBuilding(b.kind.id) : undefined}
+            onMouseLeave={hasPanel ? onLeaveBuilding : undefined}
+          >
             <span className="shrink-0">
               <span className="font-semibold">{b.kind.name}</span>
               {b.enabled && s?.efficiency != null && ` (${Math.round(s.efficiency * 100)}%)`}

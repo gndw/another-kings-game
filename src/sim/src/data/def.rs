@@ -1198,7 +1198,7 @@ impl DataDef {
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
                 // A town's demands and reserves are worked out each day, by the building that keeps them.
                 if let Some(days) = b.reserve_days {
-                    building.insert((BuildingReserveDays(days), BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
+                    building.insert((BuildingReserveDays(days), BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default(), BuildingStorageShares::default()));
                 }
                 // The steward's office holds the kingdom's money.
                 if kind.is_some_and(|k| k.stewards) {

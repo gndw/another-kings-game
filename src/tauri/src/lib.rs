@@ -98,6 +98,18 @@ fn get_settlements(state: tauri::State<'_, GameState>) -> Vec<SettlementRowView>
     state.0.lock().expect("simulation lock poisoned").settlement_rows()
 }
 
+/// Set how many days of its needs a settlement keeps in reserve, from 1 to `ReserveView.max_days`.
+#[tauri::command]
+fn set_reserve_days(state: tauri::State<'_, GameState>, settlement_id: String, days: u32) -> bool {
+    state.0.lock().expect("simulation lock poisoned").set_reserve_days(&settlement_id, days)
+}
+
+/// Keep a percentage of a settlement's storehouses for one resource alone, at most what the others leave.
+#[tauri::command]
+fn set_storage_share(state: tauri::State<'_, GameState>, settlement_id: String, resource_id: String, percent: u32) -> bool {
+    state.0.lock().expect("simulation lock poisoned").set_storage_share(&settlement_id, &resource_id, percent)
+}
+
 /// How many entries of a land's action log the UI gets, newest first.
 const ACTION_LOG_LIMIT: usize = 300;
 
@@ -184,6 +196,8 @@ pub fn run() {
             get_map,
             get_lands,
             get_settlements,
+            set_reserve_days,
+            set_storage_share,
             get_kingdoms,
             get_action_log,
             get_building_stats,
