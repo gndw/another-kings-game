@@ -1,15 +1,4 @@
-// Resources: the goods buildings produce, consume, store and cost (buildings.ron), and people need
-// (populations.ron).
-// Add a resource here and use it in buildings.ron; no code changes needed.
-//
-// id: what buildings.ron, populations.ron and settlements.ron (`stockpile`) refer to.
-// name: shown in the UI.
-// price: what one of it is worth, in coins (currencies.ron): what households pay for it at their town's
-//        market. Several kinds of coin add up: { "gold": 1, "silver": 5 }. Rough values, chosen for balance. The
-//        wages in buildings.ron follow from it: change them together.
-// rots_a_year: the share of a stock, from 0 to 1, that is lost in a year in storehouses with all their workers
-//              at full efficiency: to damp, mice and worms, or animals that die. With half the work done
-//              goods rot twice as fast, and so on, up to 5 times. Left out, it keeps for ever.
+// The wages in buildings.ron follow from these prices: change them together.
 [
     (id: "crop", name: "Crop", price: { "silver": 5 }, rots_a_year: 0.1),
     (id: "livestock", name: "Livestock", price: { "silver": 30 }, rots_a_year: 0.1),

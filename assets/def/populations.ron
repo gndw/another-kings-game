@@ -1,35 +1,9 @@
-// Population classes: the kinds of households that live in settlements (households.ron)
-// and work their buildings (buildings.ron → `workers`).
-// Add a class here and use it in households.ron and buildings.ron; no code changes needed.
-//
-// A household is the people under one roof. One of them works; the others are children, the old and
-// those who keep house. It lives on what it owns: each day it uses up what its lifestyle needs. Every
-// evening it is paid its wage, if it has a job (buildings.ron → `workers`), and then buys what it lacks
-// at the market, for the best lifestyle it can pay for the next day. What it doesn't spend it keeps, and
-// lives off when it has no job; once that is gone, it lives the worst way until it finds one.
-// How many households there are and what they start with is part of each state (households.ron).
-//
-// id: what households.ron and buildings.ron refer to.
-// name: shown in the UI.
-// lifestyles: the ways a household of the class can live:
-//   id: what households.ron refers to.
-//   name: shown in the UI.
-//   color: what the UI shows it in, as "#rrggbb": from dark green for the best to red for the worst.
-//   efficiency: how well its worker works when the household has all it needs: 1 is a full day's
-//               work. Households want the lifestyle with the highest, and live
-//               the one with the lowest when they can't afford any. The less of its needs one has,
-//               the closer its efficiency falls to that lowest.
-//   households: every size (people) a household can have, the same ones in every lifestyle, with what
-//               one that size needs each day, as (resource, amount), in whole numbers; an empty list if
-//               nothing. 1 crop is about 1 kg of grain; 1 wood is about 1 kg of firewood. Children eat
-//               less and everyone shares one fire, so a bigger household needs less for each person.
 [
     (
         id: "peasant",
         name: "Peasant",
         lifestyles: [
             (
-                // More bread than it takes and a fire all day.
                 id: "comfortable",
                 name: "Comfortable",
                 color: "#3f7048",
@@ -43,7 +17,6 @@
                 ],
             ),
             (
-                // Enough bread and a warm hearth.
                 id: "modest",
                 name: "Modest",
                 color: "#7cab6b",
@@ -57,7 +30,6 @@
                 ],
             ),
             (
-                // About half of what a modest household has: thin porridge and a small fire.
                 id: "poor",
                 name: "Poor",
                 color: "#bfc65a",
@@ -71,7 +43,6 @@
                 ],
             ),
             (
-                // The worst there is: living on scraps and what it can beg or gather.
                 id: "wretched",
                 name: "Wretched",
                 color: "#c14f45",

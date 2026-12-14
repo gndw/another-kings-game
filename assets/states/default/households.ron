@@ -1,22 +1,4 @@
-// How to make the households a game starts with: part of the default state. They are made when the game
-// loads, not listed here. Every place of work in a settlement (its buildings in settlements.ron, times
-// their `workers` in buildings.ron, in assets/def) gets one household, so changing a town's buildings
-// changes its households too. Those without a job come on top.
-//
-// seed: what everything random comes from. The same seed always makes the same households; another
-//       number makes others of the same kind.
-// classes: one for each population class (populations.ron, in assets/def) that works in the settlements:
-//   class: its `id`.
-//   sizes: how common each size (people) is against the others, as size: share. Only sizes its class lists.
-//   lifestyle: how those with a job live, one of its class's lifestyles. From the first evening on each
-//              chooses for itself, by what it can afford.
-//   jobless_lifestyle: the same for those without a job.
-//   goods: what each owns, and lives on from the first day: enough of each good to live by `lifestyle` for
-//          `least_days` to `most_days` days.
-//   coins_up_to: the most money one has, how many of each currency (currencies.ron); each has anything
-//                from nothing to this. Here it is 3 days' wages.
-//   jobless: how many have no job, by the `id` of their settlement; none where left out. They take
-//            a free place of work if there is one, and live on what they own until then.
+// Rules the households are made from on load: one for every place of work, plus the jobless.
 (
     seed: 1100,
     classes: [

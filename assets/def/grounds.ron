@@ -1,9 +1,3 @@
-// Grounds: what a land is made of, in acres. Each land lists the grounds it holds in map.ron
-// (`grounds: { "open_land": 51000, … }`); buildings stand on one ground (buildings.ron).
-// Add a ground here and use it in map.ron and buildings.ron; no code changes needed.
-//
-// id: what map.ron and buildings.ron refer to.
-// name: shown in the UI.
 [
     (id: "open_land", name: "Open land"),
     (id: "forest", name: "Forest"),

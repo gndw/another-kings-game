@@ -1,29 +1,17 @@
-// Kingdoms when the game starts: part of the default state. A kingdom holds lands (map.ron, in
-// assets/def), and through them the settlements on those lands.
-//
-// lands: `id`s of lands in map.ron; a land belongs to at most one kingdom
-//        (lands no kingdom lists are unclaimed).
-// capital: the `id` of a settlement in settlements.ron, on one of the kingdom's lands.
-//
-// No kingdom can live alone: each lacks something its neighbours make (settlements.ron decides it).
-// Keep it that way when changing what towns build.
 [
     (
-        // Grain, iron and the only port. Short of wood, and of stone for its port.
         id: "varrow",
         name: "Kingdom of Varrow",
         capital: "kingsport",
         lands: ["brightvale", "greyspire", "kingsmouth", "ashwood", "fennmoor"],
     ),
     (
-        // Wood and cattle. Short of grain.
         id: "westreach_kingdom",
         name: "Kingdom of Westreach",
         capital: "westhold",
         lands: ["westreach", "emberfell"],
     ),
     (
-        // Stone and herds. Short of grain and wood.
         id: "thornmark_kingdom",
         name: "Kingdom of Thornmark",
         capital: "graylake",

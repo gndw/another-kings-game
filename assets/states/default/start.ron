@@ -1,8 +1,3 @@
-// When the game starts: part of the default state.
-//
-// date: the first day; `month` and `day` count from 1 (calendar.ron, in assets/def). Moving it changes
-//       how many `worked_days` farms may have (settlements.ron), and how long the food must last until
-//       the harvest.
 (
     date: (year: 1100, month: 1, day: 1),
 )

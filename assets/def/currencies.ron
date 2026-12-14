@@ -1,12 +1,3 @@
-// Currencies: the coins money comes in. Kingdoms keep them in their treasury (`treasury` in
-// settlements.ron) and prices are given in them (`price` in resources.ron).
-// Add a coin here and use it in those; no code changes needed.
-//
-// id: what the other files refer to.
-// name: shown in the UI.
-// color: of its icon in the UI, as "#rrggbb".
-// value: what one is worth, in the smallest coin. Every value is different, and one coin has value 1, so
-//        any sum can be paid exactly. Coins always change into each other at these values.
 [
     (id: "gold", name: "Gold", color: "#d4a73a", value: 100),
     (id: "silver", name: "Silver", color: "#b4bac2", value: 10),
