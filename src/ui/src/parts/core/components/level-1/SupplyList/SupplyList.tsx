@@ -11,7 +11,9 @@ const HEAD = "text-[10px] text-muted-foreground";
 /** Each good a town uses: how much a day, how much of it its buildings make, and whether that is enough. */
 const SupplyList = ({ supply }: SupplyListProps) => {
 
-  if (supply.length === 0) {
+  // What it only makes is no matter of whether it has enough.
+  const used = supply.filter((s) => s.uses > 0);
+  if (used.length === 0) {
     return <div className="text-muted-foreground">Uses nothing</div>;
   }
 
@@ -20,7 +22,7 @@ const SupplyList = ({ supply }: SupplyListProps) => {
       <span className={`col-start-2 ${HEAD}`}>uses</span>
       <span className={HEAD}>makes</span>
       <span />
-      {supply.map((s) => {
+      {used.map((s) => {
         const verdict = supplyVerdict(s);
         return (
           <div key={s.id} className="col-span-4 grid grid-cols-subgrid">

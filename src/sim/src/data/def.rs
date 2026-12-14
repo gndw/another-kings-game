@@ -209,6 +209,9 @@ pub struct BuildingDef {
     /// For the market, where the town's households buy what they need.
     #[serde(default)]
     pub market: Option<MarketDef>,
+    /// Whether it is the trading hall, which shows what every town is short of.
+    #[serde(default)]
+    pub trades: bool,
     /// What it produces at a time: a batch every `per_days`, or a harvest a year if it has a
     /// `season`. It has exactly one of the two if it produces, else neither.
     #[serde(default)]
@@ -1146,6 +1149,9 @@ impl DataDef {
             if let Some(m) = b.market {
                 kind.insert((BuildingKindMarketplace, BuildingKindLogistics(m.sales_per_day)));
             }
+            if b.trades {
+                kind.insert(BuildingKindTradingHall);
+            }
             if !b.workers.is_empty() {
                 kind.insert(BuildingKindWorkers(groups(&b.workers)));
             }
@@ -1210,7 +1216,7 @@ impl DataDef {
                 }
                 // How efficient the workers are is worked out each day, where it makes a difference.
                 if kind.is_some_and(|k| {
-                    !k.produces.is_empty() || k.capacity.is_some() || k.market.is_some()
+                    !k.produces.is_empty() || k.capacity.is_some() || k.market.is_some() || k.trades
                 }) {
                     building.insert(BuildingEfficiency(1.0));
                 }

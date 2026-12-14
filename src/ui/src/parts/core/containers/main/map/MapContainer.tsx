@@ -3,7 +3,7 @@ import { useLoad } from "@/hooks/useLoad";
 import { useDay } from "@/hooks/useDay";
 import { useHoverPanel } from "@/hooks/useHoverPanel";
 import { getMap, getSettlements, getWeekStats, setReserveDays, setStorageShare } from "@/services/sim-service";
-import { settlementWarnings, storeRows } from "@/utils/settlement";
+import { settlementWarnings, storeRows, tradeDemand, tradeSurplus } from "@/utils/settlement";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
 import MapView from "../../../components/level-2/MapView/MapView";
 import BuildingPanel from "../../../components/level-2/BuildingPanel/BuildingPanel";
@@ -74,10 +74,13 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
         settlement &&
         building && (
           <BuildingPanel
-            key={settlement.id}
+            key={`${settlement.id}/${building.kind.id}`}
             building={building}
             stats={weekStats?.[settlement.id]?.find((s) => s.kindId === building.kind.id) ?? null}
+            ground={land?.grounds.find((g) => g.id === building.groundId) ?? null}
             stores={storeRows(settlement, null)}
+            surplus={tradeSurplus(settlement, settlementRows ?? [])}
+            demand={tradeDemand(settlement, settlementRows ?? [])}
             onSetReserveDays={(days) => reloadAfter(setReserveDays(settlement.id, days))}
             onSetStorageShare={(resourceId, percent) => reloadAfter(setStorageShare(settlement.id, resourceId, percent))}
             onEditing={buildingPanel.setEditing}

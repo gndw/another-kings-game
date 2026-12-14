@@ -17,6 +17,14 @@
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
     ),
     (
+        id: "trading_hall",
+        name: "Trading Hall",
+        description: "Where word comes in of who needs what this town has to spare, and who has what it lacks.",
+        is_need_ground: false,
+        trades: true,
+        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+    ),
+    (
         id: "farm",
         name: "Farm",
         description: "Grows grain: sown in autumn and harvested once a year, in late summer.",

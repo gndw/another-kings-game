@@ -49,6 +49,8 @@ pub struct BuildingView {
     pub storage_shares: Vec<StorageShareView>,
     /// Whether it is the market, where the town's households buy what they need.
     pub retails: bool,
+    /// Whether it is the trading hall, which shows what every town is short of.
+    pub trades: bool,
     /// The coins the kingdom holds, in the steward's office; `None` elsewhere.
     pub treasury: Option<Vec<CoinsView>>,
     /// What it is producing; `None` if it produces nothing.
@@ -244,6 +246,7 @@ impl BuildingView {
                 .map(|((capacity, shares), stockpile)| StorageShareView::all(world, shares, stockpile, capacity.0 * count))
                 .unwrap_or_default(),
             retails: kind.contains::<BuildingKindMarketplace>(),
+            trades: kind.contains::<BuildingKindTradingHall>(),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
             production: ProductionView::of(world, kind, count, work, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()),
             supplied: b.get::<BuildingSupplied>().map(|s| s.0),

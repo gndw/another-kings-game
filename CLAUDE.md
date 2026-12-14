@@ -63,6 +63,7 @@ This file holds only what we agreed on: conventions, decisions and workflow. How
 
 - Developed on **Windows** (moved from WSL). Rust toolchain is `stable-x86_64-pc-windows-msvc`; Tauri uses WebView2.
 - `make` is GNU make (Chocolatey); recipes run in `cmd.exe`, so the Makefile switches to PowerShell for `touch`/`rm -rf` when `OS=Windows_NT`.
+- Write throwaway scripts in **Node** (`node script.js`), never Python: Node is already needed for the UI, and Python isn't installed (`python` is only a Microsoft Store stub). Keep them out of the repo.
 - Files are kept with LF line endings (`.gitattributes`); `core.autocrlf` is off for this repo.
 
 ## Commands

@@ -1,11 +1,13 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
-import type { BuildingStatsView, BuildingView } from "@/types";
-import { formatAmounts, formatNumber } from "@/utils/format";
-import type { StoreRow } from "@/utils/settlement";
+import type { BuildingStatsView, BuildingView, LandGroundView } from "@/types";
+import { formatAmounts, formatCoins, formatNextBatch, formatNumber, formatPeriod } from "@/utils/format";
+import type { StoreRow, TradeGood } from "@/utils/settlement";
+import FactList from "../../level-1/FactList/FactList";
 import NumberStepper from "../../level-1/NumberStepper/NumberStepper";
 import PolicyCard from "../../level-1/PolicyCard/PolicyCard";
 import Section from "../../level-1/Section/Section";
 import StockpileCard from "../../level-1/StockpileCard/StockpileCard";
+import TradeList from "../../level-1/TradeList/TradeList";
 import WarningText from "../../level-1/WarningText/WarningText";
 import StorageSplit from "../StorageSplit/StorageSplit";
 
@@ -13,8 +15,14 @@ interface BuildingPanelProps {
   building: BuildingView;
   /** What it did over the last week; null while loading. */
   stats: BuildingStatsView | null;
+  /** The ground it stands on; null if it needs none. */
+  ground: LandGroundView | null;
   /** What its town holds and how long that lasts (`storeRows`). */
   stores: StoreRow[];
+  /** For the trading hall: its town's surplus and who is short of it (`tradeSurplus`). */
+  surplus: TradeGood[];
+  /** For the trading hall: what its town is short of and who has a surplus of it (`tradeDemand`). */
+  demand: TradeGood[];
   onSetReserveDays: (days: number) => void;
   /** Keep a percentage of its room for one resource alone. */
   onSetStorageShare: (resourceId: string, percent: number) => void;
@@ -25,12 +33,14 @@ interface BuildingPanelProps {
 }
 
 /**
- * A building up close, beside the land panel: what it is for, who works there, what it holds and the policies the player sets for it.
+ * A building up close, beside the land panel: what it is for, who works there, what it makes, sells or holds, and the policies the player sets for it.
  * The space around the card counts as part of it, so the mouse can cross over from the land panel.
  */
-const BuildingPanel = ({ building, stats, stores, onSetReserveDays, onSetStorageShare, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
+const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, onSetReserveDays, onSetStorageShare, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
 
-  const { stockpile, reserve, demands, overflowLosses, storageShares, staffAssigned, staffNeeded } = building;
+  const { stockpile, reserve, demands, overflowLosses, storageShares, staffAssigned, staffNeeded, production, supplied, acres, retails, trades } = building;
+  // Before the first day has passed there is nothing to add up.
+  const played = stats && stats.days > 0 ? stats : null;
   // The same as on its line in the land panel: the average of the last week.
   const efficiency = building.enabled ? (stats?.efficiency ?? null) : null;
   // The classes its workers come from, such as "Peasants".
@@ -56,13 +66,47 @@ const BuildingPanel = ({ building, stats, stores, onSetReserveDays, onSetStorage
         <CardContent className="flex flex-col gap-2.5 px-3">
           {staffNeeded > 0 && (
             <Section title="Employment">
-              <dl className="grid grid-cols-[1fr_auto] gap-y-0.5 tabular-nums">
-                <dt className="font-semibold">Efficiency</dt>
-                <dd className="text-right">{efficiency === null ? "–" : `${Math.round(efficiency * 100)}%`}</dd>
-                <dt className="font-semibold">Workers</dt>
-                <dd className="text-right">{formatNumber(staffAssigned)} / {formatNumber(staffNeeded)} {classes}</dd>
-              </dl>
+              <FactList
+                facts={[
+                  ["Efficiency", efficiency === null ? "–" : `${Math.round(efficiency * 100)}%`],
+                  ["Workers", `${formatNumber(staffAssigned)} / ${formatNumber(staffNeeded)} ${classes}`],
+                ]}
+              />
             </Section>
+          )}
+          {production && (
+            <Section title="Production" aside={formatPeriod(stats && [stats])}>
+              <FactList
+                facts={[
+                  ["Made", played ? formatAmounts(played.produced) : "–"],
+                  ["Used", played && played.consumed.length > 0 ? formatAmounts(played.consumed) : null],
+                  ["Supplies", supplied === null ? null : `${Math.floor(supplied * 100)}% of what it needs`],
+                  ["Land", acres !== null && ground ? `${formatNumber(acres)} of ${formatNumber(ground.acres)} acres of ${ground.name.toLowerCase()}` : null],
+                ]}
+              />
+              <p className="mt-1 text-muted-foreground tabular-nums">{formatNextBatch(production)}</p>
+            </Section>
+          )}
+          {retails && (
+            <Section title="Sales" aside={formatPeriod(stats && [stats])}>
+              <FactList
+                facts={[
+                  ["Sold", played ? formatAmounts(played.sold) : "–"],
+                  ["Earned", played ? formatCoins(played.earned) : "–"],
+                  ["Sellers", played?.moved && played.moved.capacity > 0 ? `${Math.floor((played.moved.used / played.moved.capacity) * 100)}% busy` : "–"],
+                ]}
+              />
+            </Section>
+          )}
+          {trades && (
+            <>
+              <Section title="Surplus" aside="a day">
+                <TradeList goods={surplus} emptyText="No surplus" noTownsText="No other town is short of it" />
+              </Section>
+              <Section title="Demand" aside="a day">
+                <TradeList goods={demand} emptyText="Short of nothing" noTownsText="No other town has a surplus" />
+              </Section>
+            </>
           )}
           {stockpile && (
             <Section title="Storage" aside={`${full}% full`}>

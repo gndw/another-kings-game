@@ -38,7 +38,8 @@ export const useHoverPanel = (): HoverPanelState => {
 
   const enter = useCallback((id: string) => {
     isOver.current = true;
-    openLater(id, OPEN_DELAY);
+    // While the player types, nothing else takes the panel's place.
+    if (!isEditing.current) openLater(id, OPEN_DELAY);
   }, [openLater]);
 
   const enterPanel = useCallback(() => {

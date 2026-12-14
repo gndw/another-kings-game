@@ -24,6 +24,8 @@ impl Simulation {
     pub fn new(map: &DataDef) -> Self {
         let mut world = World::new();
         map.spawn(&mut world);
+        let routes = resources::Routes::find(&mut world);
+        world.insert_resource(routes);
         world.init_resource::<ActionLog>();
         world.init_resource::<Messages<messages::ActionMessage>>();
         // Run by `advancing_date` every day.

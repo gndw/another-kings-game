@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
+use crate::resources::Routes;
 use super::{BuildingView, CoinsView, KingdomRefView, ResourceAmountView, StockpileView, SupplyView};
 
 #[derive(Debug, Clone, Serialize)]
@@ -24,8 +25,10 @@ pub struct SettlementRowView {
     /// What it has built, in the order `settlements.ron` lists them.
     pub buildings: Vec<BuildingView>,
     pub stockpile: StockpileView,
-    /// What the town uses, good by good, and whether it makes it or has it brought in.
+    /// What the town uses and makes, good by good.
     pub supply: Vec<SupplyView>,
+    /// How many days away every other settlement is along the roads, by id; without those no roads lead to.
+    pub days_to: BTreeMap<String, u32>,
 }
 
 /// A settlement's households, all together.
@@ -149,6 +152,11 @@ impl SettlementRowView {
                     stockpile: StockpileView::of_settlement(world, entity),
                     buildings: BuildingView::of_settlement(world, entity),
                     supply: SupplyView::of_settlement(world, entity),
+                    days_to: world
+                        .resource::<Routes>()
+                        .from(entity)
+                        .filter_map(|(to, days)| Some((world.get::<SettlementId>(to)?.0.clone(), days)))
+                        .collect(),
                 })
             })
             .collect();

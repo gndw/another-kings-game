@@ -1,5 +1,5 @@
-import type { BuildingStatsView, BuildingView, ProductionView } from "@/types";
-import { formatAmounts as amounts, formatChange, formatCoins, formatNumber } from "@/utils/format";
+import type { BuildingStatsView, BuildingView } from "@/types";
+import { formatAmounts as amounts, formatChange, formatCoins, formatNextBatch, formatNumber } from "@/utils/format";
 import CoinAmounts from "../CoinAmounts/CoinAmounts";
 import StockpileCard from "../StockpileCard/StockpileCard";
 
@@ -8,18 +8,6 @@ interface BuildingListProps {
   /** What each did over the chosen time range; null while loading. */
   stats: BuildingStatsView[] | null;
 }
-
-const inDays = (n: number) => (n === 1 ? "tomorrow" : `in ${formatNumber(n)} days`);
-
-/** When a building's next batch or harvest comes in. */
-const describeNext = (p: ProductionView): string => {
-  if (p.perDays !== null) return `Next: ${formatNumber(p.ready)} ready ${inDays(p.daysLeft)}, +${amounts(p.expected)}`;
-  if (p.ready === 0) return `Resting: sows ${p.day} ${p.monthName}, ${inDays(p.daysLeft)}`;
-  if (p.harvestDaysLeft !== null) {
-    return `Harvesting: +${amounts(p.expected)} ${inDays(p.daysLeft)}, ${formatNumber(p.harvestDaysLeft)} day${p.harvestDaysLeft === 1 ? "" : "s"} left`;
-  }
-  return `Growing: +${amounts(p.expected)} from ${p.day} ${p.monthName}, ${inDays(p.daysLeft)}`;
-};
 
 /** What a building did over the time range, one line for each thing its kind does. */
 const describeStats = (b: BuildingView, s: BuildingStatsView): string[] => {
@@ -65,7 +53,7 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
             {s && describeStats(b, s).map((line) => (
               <div key={line} className="tabular-nums">{line}</div>
             ))}
-            {b.production && <div className="text-muted-foreground tabular-nums">{describeNext(b.production)}</div>}
+            {b.production && <div className="text-muted-foreground tabular-nums">{formatNextBatch(b.production)}</div>}
             {b.treasury !== null && <div className="text-muted-foreground">Treasury: <CoinAmounts coins={b.treasury} /></div>}
             {b.demands.length > 0 && <div className="text-[10px] text-muted-foreground tabular-nums">Wants: {amounts(b.demands)}</div>}
             {b.overflowLosses.length > 0 && <div className="font-semibold tabular-nums">Too full: loses {amounts(b.overflowLosses)} a day</div>}

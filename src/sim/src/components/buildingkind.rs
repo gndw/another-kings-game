@@ -6,7 +6,7 @@
 //! `BuildingKindGround` + `BuildingKindAcres` if it needs ground, `BuildingKindProduces` if it
 //! produces, `BuildingKindConsumes` if it consumes, `BuildingKindWorkers` if it has workers,
 //! `BuildingKindCapacity` + `BuildingKindOverflowLoss` if it stores for the settlement,
-//! `BuildingKindMarketplace` if it sells to households.
+//! `BuildingKindMarketplace` if it sells to households, `BuildingKindTradingHall` if it is for trade between towns.
 
 use bevy_ecs::prelude::*;
 
@@ -92,6 +92,10 @@ pub struct BuildingKindOverflowLoss(pub f32);
 /// Marks where a town's households buy what they need (the market), straight from the storehouses.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindMarketplace;
+
+/// Marks where a town learns what it and every other town is short of (the trading hall).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BuildingKindTradingHall;
 
 /// How much it can store, all resources together. It takes in more than that, but what doesn't fit is soon lost
 /// (`BuildingKindOverflowLoss`). Only on storage kinds.

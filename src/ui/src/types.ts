@@ -113,6 +113,8 @@ export interface BuildingView {
   storageShares: StorageShareView[];
   /** Whether it is the market, where the town's households buy what they need. */
   retails: boolean;
+  /** Whether it is the trading hall, which shows what every town is short of. */
+  trades: boolean;
   /** The coins the kingdom holds, in the steward's office; null elsewhere. */
   treasury: CoinsView[] | null;
   /** How much of what it consumes it had today, from 0 to 1; null if it consumes nothing. */
@@ -275,15 +277,17 @@ export interface SettlementRowView {
   households: HouseholdsView;
   buildings: BuildingView[];
   stockpile: StockpileView;
-  /** What the town uses, good by good, and how much of it it makes. */
+  /** What the town uses and makes, good by good. */
   supply: SupplyView[];
+  /** How many days away every other settlement is along the roads, by id; without those no roads lead to. */
+  daysTo: Record<string, number>;
 }
 
 /** How much of one resource a town uses and makes, everything a day. */
 export interface SupplyView {
   id: string;
   name: string;
-  /** What its households can buy with their wages and what its buildings consume. */
+  /** What its households can buy with their wages and what its buildings consume; 0 if it only makes it. */
   uses: number;
   /** How much of that its households buy. */
   householdUses: number;

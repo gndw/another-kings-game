@@ -9,14 +9,14 @@ use super::ResourceRefView;
 use crate::components::*;
 use crate::resources::Calendar;
 
-/// How a town is supplied with one resource it uses, everything a day.
+/// How much of one resource a town uses and makes, everything a day.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SupplyView {
     /// The resource's id and name.
     pub id: String,
     pub name: String,
-    /// What its households can buy with their wages and what its buildings consume.
+    /// What its households can buy with their wages and what its buildings consume; 0 if it only makes it.
     pub uses: u32,
     /// How much of that its households buy.
     pub household_uses: u32,
@@ -26,7 +26,7 @@ pub struct SupplyView {
 }
 
 impl SupplyView {
-    /// Every resource the settlement uses, in `resources.ron` order.
+    /// Every resource the settlement uses or makes, in `resources.ron` order.
     pub fn of_settlement(world: &World, settlement: Entity) -> Vec<Self> {
         let buildings = || world.get::<SettlementBuildings>(settlement).into_iter().flat_map(|bs| bs.iter());
         let Some(keeper) = buildings().find(|&b| world.get::<BuildingNeeds>(b).is_some()) else { return Vec::new() };
@@ -40,18 +40,23 @@ impl SupplyView {
             }
         }
 
-        let mut used: Vec<(Entity, u32)> =
-            world.get::<BuildingNeeds>(keeper).map(|n| n.total()).unwrap_or_default().into_iter().filter(|&(_, n)| n > 0).collect();
-        used.sort_by_key(|&(r, _)| world.get::<ResourceOrder>(r).copied());
-        used.into_iter()
-            .filter_map(|(resource, uses)| {
+        // What it uses of each, also of what it only makes.
+        let mut uses = world.get::<BuildingNeeds>(keeper).map(|n| n.total()).unwrap_or_default();
+        for &resource in makes.keys() {
+            uses.entry(resource).or_default();
+        }
+        let mut goods: Vec<(Entity, u32, u32)> =
+            uses.into_iter().map(|(r, n)| (r, n, makes.get(&r).map_or(0, |m| m.round() as u32))).filter(|&(_, n, m)| n > 0 || m > 0).collect();
+        goods.sort_by_key(|&(r, ..)| world.get::<ResourceOrder>(r).copied());
+        goods.into_iter()
+            .filter_map(|(resource, uses, makes)| {
                 let r = ResourceRefView::of(world, resource)?;
                 Some(SupplyView {
                     id: r.id,
                     name: r.name,
                     uses,
                     household_uses: world.get::<BuildingNeeds>(keeper).and_then(|n| n.households.get(&resource).copied()).unwrap_or(0),
-                    makes: makes.get(&resource).map_or(0, |n| n.round() as u32),
+                    makes,
                 })
             })
             .collect()

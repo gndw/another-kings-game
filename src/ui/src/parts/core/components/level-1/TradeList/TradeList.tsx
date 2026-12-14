@@ -1,0 +1,43 @@
+import { formatDays, formatNumber } from "@/utils/format";
+import type { TradeGood } from "@/utils/settlement";
+
+interface TradeListProps {
+  goods: TradeGood[];
+  /** What to say without any goods. */
+  emptyText: string;
+  /** What to say under a good no other town could trade. */
+  noTownsText: string;
+}
+
+/** Each good with how much of it there is, and under it the towns to trade it with: how far they are and how much they want or have. */
+const TradeList = ({ goods, emptyText, noTownsText }: TradeListProps) => {
+
+  if (goods.length === 0) {
+    return <div className="text-muted-foreground">{emptyText}</div>;
+  }
+
+  return (
+    <ul className="flex flex-col gap-2 tabular-nums">
+      {goods.map((g) => (
+        <li key={g.id}>
+          <div className="flex items-baseline justify-between gap-3 font-semibold">
+            <span>{g.name}</span>
+            <span>{formatNumber(g.amount)}</span>
+          </div>
+          {g.towns.length === 0 && <div className="pl-3 text-muted-foreground">{noTownsText}</div>}
+          {g.towns.map((t) => (
+            <div key={t.id} className="flex items-baseline justify-between gap-3 pl-3">
+              <span>
+                {t.name}
+                <span className="text-muted-foreground"> ({t.daysAway === null ? "no road" : formatDays(t.daysAway)})</span>
+              </span>
+              <span>{formatNumber(t.amount)}</span>
+            </div>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+export default TradeList;
