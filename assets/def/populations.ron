@@ -7,7 +7,7 @@
 // evening it is paid its wage, if it has a job (buildings.ron → `workers`), and then buys what it lacks
 // at the market, for the best lifestyle it can pay for the next day. What it doesn't spend it keeps, and
 // lives off when it has no job; once that is gone, it lives the worst way until it finds one.
-// The households themselves are part of each state (households.ron).
+// How many households there are and what they start with is part of each state (households.ron).
 //
 // id: what households.ron and buildings.ron refer to.
 // name: shown in the UI.

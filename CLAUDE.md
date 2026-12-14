@@ -31,7 +31,7 @@ This file holds only what we agreed on: conventions, decisions and workflow. How
 ## Data conventions
 
 - **Data, not code:** grounds, currencies, resources, population classes, lifestyles, buildings and the calendar are added or changed in their RON files, never as `match`es on an id in code. Systems pick building kinds by the components they have.
-- **States hold their data as is:** nothing is made up or rolled when loading. Add random variety by writing it into the files with a throwaway script.
+- **States hold their data as is:** nothing is made up or rolled when loading, except the households: `households.ron` says how to make them, always the same for its `seed`. Elsewhere, add random variety by writing it into the files with a throwaway script.
 - **Realistic scale:** 1 crop ≈ 1 kg of grain and 1 wood ≈ 1 kg of firewood. Keep new numbers on the scale described in the architecture doc.
 - **Kingdoms need each other**, on purpose: each lacks something another has.
 - **No building levels or upgrades:** a settlement grows by having more of a building, so everything about a building scales with its count.

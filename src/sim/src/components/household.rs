@@ -1,5 +1,5 @@
 //! A household: the people who live under one roof. One of them works, for its living; the others are
-//! children, the old and those who keep house. Spawned from `households.ron`.
+//! children, the old and those who keep house. Made from `households.ron` when a game starts.
 
 use std::collections::BTreeMap;
 

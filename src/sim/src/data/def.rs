@@ -12,6 +12,7 @@ use std::path::Path;
 use bevy_ecs::prelude::*;
 use serde::Deserialize;
 
+use super::HouseholdsDef;
 use crate::components::*;
 use crate::resources::{Calendar, CalendarMonth, Coinage, GameClock, GameDate, YearDay};
 
@@ -66,7 +67,8 @@ pub struct DataDef {
     pub lands: Vec<LandDef>,
     pub start: StartDef,
     pub settlements: Vec<SettlementDef>,
-    pub households: Vec<HouseholdDef>,
+    /// How to make the households, when the game starts.
+    pub households: HouseholdsDef,
     pub kingdoms: Vec<KingdomDef>,
     pub roads: Vec<RoadDef>,
     pub rivers: Vec<RiverDef>,
@@ -285,28 +287,6 @@ pub struct SettlementDef {
     /// What it has built.
     #[serde(default)]
     pub buildings: Vec<SettlementBuildingDef>,
-}
-
-/// A household, from `households.ron`.
-#[derive(Debug, Clone, Deserialize)]
-pub struct HouseholdDef {
-    /// The `id` of the settlement it lives in.
-    pub settlement: String,
-    /// The `id` of its population class.
-    pub class: String,
-    /// One of the sizes its class lists.
-    pub size: u32,
-    /// The `id` of one of its class's lifestyles.
-    pub lifestyle: String,
-    /// The `id` of the kind of building it works in, one its settlement has; none if left out.
-    #[serde(default)]
-    pub job: Option<String>,
-    /// The goods it owns, by resource `id`.
-    #[serde(default)]
-    pub inventory: BTreeMap<String, u32>,
-    /// The money it has: how many coins of each currency, by `id`.
-    #[serde(default)]
-    pub coins: BTreeMap<String, u64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -908,54 +888,48 @@ impl DataDef {
 
         let settlements_by_id: HashMap<_, _> = self.settlements.iter().map(|s| (s.id.as_str(), s)).collect();
 
-        // Each household must fit its settlement and class, and where it works.
-        let populations_by_id: HashMap<_, _> = self.populations.iter().map(|p| (p.id.as_str(), p)).collect();
-        let workplaces = |s: &SettlementDef, kind: &str, class: &str| -> u32 {
-            let places = |b: &BuildingDef| b.workers.iter().filter(|w| w.population == class).map(|w| w.count).sum::<u32>();
-            s.buildings.iter().filter(|b| b.kind == kind).map(|b| buildings_by_id.get(kind).map_or(0, |k| places(k) * b.count)).sum()
-        };
-        let mut working: BTreeMap<(&str, &str, &str), u32> = BTreeMap::new();
-        for (i, h) in self.households.iter().enumerate() {
-            let what = format!("household {} (in `{}`)", i + 1, h.settlement);
-            let Some(settlement) = settlements_by_id.get(h.settlement.as_str()) else {
-                problems.push(format!("{what} lives in an unknown settlement"));
-                continue;
-            };
-            match populations_by_id.get(h.class.as_str()) {
-                None => {
-                    problems.push(format!("{what} is of unknown population class `{}`", h.class));
-                    continue;
-                }
-                Some(p) => match p.lifestyles.iter().find(|l| l.id == h.lifestyle) {
-                    None => problems.push(format!("{what} has unknown lifestyle `{}`", h.lifestyle)),
-                    Some(l) => {
-                        if !l.households.iter().any(|s| s.size == h.size) {
-                            problems.push(format!("{what} has size {}, which `{}` doesn't list", h.size, h.class));
+        // Households are made to fit their settlements; what they are made from must fit the definitions.
+        let mut household_classes = HashSet::new();
+        for c in &self.households.classes {
+            let what = format!("households of class `{}`", c.class);
+            if !household_classes.insert(c.class.as_str()) {
+                problems.push(format!("{what} are listed twice"));
+            }
+            match self.populations.iter().find(|p| p.id == c.class) {
+                None => problems.push(format!("{what}: unknown population class")),
+                Some(p) => {
+                    for id in [&c.lifestyle, &c.jobless_lifestyle, &c.goods.lifestyle] {
+                        if !p.lifestyles.iter().any(|l| l.id == *id) {
+                            problems.push(format!("{what} have unknown lifestyle `{id}`"));
                         }
                     }
-                },
-            }
-            if let Some(job) = &h.job {
-                if settlement.buildings.iter().any(|b| b.kind == *job) {
-                    *working.entry((&h.settlement, job, &h.class)).or_default() += 1;
-                } else {
-                    problems.push(format!("{what} works in `{job}`, which its settlement doesn't have"));
+                    // Every lifestyle of a class lists the same sizes.
+                    for size in c.sizes.keys() {
+                        if !p.lifestyles.iter().any(|l| l.households.iter().any(|h| h.size == *size)) {
+                            problems.push(format!("{what} have size {size}, which their class doesn't list"));
+                        }
+                    }
                 }
             }
-            check_coins(&mut problems, &format!("{what} `coins`"), &h.coins);
-            for (resource, &amount) in &h.inventory {
-                if !resource_ids.contains(resource.as_str()) {
-                    problems.push(format!("{what} owns unknown resource `{resource}`"));
-                }
-                if amount == 0 {
-                    problems.push(format!("{what} owns 0 of `{resource}`; leave it out instead"));
+            if c.sizes.values().all(|&share| share == 0) {
+                problems.push(format!("{what} need a size with a share above 0"));
+            }
+            if c.goods.least_days > c.goods.most_days {
+                problems.push(format!("{what} have `least_days` above `most_days`"));
+            }
+            check_coins(&mut problems, &format!("{what} `coins_up_to`"), &c.coins_up_to);
+            for id in c.jobless.keys() {
+                if !settlements_by_id.contains_key(id.as_str()) {
+                    problems.push(format!("{what} without a job live in unknown settlement `{id}`"));
                 }
             }
         }
-        for ((id, kind, class), count) in working {
-            let places = workplaces(settlements_by_id[id], kind, class);
-            if count > places {
-                problems.push(format!("settlement `{id}` has {count} `{class}` households working in `{kind}`, which has work for only {places}"));
+        let built: HashSet<_> = self.settlements.iter().flat_map(|s| &s.buildings).map(|b| b.kind.as_str()).collect();
+        let needed: BTreeSet<_> =
+            self.buildings.iter().filter(|b| built.contains(b.id.as_str())).flat_map(|b| &b.workers).map(|w| w.population.as_str()).collect();
+        for class in needed {
+            if !household_classes.contains(class) {
+                problems.push(format!("settlements need `{class}` workers, but `{HOUSEHOLDS_FILE}` doesn't say how to make their households"));
             }
         }
 
@@ -1295,20 +1269,21 @@ impl DataDef {
                 building.insert(BuildingHistory { held: stockpile, ..Default::default() });
             }
         }
-        for h in &self.households {
-            let (lifestyle, efficiency) = lifestyle_entity[&(h.class.as_str(), h.lifestyle.as_str())];
+        let coin_values = self.currencies.iter().map(|c| (c.id.as_str(), c.value)).collect();
+        for h in self.households.generate(&self.settlements, &self.buildings, &self.populations, &coin_values) {
+            let (lifestyle, efficiency) = lifestyle_entity[&(h.class, h.lifestyle)];
             let mut household = world.spawn((
-                HouseholdSettlement(settlement_entities[h.settlement.as_str()]),
-                HouseholdClass(population_entity[h.class.as_str()]),
+                HouseholdSettlement(settlement_entities[h.settlement]),
+                HouseholdClass(population_entity[h.class]),
                 HouseholdLifestyle(lifestyle),
                 HouseholdSize(h.size),
-                HouseholdInventory(h.inventory.iter().map(|(id, &n)| (resource_entity[id.as_str()], n)).collect()),
-                HouseholdCoins(coins(&h.coins)),
+                HouseholdInventory(h.inventory.iter().map(|(&id, &n)| (resource_entity[id], n)).collect()),
+                HouseholdCoins(coinage.coins(h.money)),
                 HouseholdFed(1.0),
                 HouseholdEfficiency(efficiency),
             ));
-            if let Some(job) = &h.job {
-                household.insert(HouseholdJob(building_entities[&(h.settlement.as_str(), job.as_str())]));
+            if let Some(job) = h.job {
+                household.insert(HouseholdJob(building_entities[&(h.settlement, job)]));
             }
         }
         for k in &self.kingdoms {

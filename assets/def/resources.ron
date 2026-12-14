@@ -2,8 +2,7 @@
 // (populations.ron).
 // Add a resource here and use it in buildings.ron; no code changes needed.
 //
-// id: what buildings.ron, populations.ron, settlements.ron (`stockpile`) and
-//     households.ron (`inventory`) refer to.
+// id: what buildings.ron, populations.ron and settlements.ron (`stockpile`) refer to.
 // name: shown in the UI.
 // price: what one of it is worth, in coins (currencies.ron): what households pay for it at their town's
 //        market. Several kinds of coin add up: { "gold": 1, "silver": 5 }. Rough values, chosen for balance. The
