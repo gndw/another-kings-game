@@ -103,7 +103,7 @@ pub fn assessing_demands(
         // What is already on its way to its storehouses.
         expected.0.clear();
         for (errand, route, cargo) in &convoys {
-            if *errand != ConvoyErrand::Export && cargo.amount > 0 && errand.goods_to(route) == settlement {
+            if cargo.amount > 0 && errand.goods_to(route) == settlement {
                 *expected.0.entry(cargo.resource).or_default() += cargo.amount;
             }
         }
@@ -123,12 +123,12 @@ pub fn assessing_demands(
         };
         reserves.0 = lasting(&until_harvest);
 
-        // What it must keep before any is sold always lasts until the next harvest, so a harvest isn't
-        // sold off while it comes in.
+        // What it needs until the next harvest always lasts until then, also while one comes in: that is kept
+        // indoors first when the storehouses are too full (`overflow`).
         provisions.0 = lasting(&until_next_harvest);
 
-        // It demands whatever it is short of that, counting what is on its way. The steward sends for it in
-        // full carts, so it comes a little at a time.
+        // It demands whatever it is short of that, counting what is on its way. Nothing sends for
+        // it yet.
         demands.0 = reserves
             .0
             .iter()

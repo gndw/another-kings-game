@@ -21,7 +21,6 @@ const TrafficList = ({ traffic }: TrafficListProps) => {
           <span>
             <span className="text-muted-foreground">{t.isArriving ? "←" : "→"}</span> <span className="font-semibold">{t.town}</span>{" "}
             {formatNumber(t.amount)} {t.good.toLowerCase()}
-            {t.isExport && <span className="text-muted-foreground"> for overseas</span>}
           </span>
           <span className="text-right whitespace-nowrap text-muted-foreground">{arrival(t.days)}</span>
         </li>

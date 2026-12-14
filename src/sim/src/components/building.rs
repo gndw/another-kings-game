@@ -72,14 +72,13 @@ impl BuildingStaff {
 /// (`measuring_efficiency`). It scales what the building produces, moves
 /// or ships in a day, and how well storehouses keep goods from rotting. One short of what it consumes
 /// works that much less well (`consuming_resources`).
-/// Only on buildings that produce, carters' yards, steward's offices, storehouses, markets and ports.
+/// Only on buildings that produce, carters' yards, storehouses and markets.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct BuildingEfficiency(pub f32);
 
-/// How much it can handle today, and how much it has: the goods a market sells to the town's households, the
-/// carts of a carters' yard that are on the road, out of those it has drivers for, and those of the whole kingdom
-/// out of how many its steward's office can direct. Only on those three; renewed each day
-/// (`renewing_logistics`).
+/// How much it can handle today, and how much it has: the goods a market sells to the town's households, or the
+/// carts of a carters' yard that are on the road, out of those it has drivers for. Only on those two; renewed
+/// each day (`renewing_logistics`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BuildingLogistics {
     /// Its kind's `BuildingKindLogistics` times its count, its share of workers and their efficiency; for a
@@ -98,11 +97,7 @@ impl BuildingLogistics {
 /// How many of its carts are on the road to other towns and back (`Convoy*`), with their drivers. Only on
 /// carters' yards. Goes up as they are sent (`Carters`) and down as they get home (`driving_convoys`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct BuildingCartsAway {
-    /// All of them, those with goods to sell overseas (`ConvoyErrand::Export`) too.
-    pub total: u32,
-    pub exporting: u32,
-}
+pub struct BuildingCartsAway(pub u32);
 
 /// How much of what it consumes it had today, from 0 to 1: the smallest share of any need
 /// (`consuming_resources`). Only on buildings whose kind consumes something.
@@ -209,7 +204,7 @@ pub struct BuildingRot(pub BTreeMap<Entity, f32>);
 
 /// What its town wants, amount by resource entity: how far its storehouses, with what is on its way to them,
 /// are below the reserve it keeps (`BuildingReserves`). Only on the storage building that keeps its town's reserves;
-/// worked out each day by `assessing_demands` and lowered as the steward sends carts.
+/// worked out each day by `assessing_demands` and lowered as carts are sent (`Carters`).
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingDemands(pub BTreeMap<Entity, u32>);
 
@@ -240,7 +235,7 @@ impl BuildingNeeds {
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingReserves(pub BTreeMap<Entity, u32>);
 
-/// What its town must keep before the kingdom sells any of it, amount by resource entity: like
+/// What its town needs until the next harvest and is kept indoors first (`overflow`), amount by resource entity: like
 /// `BuildingReserves`, but always enough to last until the next harvest, even while this one is
 /// still coming in. Only next to `BuildingReserves`; set by `assessing_demands`.
 #[derive(Component, Debug, Clone, Default)]
@@ -251,67 +246,6 @@ pub struct BuildingProvisions(pub BTreeMap<Entity, u32>);
 /// and into it with `Coinage`.
 #[derive(Component, Debug, Clone, PartialEq, Eq, Default)]
 pub struct BuildingTreasury(pub Coins);
-
-/// What the kingdom offers to sell and wants to buy today, set by its steward (`listing_offers`). On
-/// steward's offices, where the other kingdoms' stewards read it (`trading_kingdoms`), and on ports,
-/// for what is left to trade overseas (`trading_port`).
-#[derive(Component, Debug, Clone, Default)]
-pub struct BuildingMarket {
-    pub supply: BTreeMap<Entity, u32>,
-    pub demand: BTreeMap<Entity, u32>,
-    /// How much of anything it also buys from other kingdoms to resell overseas: the cargo room its
-    /// ports have to spare. 0 for a kingdom without a port, and on the ports themselves.
-    pub resale: u32,
-}
-
-impl BuildingMarket {
-    /// Take `amount` of `resource` off the list it is on.
-    pub fn traded(&mut self, resource: Entity, amount: u32) {
-        take(&mut self.supply, resource, amount);
-        take(&mut self.demand, resource, amount);
-    }
-}
-
-/// What reached its town's storehouses from elsewhere today, and what left them for other towns, kingdoms
-/// or overseas, amounts by resource entity. Only next to `BuildingReserves`. Filled in as goods move
-/// (`KingdomStores`); `recording_history` empties it into the history at the end of the day.
-#[derive(Component, Debug, Clone, Default)]
-pub struct BuildingDeliveries {
-    /// From other towns of its kingdom.
-    pub kingdom: BTreeMap<Entity, u32>,
-    /// Bought from other kingdoms.
-    pub abroad: BTreeMap<Entity, u32>,
-    /// Bought overseas, through a port.
-    pub overseas: BTreeMap<Entity, u32>,
-    pub sent: BTreeMap<Entity, u32>,
-}
-
-/// Where goods that reach a town come from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Origin {
-    Kingdom,
-    Abroad,
-    Overseas,
-}
-
-impl BuildingDeliveries {
-    pub fn arrive(&mut self, resource: Entity, amount: u32, origin: Origin) {
-        let from = match origin {
-            Origin::Kingdom => &mut self.kingdom,
-            Origin::Abroad => &mut self.abroad,
-            Origin::Overseas => &mut self.overseas,
-        };
-        if amount > 0 {
-            *from.entry(resource).or_default() += amount;
-        }
-    }
-
-    pub fn leave(&mut self, resource: Entity, amount: u32) {
-        if amount > 0 {
-            *self.sent.entry(resource).or_default() += amount;
-        }
-    }
-}
 
 /// What it did on each of the last days, oldest first, up to a year of them. Starts empty;
 /// a day is added at the end of each (`recording_history`). Only the UI reads it.
@@ -345,19 +279,15 @@ pub struct BuildingDay {
     /// What rotted in it or was lost for lack of room, if it stores goods.
     pub rotted: BTreeMap<Entity, u32>,
     pub sold: BTreeMap<Entity, u32>,
-    pub bought: BTreeMap<Entity, u32>,
-    /// The money for what it sold and bought, in the smallest coin.
+    /// The money for what it sold, in the smallest coin.
     pub earned: u64,
-    pub spent: u64,
-    /// How much it handled out of how much it could: its `BuildingLogistics`, or a port's cargo.
+    /// How much it handled out of how much it could: its `BuildingLogistics`.
     pub moved: BuildingLogistics,
     /// Its `BuildingEfficiency`, if it has one.
     pub efficiency: Option<f32>,
     /// How much more of each resource it held at its end than the day before (below 0: less), if it
     /// stores goods; only what changed.
     pub stock_change: BTreeMap<Entity, i64>,
-    /// For the storage building that keeps its town's reserves: what the town received and sent.
-    pub deliveries: BuildingDeliveries,
 }
 
 pub(super) fn take(goods: &mut BTreeMap<Entity, u32>, resource: Entity, amount: u32) -> u32 {

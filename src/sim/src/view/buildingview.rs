@@ -47,14 +47,8 @@ pub struct BuildingView {
     pub demands: Vec<ResourceAmountView>,
     /// Whether it is the market, where the town's households buy what they need.
     pub retails: bool,
-    /// Whether it is the steward's office, which runs the kingdom's trade.
-    pub stewards: bool,
-    /// The carts it has on the road; `None` unless it is the steward's office.
-    pub directs: Option<DirectsView>,
     /// The coins the kingdom holds, in the steward's office; `None` elsewhere.
     pub treasury: Option<Vec<CoinsView>>,
-    /// What the kingdom offers and wants today; only on the steward's office and ports.
-    pub market: Option<MarketView>,
     /// What it is producing; `None` if it produces nothing.
     pub production: Option<ProductionView>,
     /// How much of what it consumes it had today, from 0 to 1; `None` if it consumes nothing.
@@ -148,14 +142,6 @@ impl SiteView {
     }
 }
 
-/// How many carts a steward's office has on the road, out of how many it can direct.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DirectsView {
-    pub used: u32,
-    pub capacity: u32,
-}
-
 /// The carts of a carters' yard.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -184,26 +170,6 @@ pub struct ProductionView {
     /// For a seasonal building, the next sowing or first day of harvest.
     pub day: Option<u32>,
     pub month_name: Option<String>,
-}
-
-/// What a kingdom offers to sell and wants to buy, in `resources.ron` order.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct MarketView {
-    pub supply: Vec<ResourceAmountView>,
-    pub demand: Vec<ResourceAmountView>,
-    /// How much of anything it also buys from other kingdoms to resell overseas.
-    pub resale: u32,
-}
-
-impl MarketView {
-    pub fn of(world: &World, market: &BuildingMarket) -> Self {
-        MarketView {
-            supply: ResourceAmountView::listed(world, &market.supply),
-            demand: ResourceAmountView::listed(world, &market.demand),
-            resale: market.resale,
-        }
-    }
 }
 
 /// Some workers of one population class.
@@ -309,16 +275,10 @@ impl BuildingView {
                     ResourceAmountView::listed(world, &losses)
                 })
                 .unwrap_or_default(),
-            carts: b.get::<BuildingCartsAway>().map(|away| CartsView { count: staff.assigned, away: away.total }),
+            carts: b.get::<BuildingCartsAway>().map(|away| CartsView { count: staff.assigned, away: away.0 }),
             demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
             retails: kind.contains::<BuildingKindMarketplace>(),
-            stewards: kind.contains::<BuildingKindStewardship>(),
-            directs: b
-                .get::<BuildingLogistics>()
-                .filter(|_| kind.contains::<BuildingKindStewardship>())
-                .map(|l| DirectsView { used: l.used, capacity: l.capacity }),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
-            market: b.get::<BuildingMarket>().map(|m| MarketView::of(world, m)),
             production: ProductionView::of(world, kind, count, work, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()),
             supplied: b.get::<BuildingSupplied>().map(|s| s.0),
             workers: kind

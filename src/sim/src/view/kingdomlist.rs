@@ -4,7 +4,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use super::{CoinsView, MarketView};
+use super::CoinsView;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,8 +17,6 @@ pub struct KingdomRowView {
     pub settlement_count: usize,
     /// The coins in its steward's office.
     pub treasury: Vec<CoinsView>,
-    /// What it offers other kingdoms and wants from them today; `None` without a steward's office.
-    pub market: Option<MarketView>,
 }
 
 impl KingdomRowView {
@@ -50,7 +48,6 @@ impl KingdomRowView {
                         .and_then(|b| world.get::<BuildingTreasury>(b))
                         .map(|t| CoinsView::of(world, &t.0))
                         .unwrap_or_default(),
-                    market: office.and_then(|b| world.get::<BuildingMarket>(b)).map(|m| MarketView::of(world, m)),
                 })
             })
             .collect();

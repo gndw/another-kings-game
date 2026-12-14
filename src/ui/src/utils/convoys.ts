@@ -11,8 +11,6 @@ export interface Traffic {
   amount: number;
   /** Days until the first of them arrive; 0 if some wait to be unloaded. */
   days: number;
-  /** Whether they are to be sold overseas. */
-  isExport: boolean;
 }
 
 /** What is on its way to a town and away from it, what arrives first at the top. */
@@ -22,14 +20,14 @@ export const roadTraffic = (convoys: ConvoyView[], settlementId: string): Traffi
     const [from, to] = c.isFetching ? [c.to, c.home] : [c.home, c.to];
     if (from.id !== settlementId && to.id !== settlementId) continue;
     const isArriving = to.id === settlementId;
-    const key = `${isArriving} ${isArriving ? from.id : to.id} ${c.resource.id} ${c.isExport}`;
+    const key = `${isArriving} ${isArriving ? from.id : to.id} ${c.resource.id}`;
     const row = rows.get(key);
     if (row) {
       row.amount += c.amount;
       row.days = Math.min(row.days, c.arrivesIn);
     } else {
       const town = isArriving ? from.name : to.name;
-      rows.set(key, { key, isArriving, town, good: c.resource.name, goodId: c.resource.id, amount: c.amount, days: c.arrivesIn, isExport: c.isExport });
+      rows.set(key, { key, isArriving, town, good: c.resource.name, goodId: c.resource.id, amount: c.amount, days: c.arrivesIn });
     }
   }
   return [...rows.values()].sort((a, b) => Number(b.isArriving) - Number(a.isArriving) || a.days - b.days);

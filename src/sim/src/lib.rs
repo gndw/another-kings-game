@@ -42,10 +42,6 @@ impl Simulation {
                 systems::raising_buildings,
                 systems::driving_convoys,
                 systems::assessing_demands,
-                systems::stewarding_trade,
-                systems::listing_offers,
-                systems::trading_kingdoms,
-                systems::trading_port,
                 systems::paying_wages,
                 systems::shopping_households,
             )
@@ -62,7 +58,6 @@ impl Simulation {
                 systems::measuring_efficiency,
                 systems::renewing_logistics,
                 systems::assessing_demands,
-                systems::listing_offers,
             )
                 .chain(),
         );

@@ -2,27 +2,17 @@ import type { BuildingStatsView, BuildingView, ConvoyView, SettlementRowView, Su
 import { roadTraffic } from "./convoys";
 import { formatNumber } from "./format";
 
-/** How full storehouses are, or how much of what it can an office or market handles, before it is worth a warning. */
+/** How full storehouses are, or how much of what it can a yard or market handles, before it is worth a warning. */
 const NEARLY_ALL = 0.95;
 /** Fewer days left of a good than this, with none on the way, is worth a warning. */
 const FEW_DAYS = 15;
-/** How much of what it uses a town must get, all together, not to be short of it. */
+/** How much of what it uses of a good a town must make not to be short of it. */
 const ENOUGH = 0.9;
 
-/** What a town gets of a good from anywhere else, a day. */
-export const broughtIn = (s: SupplyView): number => s.fromKingdom + s.fromAbroad + s.fromOverseas;
+export type SupplyVerdict = "makes enough" | "short";
 
-export type SupplyVerdict = "makes enough" | "relies on kingdom" | "relies on trade" | "too early to tell" | "short";
-
-/** Whether a town makes what it uses of a good, gets the rest from its kingdom's other towns or only with trade beyond it, or goes short. */
-export const supplyVerdict = (s: SupplyView): SupplyVerdict => {
-  if (s.makes >= s.uses) return "makes enough";
-  const enough = s.uses * ENOUGH;
-  if (s.makes >= enough && broughtIn(s) === 0) return "makes enough";
-  if (s.makes + s.fromKingdom >= enough) return "relies on kingdom";
-  if (s.makes + broughtIn(s) >= enough) return "relies on trade";
-  return s.isFullYear ? "short" : "too early to tell";
-};
+/** Whether a town makes what it uses of a good. */
+export const supplyVerdict = (s: SupplyView): SupplyVerdict => (s.makes >= s.uses * ENOUGH ? "makes enough" : "short");
 
 /** One resource in a town's storehouses. */
 export interface StoreRow {
@@ -53,7 +43,7 @@ export const storeRows = (settlement: SettlementRowView, stats: BuildingStatsVie
 
 /** How many times as fast as usual goods rot before it is worth a warning. */
 const FAST_ROT = 1.5;
-/** How much of what it can a building moved, sold, shipped or directed, from 0 to 1. */
+/** How much of what it can a building moved or sold, from 0 to 1. */
 const shareUsed = (s: BuildingStatsView | null): number => (s?.moved && s.moved.capacity > 0 ? s.moved.used / s.moved.capacity : 0);
 
 /** The goods a market sells that the town has less than a day of. */
@@ -98,15 +88,6 @@ export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, s
     return fine(`well stocked · sellers ${percent(shareUsed(stats))} busy`);
   }
 
-  // The steward's office and ports: how much more they can take on.
-  if (b.directs) {
-    const text = `directs ${formatNumber(b.directs.used)} of ${formatNumber(b.directs.capacity)} carts`;
-    return b.directs.used >= b.directs.capacity * NEARLY_ALL ? problem(`${text}, no more`) : fine(text);
-  }
-  if (b.market) {
-    return shareUsed(stats) >= NEARLY_ALL ? problem("no cargo room left") : fine(`${percent(shareUsed(stats))} of cargo room used`);
-  }
-
   // Storehouses: whether there is room, whether goods keep, and what runs out first.
   if (b.stockpile) {
     const full = b.stockpile.capacity > 0 ? b.stockpile.used / b.stockpile.capacity : 0;
@@ -139,7 +120,7 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
   const warnings: string[] = [];
 
   // Goods that run out before the next delivery, or are low with none on the way.
-  const arriving = roadTraffic(convoys, settlement.id).filter((t) => t.isArriving && !t.isExport);
+  const arriving = roadTraffic(convoys, settlement.id).filter((t) => t.isArriving);
   for (const { id, name, daysLeft } of storeRows(settlement, stats)) {
     if (daysLeft === null) continue;
     const next = Math.min(...arriving.filter((t) => t.goodId === id).map((t) => t.days));
@@ -154,13 +135,11 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
   // Without carts it can't send for anything.
   if (!buildings.some((b) => b.carts !== null)) warnings.push("No carters' yard: no carts to send to other towns");
 
-  // Goods that neither its buildings nor trade bring in enough of. Not while its market is at its limit:
-  // then the town brings in less because its people can't buy more.
+  // Goods its buildings make too little of.
   const statsOf = (b: BuildingView) => stats?.find((s) => s.kindId === b.kind.id) ?? null;
-  const isAtLimit = (b: BuildingView) => (b.stewards || b.retails || b.carts !== null) && shareUsed(statsOf(b)) >= NEARLY_ALL;
-  const marketAtLimit = buildings.some((b) => b.retails && isAtLimit(b));
-  for (const s of settlement.supply.filter((s) => !marketAtLimit && supplyVerdict(s) === "short")) {
-    warnings.push(`Short of ${s.name.toLowerCase()}: gets only ${Math.floor(((s.makes + broughtIn(s)) / s.uses) * 100)}% of what it uses`);
+  const isAtLimit = (b: BuildingView) => (b.retails || b.carts !== null) && shareUsed(statsOf(b)) >= NEARLY_ALL;
+  for (const s of settlement.supply.filter((s) => supplyVerdict(s) === "short")) {
+    warnings.push(`Short of ${s.name.toLowerCase()}: makes only ${Math.floor((s.makes / s.uses) * 100)}% of what it uses`);
   }
 
   // Buildings held back by a lack of workers, supplies or logistics, but for those turned off.
@@ -170,7 +149,7 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     if (b.supplied !== null && b.supplied < 1) warnings.push(`${b.kind.name}: only ${Math.floor(b.supplied * 100)}% of its supplies`);
     if (b.rotSpeed !== null && b.rotSpeed >= FAST_ROT) warnings.push(`${b.kind.name}: goods rot ${b.rotSpeed.toFixed(1)} times as fast, for lack of work`);
     if (isAtLimit(b)) {
-      warnings.push(`${b.kind.name}: can't ${b.retails ? "sell any more goods" : b.carts ? "send any more carts" : "direct any more carts"}`);
+      warnings.push(`${b.kind.name}: can't ${b.retails ? "sell any more goods" : "send any more carts"}`);
     }
   }
 

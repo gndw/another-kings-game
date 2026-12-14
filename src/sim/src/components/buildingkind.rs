@@ -6,8 +6,7 @@
 //! `BuildingKindGround` + `BuildingKindAcres` if it needs ground, `BuildingKindProduces` if it
 //! produces, `BuildingKindConsumes` if it consumes, `BuildingKindWorkers` if it has workers,
 //! `BuildingKindCapacity` + `BuildingKindOverflowLoss` if it stores for the settlement (+ `BuildingKindReserveDays` if it keeps its reserves), `BuildingKindCarts`
-//! if it has carts, `BuildingKindMarketplace` if it sells to households, `BuildingKindStewardship` if it
-//! runs a kingdom's trade.
+//! if it has carts, `BuildingKindMarketplace` if it sells to households.
 
 use bevy_ecs::prelude::*;
 
@@ -85,21 +84,18 @@ pub struct WorkerGroup {
 pub struct BuildingKindCarts {
     /// How many goods one takes at a time, driven by a worker of efficiency 1.
     pub load: u32,
-    /// The share of them, from 0 to 1, that may take goods to a port to sell; the rest are kept for what the
-    /// kingdom needs.
-    pub export_share: f32,
 }
 
 /// How many days of its town's needs are kept in the storehouses, on top of the days until the
 /// next harvest for a resource that comes by season. Below half of that, the
-/// shortfall is its town's demand (`BuildingDemands`) until it is filled; above it, the rest is surplus the kingdom's
-/// steward may ship elsewhere. Only on the kind of storage building that keeps a town's reserves; every
+/// shortfall is its town's demand (`BuildingDemands`) until it is filled; above it, the rest is surplus
+/// carts may take elsewhere. Only on the kind of storage building that keeps a town's reserves; every
 /// settlement has exactly one.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindReserveDays(pub u32);
 
-/// How much one can handle, with all its workers at efficiency 1: the goods a market sells a day, or the carts
-/// on the road a steward's office can direct at once. Only on `BuildingKindMarketplace` and `BuildingKindStewardship` kinds.
+/// How much one can handle, with all its workers at efficiency 1: the goods a market sells a day. Only on
+/// `BuildingKindMarketplace` kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindLogistics(pub u32);
 
@@ -108,35 +104,9 @@ pub struct BuildingKindLogistics(pub u32);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindOverflowLoss(pub f32);
 
-/// Marks the kind that runs a kingdom's trade (the steward's office): each day it sends carts
-/// from towns with a surplus to towns that demand it, and to other kingdoms for what its own lacks. Only a kingdom's
-/// capital has one, and every capital does.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct BuildingKindStewardship;
-
-/// Marks where a town's households buy what they need (the market), straight from the storehouses. Not to be
-/// confused with `BuildingMarket`, what a kingdom offers other kingdoms.
+/// Marks where a town's households buy what they need (the market), straight from the storehouses.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindMarketplace;
-
-/// Trades overseas for its kingdom. Only on ports. The shares are of `ResourcePrice`; selling below
-/// and buying above it makes neighbours the better partners, and keeps reselling from paying forever.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct BuildingKindPort {
-    /// How many goods one port can ship a day, in and out together, with all its workers at efficiency 1.
-    pub cargo_per_day: u32,
-    pub sells_at: f64,
-    pub buys_at: f64,
-    /// What it pays other kingdoms for goods it resells.
-    pub resale_at: f64,
-}
-
-impl BuildingKindPort {
-    /// The goods `count` ports can ship today, for the share of a full day's `work` they get done.
-    pub fn cargo(&self, count: u32, work: f32) -> u32 {
-        scale(self.cargo_per_day * count, work)
-    }
-}
 
 /// How much it can store, all resources together. It takes in more than that, but what doesn't fit is soon lost
 /// (`BuildingKindOverflowLoss`). Only on storage kinds.

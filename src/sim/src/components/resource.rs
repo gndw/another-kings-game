@@ -15,7 +15,7 @@ pub struct ResourceName(pub String);
 pub struct ResourceOrder(pub usize);
 
 /// What one of it is worth, in the smallest coin (see `Coinage`): what kingdoms pay each other for
-/// it. Ports trade at a share of it (`BuildingKindPort`).
+/// it.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ResourcePrice(pub u64);
 

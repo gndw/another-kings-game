@@ -17,7 +17,7 @@ pub fn supplying_sites(
 ) {
     for (settlement, settlement_buildings) in &settlements {
         // What the town needs a day, and for how many days it keeps that back, so that nobody freezes for a new
-        // building. The steward sends for what the storehouses can't spare (`assessing_demands`).
+        // building. The town demands what the storehouses can't spare (`assessing_demands`).
         let Some(town) = stores.town(settlement) else { continue };
         let Ok((of_kind, needs)) = buildings.get(town.keeper) else { continue };
         let days = kinds.get(of_kind.0).map_or(0, |d| d.0);

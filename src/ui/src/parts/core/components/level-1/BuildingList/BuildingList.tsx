@@ -30,9 +30,7 @@ const describeStats = (b: BuildingView, s: BuildingStatsView): string[] => {
     const limit = s.moved ? `${formatNumber(s.moved.used)}/${formatNumber(s.moved.capacity)} goods` : amounts(s.sold);
     lines.push(`Sold: ${limit}${s.sold.length > 0 ? ` for ${formatCoins(s.earned)}` : ""}`);
     if (s.sold.length > 0) lines.push(`Goods: ${amounts(s.sold)}`);
-  } else if (s.moved && b.market && !b.stewards) lines.push(`Moved: ${formatNumber(s.moved.used)}/${formatNumber(s.moved.capacity)} goods`);
-  if (b.market) lines.push(`Sold: ${amounts(s.sold)}${s.sold.length > 0 ? ` for ${formatCoins(s.earned)}` : ""}`);
-  if (b.market) lines.push(`Bought: ${amounts(s.bought)}${s.bought.length > 0 ? ` for ${formatCoins(s.spent)}` : ""}`);
+  }
   if (s.rotted.length > 0) lines.push(`Lost: ${amounts(s.rotted)}`);
   if (s.stockChange) {
     lines.push(`Change: ${s.stockChange.map((c) => `${formatChange(c.change)} ${c.name}`).join(", ") || "none"}`);
@@ -69,15 +67,7 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
             ))}
             {b.production && <div className="text-muted-foreground tabular-nums">{describeNext(b.production)}</div>}
             {b.carts && <div className="tabular-nums">Carts: {formatNumber(b.carts.away)}/{formatNumber(b.carts.count)} on the road</div>}
-            {b.directs && b.enabled && <div className="tabular-nums">Directs: {formatNumber(b.directs.used)}/{formatNumber(b.directs.capacity)} carts on the road</div>}
             {b.treasury !== null && <div className="text-muted-foreground">Treasury: <CoinAmounts coins={b.treasury} /></div>}
-            {b.market && b.enabled && (
-              <div className="text-[10px] text-muted-foreground tabular-nums">
-                <div>Supply: {amounts(b.market.supply)}</div>
-                <div>Demand: {amounts(b.market.demand)}</div>
-                {b.market.resale > 0 && <div>Resells up to {formatNumber(b.market.resale)} goods for other kingdoms</div>}
-              </div>
-            )}
             {b.demands.length > 0 && <div className="text-[10px] text-muted-foreground tabular-nums">Wants: {amounts(b.demands)}</div>}
             {b.overflowLosses.length > 0 && <div className="font-semibold tabular-nums">Too full: loses {amounts(b.overflowLosses)} a day</div>}
             {b.stockpile && (

@@ -5,9 +5,8 @@
 // id: what buildings.ron, populations.ron, settlements.ron (`stockpile`) and
 //     households.ron (`inventory`) refer to.
 // name: shown in the UI.
-// price: what one of it is worth, in coins (currencies.ron): what kingdoms pay each other for it.
-//        Several kinds of coin add up: { "gold": 1, "silver": 5 }. Ports trade at a share of it (`port`
-//        in buildings.ron). Households pay it at their town's market. Rough values, chosen for balance. The
+// price: what one of it is worth, in coins (currencies.ron): what households pay for it at their town's
+//        market. Several kinds of coin add up: { "gold": 1, "silver": 5 }. Rough values, chosen for balance. The
 //        wages in buildings.ron follow from it: change them together.
 // rots_a_year: the share of a stock, from 0 to 1, that is lost in a year in storehouses with all their workers
 //              at full efficiency: to damp, mice and worms, or animals that die. With half the work done

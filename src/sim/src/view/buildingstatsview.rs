@@ -22,16 +22,11 @@ pub struct BuildingStatsView {
     pub consumed: Vec<ResourceAmountView>,
     /// What rotted in it or was lost for lack of room; empty if it stores nothing.
     pub rotted: Vec<ResourceAmountView>,
-    /// What it sold, for `earned`: the market to households, the steward's office to other kingdoms,
-    /// the port overseas.
+    /// What the market sold to households, for `earned`.
     pub sold: Vec<ResourceAmountView>,
     pub earned: Vec<CoinsView>,
-    /// What it bought, for `spent`: the steward's office from other kingdoms, the port from them or
-    /// from overseas.
-    pub bought: Vec<ResourceAmountView>,
-    pub spent: Vec<CoinsView>,
-    /// The goods it handled, out of how many it could: sold by the market, or shipped by a port; for the
-    /// carters' yard and the steward's office, the carts on the road, added up over the days. `None` elsewhere.
+    /// For the market, the goods it sold, out of how many it could; for the carters' yard, its carts on the road,
+    /// out of those it has, added up over the days. `None` elsewhere.
     pub moved: Option<MovedView>,
     /// How much more (or less) of each resource it holds than at the start; `None` if it stores nothing.
     pub stock_change: Option<Vec<ResourceChangeView>>,
@@ -88,7 +83,6 @@ impl BuildingStatsView {
             n => Some(each.iter().sum::<f32>() / n as f32),
         };
 
-        let moves = b.contains::<BuildingLogistics>() || kind.contains::<BuildingKindPort>();
         Some(BuildingStatsView {
             kind_id: kind.get::<BuildingKindId>()?.0.clone(),
             days: covered,
@@ -98,9 +92,7 @@ impl BuildingStatsView {
             rotted: total(|d| &d.rotted),
             sold: total(|d| &d.sold),
             earned: CoinsView::of_sum(world, recent.clone().map(|d| d.earned).sum()),
-            bought: total(|d| &d.bought),
-            spent: CoinsView::of_sum(world, recent.clone().map(|d| d.spent).sum()),
-            moved: moves.then(|| MovedView {
+            moved: b.contains::<BuildingLogistics>().then(|| MovedView {
                 used: recent.clone().map(|d| d.moved.used).sum(),
                 capacity: recent.clone().map(|d| d.moved.capacity).sum(),
             }),

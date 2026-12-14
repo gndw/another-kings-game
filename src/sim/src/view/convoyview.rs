@@ -20,8 +20,6 @@ pub struct ConvoyView {
     pub amount: u32,
     /// Whether they come home with the goods, rather than take them away.
     pub is_fetching: bool,
-    /// Whether the goods are to be sold overseas.
-    pub is_export: bool,
     /// Days until the goods arrive (0: they wait to be unloaded), and until the carts are home.
     pub arrives_in: u32,
     pub home_in: u32,
@@ -60,7 +58,6 @@ impl ConvoyView {
             resource: ResourceRefView::of(world, cargo.resource)?,
             amount: cargo.amount,
             is_fetching: *errand == ConvoyErrand::Fetch,
-            is_export: *errand == ConvoyErrand::Export,
             arrives_in: errand.unloads_on(route).saturating_sub(day.0),
             home_in: (route.days * 2).saturating_sub(day.0),
         })

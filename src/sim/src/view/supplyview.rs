@@ -1,4 +1,4 @@
-//! Whether a town gets what it uses: what its own buildings make and what is brought in, good by good.
+//! Whether a town makes what it uses, good by good.
 
 use std::collections::BTreeMap;
 
@@ -23,16 +23,6 @@ pub struct SupplyView {
     /// What its buildings make with the workers and efficiency they have today, a harvest spread over the
     /// whole year.
     pub makes: u32,
-    /// What came in from other towns of its kingdom, from other kingdoms and from overseas, and what it
-    /// sent away, on average over the last year (or as many days as there are): goods come in bursts, so
-    /// a few days say little.
-    pub from_kingdom: u32,
-    pub from_abroad: u32,
-    pub from_overseas: u32,
-    pub sent: u32,
-    /// Whether those averages cover a whole year; until then they may miss what comes only before the
-    /// harvest.
-    pub is_full_year: bool,
 }
 
 impl SupplyView {
@@ -50,14 +40,6 @@ impl SupplyView {
             }
         }
 
-        // What came in and went out over the year, as its storehouse recorded it.
-        let days: Vec<&BuildingDeliveries> =
-            world.get::<BuildingHistory>(keeper).into_iter().flat_map(|h| &h.days).map(|d| &d.deliveries).collect();
-        let a_day = |resource: Entity, of: fn(&BuildingDeliveries) -> &BTreeMap<Entity, u32>| {
-            let total: u64 = days.iter().filter_map(|d| of(d).get(&resource)).map(|&n| n as u64).sum();
-            (total as f64 / days.len().max(1) as f64).round() as u32
-        };
-
         let mut used: Vec<(Entity, u32)> =
             world.get::<BuildingNeeds>(keeper).map(|n| n.total()).unwrap_or_default().into_iter().filter(|&(_, n)| n > 0).collect();
         used.sort_by_key(|&(r, _)| world.get::<ResourceOrder>(r).copied());
@@ -70,11 +52,6 @@ impl SupplyView {
                     uses,
                     household_uses: world.get::<BuildingNeeds>(keeper).and_then(|n| n.households.get(&resource).copied()).unwrap_or(0),
                     makes: makes.get(&resource).map_or(0, |n| n.round() as u32),
-                    from_kingdom: a_day(resource, |d| &d.kingdom),
-                    from_abroad: a_day(resource, |d| &d.abroad),
-                    from_overseas: a_day(resource, |d| &d.overseas),
-                    sent: a_day(resource, |d| &d.sent),
-                    is_full_year: days.len() >= year as usize,
                 })
             })
             .collect()

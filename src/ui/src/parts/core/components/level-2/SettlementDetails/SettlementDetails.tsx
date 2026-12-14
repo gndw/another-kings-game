@@ -25,8 +25,8 @@ interface SettlementDetailsProps {
   actionLog: ActionLogEntryView[] | null;
 }
 
-/** Where a building goes in the list: the steward, the carts and storehouses first, then the rest in the settlement's order. */
-const rank = (b: BuildingView) => (b.stewards ? 0 : b.carts ? 1 : b.capacity !== null ? 2 : 3);
+/** Where a building goes in the list: the steward's office, the carts and storehouses first, then the rest in the settlement's order. */
+const rank = (b: BuildingView) => (b.treasury !== null ? 0 : b.carts ? 1 : b.capacity !== null ? 2 : 3);
 
 /** One column of the page, on a card; its first section needs no line above it. */
 const COLUMN = "flex min-w-0 flex-col gap-4 rounded-sm border bg-card p-4 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0";
@@ -49,7 +49,7 @@ const SettlementDetails = ({ settlement, grounds, buildingStats, convoys, action
           <HouseholdCard households={settlement.households} />
         </Section>
         <Section title="Supply · a day">
-          <SupplyList supply={settlement.supply} detailed />
+          <SupplyList supply={settlement.supply} />
         </Section>
         <Section title="Carts · today">
           <CartSummary carts={settlement.buildings.find((b) => b.carts !== null)?.carts ?? null} />

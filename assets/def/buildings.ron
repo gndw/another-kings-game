@@ -26,36 +26,21 @@
 //               the storehouses, on top of the longest a cart can take to fetch more (there and back to the
 //               town farthest away, roads.ron) and, for a resource that comes by season, of the days until
 //               its next harvest (or, during one, until it is all in). What it is short of that, counting
-//               what is on its way, is the town's demand, which the kingdom's steward sends carts for;
-//               above it is surplus the steward may send away. Every settlement has exactly one such kind.
-// carts: for the carters' yard, which carries goods to and from other towns, as (load, export_share). There is
+//               what is on its way, is the town's demand; above it is surplus it can spare. Every settlement has exactly one such kind.
+// carts: for the carters' yard, which carries goods to and from other towns, as (load). There is
 //        one cart for each worker. `load` is how many goods one takes at a time, if its driver works at full
 //        efficiency (populations.ron). A cart makes one trip, which takes the roads' days (roads.ron) each
-//        way, and is gone until it is home again. The steward sends them, only with full loads unless
-//        something is about to run out. `export_share` is the share of the yard's carts that may take goods to
-//        a port to sell overseas, so that there are always some for what the kingdom needs. Within a town
+//        way, and is gone until it is home again. Nothing sends them for now, until trade is worked
+//        out anew. Within a town
 //        goods need no carts: buildings fetch what they need from the storehouses and bring back what they
 //        make, at once and for free.
-// directs_carts: for the steward's office, how many of its kingdom's carts it can have on the road to other
-//                towns at once, with all its workers at full efficiency; with fewer or poorer workers, that
-//                many fewer.
-// stewards: true for the steward's office, which runs a kingdom's trade: each day it sends
-//           carts with surplus from its kingdom's towns to the towns that demand it, then lists what the
-//           kingdom can sell and must buy, for other stewards and ports, and sends carts to fetch what it
-//           buys. It holds the kingdom's coins
-//           (`treasury` in settlements.ron), from which every building pays its workers. Only a kingdom's
-//           capital has one, and every capital does.
-// port: for a port, which trades its kingdom's goods overseas, for money, as the steward lists them:
-//       `cargo_per_day` is how many goods one ships a day, in and out together, with all its
-//       workers at full efficiency. The rest are shares of a resource's `price` (resources.ron): `sells_at` and
-//       `buys_at` overseas, and `resale_at`, what it pays other kingdoms for goods it sells on with
-//       the cargo room it has to spare. Only build one in a town by the sea.
+// stewards: true for the steward's office, which holds the kingdom's coins (`treasury` in settlements.ron), from
+//           which every building pays its workers. Only a kingdom's capital has one, and every capital does.
 // market: for the market, where the town's households buy what they need, at the full price, straight from
 //         the storehouses, as (sales_per_day). `sales_per_day` is how many goods its workers can sell a day, at
 //         full efficiency. When it falls short, people live worse. The money goes to the kingdom's treasury.
-// produces: what one makes at a time, as (resource, amount): a batch or a harvest. A building must
-//           produce, store, have carts, steward, or be a port or a market. It goes straight into the
-//           storehouses. A building that produces has either `per_days` or `season`:
+// produces: what one makes at a time, as (resource, amount): a batch or a harvest. They
+//           go straight into the storehouses. A building that produces has either `per_days` or `season`:
 // per_days: it works all year round and brings in a batch every so many days. One building stands
 //           for several camps or pits across the land and an office in town, so this is the time to
 //           work a load and haul it in. The buildings of a town take turns, spread evenly over
@@ -96,7 +81,7 @@
         name: "Carters' Yard",
         description: "Carters and their carts. They carry goods to and from other towns.",
         is_need_ground: false,
-        carts: (load: 1000, export_share: 0.5),
+        carts: (load: 1000),
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         // Stables, a cart shed and the carts themselves.
         building_requirements: (
@@ -106,14 +91,12 @@
         ),
     ),
     (
-        // Runs a kingdom's trade: each day it sends carts from towns with a surplus to towns that
-        // demand it, and to other kingdoms for what its own lacks. Only a kingdom's capital has one, and every capital does.
+        // Holds the kingdom's treasury, and does nothing else for now. Only a kingdom's capital has one, and every capital does.
         id: "stewards_office",
         name: "Steward's Office",
-        description: "Runs the kingdom's trade: sends carts where goods are needed, and buys what is missing.",
+        description: "Holds the kingdom's treasury.",
         is_need_ground: false,
         stewards: true,
-        directs_carts: 300,
         workers: [(population: "peasant", count: 10, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         // A stone hall with a timber roof.
         building_requirements: (
@@ -123,14 +106,11 @@
         ),
     ),
     (
-        // Trades overseas for its kingdom, and for others at a cut.
+        // Does nothing for now, until trade overseas is worked out anew.
         id: "port",
         name: "Port",
-        description: "Ships goods overseas, and buys there what no neighbour can supply.",
+        description: "Quays for ships from overseas. Nothing is traded there yet.",
         is_need_ground: false,
-        port: (cargo_per_day: 22000, sells_at: 0.8, buys_at: 1.2, resale_at: 0.7),
-        // Stone to mend the quays and ballast the ships; wood to repair them.
-        consumes: [(resource: "stone", amount: 500), (resource: "wood", amount: 500)],
         workers: [(population: "peasant", count: 50, wage: { "gold": 1, "silver": 1, "copper": 5 })],
         // Stone quays, with timber piles, cranes and sheds.
         building_requirements: (
@@ -214,7 +194,7 @@
     (
         id: "quarry",
         name: "Quarry",
-        description: "Cuts stone for building, and for mending the quays of a port.",
+        description: "Cuts stone for building.",
         is_need_ground: true,
         ground: "stone_deposit",
         acres: 50,

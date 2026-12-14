@@ -40,12 +40,6 @@ pub enum Action {
     /// Carts brought these into the building's town from the settlement `from` (`driving_convoys`).
     /// Written on the one that keeps the receiving town's.
     Received { from: Entity, goods: Vec<ResourceAmount> },
-    /// The kingdom sold these for `money` (in the smallest coin), to the kingdom `to` or, if `None`, overseas. Written on the
-    /// steward's office (`trading_kingdoms`, or a port's resale) or the port (`trading_port`).
-    Sold { to: Option<Entity>, goods: Vec<ResourceAmount>, money: u64 },
-    /// The kingdom bought these for `money`, from the kingdom `from` or, if `None`, overseas. Written
-    /// like `Sold`.
-    Bought { from: Option<Entity>, goods: Vec<ResourceAmount>, money: u64 },
 }
 
 impl ActionMessage {

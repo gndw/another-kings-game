@@ -47,14 +47,6 @@ export interface WorkersView {
   count: number;
 }
 
-/** What a kingdom offers to sell and wants to buy. */
-export interface MarketView {
-  supply: ResourceAmountView[];
-  demand: ResourceAmountView[];
-  /** How much of anything it also buys from other kingdoms to resell overseas. */
-  resale: number;
-}
-
 /** The carts of a carters' yard. */
 export interface CartsView {
   /** How many it has a driver for. */
@@ -103,18 +95,12 @@ export interface BuildingView {
   overflowLosses: ResourceAmountView[];
   /** Its carts; null without any. */
   carts: CartsView | null;
-  /** For the storehouses that keep the town's reserves: what the town wants from the rest of the kingdom. */
+  /** For the storehouses that keep the town's reserves: what the town is short of. */
   demands: ResourceAmountView[];
-  /** Whether it is the steward's office, which runs the kingdom's trade (only in a capital). */
-  stewards: boolean;
-  /** The carts its steward has on the road, out of how many they can direct; null for other buildings. */
-  directs: { used: number; capacity: number } | null;
   /** Whether it is the market, where the town's households buy what they need. */
   retails: boolean;
   /** The coins the kingdom holds, in the steward's office; null elsewhere. */
   treasury: CoinsView[] | null;
-  /** What the kingdom offers and wants today; only on the steward's office and ports. */
-  market: MarketView | null;
   /** How much of what it consumes it had today, from 0 to 1; null if it consumes nothing. */
   supplied: number | null;
   /** Who works it: how many of each class it needs. */
@@ -174,13 +160,10 @@ export interface BuildingStatsView {
   consumed: ResourceAmountView[];
   /** What rotted in it or was lost for lack of room; empty if it stores nothing. */
   rotted: ResourceAmountView[];
-  /** What it sold, for `earned`: the market to households, the steward's office to other kingdoms, the port overseas. */
+  /** What the market sold to households, for `earned`. */
   sold: ResourceAmountView[];
   earned: CoinsView[];
-  /** What it bought, for `spent`: the steward's office from other kingdoms, the port from them or from overseas. */
-  bought: ResourceAmountView[];
-  spent: CoinsView[];
-  /** The goods it handled, out of how many it could: sold by the market or shipped by a port; for the carters' yard and the steward's office, the carts on the road, added up over the days. Null elsewhere. */
+  /** For the market, the goods it sold, out of how many it could; for the carters' yard, its carts on the road, out of those it has, added up over the days. Null elsewhere. */
   moved: { used: number; capacity: number } | null;
   /** How much more (or less, below 0) of each resource it holds than at the start; null if it stores nothing. */
   stockChange: { id: string; name: string; change: number }[] | null;
@@ -242,8 +225,6 @@ export interface ConvoyView {
   amount: number;
   /** Whether they come home with the goods, rather than take them away. */
   isFetching: boolean;
-  /** Whether the goods are to be sold overseas. */
-  isExport: boolean;
   /** Days until the goods arrive (0: they wait to be unloaded), and until the carts are home. */
   arrivesIn: number;
   homeIn: number;
@@ -334,11 +315,11 @@ export interface SettlementRowView {
   households: HouseholdsView;
   buildings: BuildingView[];
   stockpile: StockpileView;
-  /** What the town uses, good by good, and whether it makes it or has it brought in. */
+  /** What the town uses, good by good, and how much of it it makes. */
   supply: SupplyView[];
 }
 
-/** How a town is supplied with one resource it uses, everything a day. */
+/** How much of one resource a town uses and makes, everything a day. */
 export interface SupplyView {
   id: string;
   name: string;
@@ -348,13 +329,6 @@ export interface SupplyView {
   householdUses: number;
   /** What its buildings make as well staffed as today, a harvest spread over the whole year. */
   makes: number;
-  /** What came in from its own kingdom, other kingdoms and overseas, and what it sent away, on average over the last year. */
-  fromKingdom: number;
-  fromAbroad: number;
-  fromOverseas: number;
-  sent: number;
-  /** Whether those averages cover a whole year. */
-  isFullYear: boolean;
 }
 
 /** A settlement's households, all together. */
@@ -402,8 +376,6 @@ export interface KingdomRowView {
   settlementCount: number;
   /** The coins in its steward's office. */
   treasury: CoinsView[];
-  /** What it offers other kingdoms and wants from them today; null without a steward's office. */
-  market: MarketView | null;
 }
 
 /** The date and the time controls (`get_clock`, and the `clock` event after each tick). */
@@ -421,7 +393,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed" | "supplied" | "built" | "shipped" | "received" | "sold" | "bought";
+export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed" | "supplied" | "built" | "shipped" | "received";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {
@@ -441,9 +413,7 @@ export interface ActionLogEntryView {
   to: string | null;
   /** For `shipped`: the town the goods went to; for `received`, the town they came from. */
   otherSettlement: string | null;
-  /** For `sold` and `bought`: the other kingdom (null: overseas). */
-  otherKingdom: string | null;
-  /** The money paid, for trade, wages and what the market sold. */
+  /** The money paid, for wages and what the market sold. */
   money: CoinsView[] | null;
   /** For `built`: how many buildings. */
   count: number | null;

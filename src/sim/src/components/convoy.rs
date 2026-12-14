@@ -4,8 +4,6 @@
 use bevy_ecs::prelude::*;
 use serde::Deserialize;
 
-use super::Origin;
-
 /// A number of its own, from 1 in the order they were sent (`ConvoysSent`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ConvoyId(pub u32);
@@ -25,8 +23,6 @@ pub enum ConvoyErrand {
     Deliver,
     /// Leaves empty and comes back with goods, which were set aside for it when it left.
     Fetch,
-    /// Like `Deliver`, but to sell what it carries overseas, at the other town's port.
-    Export,
 }
 
 impl ConvoyErrand {
@@ -52,7 +48,7 @@ pub struct ConvoyRoute {
 }
 
 /// How many days it has been on the road: at `ConvoyRoute::days` it is there, at twice that home again. It
-/// stands still while it waits to unload.
+/// stands still where it unloads until its goods are off the carts.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ConvoyDay(pub u32);
 
@@ -61,6 +57,4 @@ pub struct ConvoyDay(pub u32);
 pub struct ConvoyCargo {
     pub resource: Entity,
     pub amount: u32,
-    /// Where they are from, as the town that gets them sees it.
-    pub origin: Origin,
 }
