@@ -1,3 +1,4 @@
+import { FlagIcon } from "lucide-react";
 import { formatDays, formatNumber } from "@/utils/format";
 import type { TradeGood } from "@/utils/settlement";
 
@@ -9,7 +10,8 @@ interface TradeListProps {
   noTownsText: string;
 }
 
-/** Each good with how much of it there is, and under it the towns to trade it with: how far they are and how much they want or have. */
+/** Each good with how much of it there is, and under it the towns to trade it with: how far they are and how much they want or have.
+ * A flag marks the towns of another kingdom; resting the mouse on it names the kingdom. */
 const TradeList = ({ goods, emptyText, noTownsText }: TradeListProps) => {
 
   if (goods.length === 0) {
@@ -29,6 +31,11 @@ const TradeList = ({ goods, emptyText, noTownsText }: TradeListProps) => {
             <div key={t.id} className="flex items-baseline justify-between gap-3 pl-3">
               <span>
                 {t.name}
+                {t.foreignKingdom !== null && (
+                  <span title={t.foreignKingdom} aria-label={`In ${t.foreignKingdom}`} className="ml-1 inline-flex align-[-1px] text-muted-foreground">
+                    <FlagIcon className="size-3" />
+                  </span>
+                )}
                 <span className="text-muted-foreground"> ({t.daysAway === null ? "no road" : formatDays(t.daysAway)})</span>
               </span>
               <span>{formatNumber(t.amount)}</span>

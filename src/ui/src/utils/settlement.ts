@@ -50,13 +50,19 @@ export const townSurplus = (settlement: SettlementRowView): ResourceAmountView[]
 
 /** A good a town has a surplus of or is short of, with the other towns it could trade it with; amounts are a day. */
 export interface TradeGood extends ResourceAmountView {
-  /** The nearest first; `daysAway` is null if no roads lead there. */
-  towns: { id: string; name: string; amount: number; daysAway: number | null }[];
+  /** The nearest first; `daysAway` is null if no roads lead there. `foreignKingdom` names the kingdom holding the town if it isn't the home town's ("Unclaimed" for none); null if it is. */
+  towns: { id: string; name: string; amount: number; daysAway: number | null; foreignKingdom: string | null }[];
 }
 
 /** Each of `goods` with the towns other than `home` that `goodsOf` finds it in. */
 const withTowns = (goods: ResourceAmountView[], home: SettlementRowView, settlements: SettlementRowView[], goodsOf: (s: SettlementRowView) => ResourceAmountView[]): TradeGood[] => {
-  const others = settlements.filter((s) => s.id !== home.id).map((s) => ({ id: s.id, name: s.name, daysAway: home.daysTo[s.id] ?? null, goods: goodsOf(s) }));
+  const others = settlements.filter((s) => s.id !== home.id).map((s) => ({
+    id: s.id,
+    name: s.name,
+    daysAway: home.daysTo[s.id] ?? null,
+    foreignKingdom: s.kingdom?.id === home.kingdom?.id ? null : (s.kingdom?.name ?? "Unclaimed"),
+    goods: goodsOf(s),
+  }));
   return goods.map((g) => ({
     ...g,
     towns: others
