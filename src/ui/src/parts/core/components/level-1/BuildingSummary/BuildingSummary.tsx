@@ -8,8 +8,8 @@ interface BuildingSummaryProps {
   stats: BuildingStatsView[] | null;
   /** The id of the kind whose panel is open; null if none is. */
   openBuildingId: string | null;
-  /** The mouse came onto a building, which opens its panel, or left it. */
-  onEnterBuilding: (kindId: string) => void;
+  /** The mouse came onto a building, which opens its panel level with its line (`top`, in pixels from the top of the window), or left it. */
+  onEnterBuilding: (kindId: string, top: number) => void;
   onLeaveBuilding: () => void;
 }
 
@@ -30,7 +30,7 @@ const BuildingSummary = ({ settlement, stats, openBuildingId, onEnterBuilding, o
           <li
             key={b.kind.id}
             className={`-mx-1 flex items-baseline justify-between gap-3 rounded-sm px-1 hover:bg-muted ${openBuildingId === b.kind.id ? "bg-muted" : ""}`}
-            onMouseEnter={() => onEnterBuilding(b.kind.id)}
+            onMouseEnter={(e) => onEnterBuilding(b.kind.id, e.currentTarget.getBoundingClientRect().top)}
             onMouseLeave={onLeaveBuilding}
           >
             <span className="shrink-0">

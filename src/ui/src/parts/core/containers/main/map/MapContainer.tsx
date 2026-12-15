@@ -89,6 +89,7 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
           />
         )
       }
+      rightDetailTop={buildingPanel.anchorY}
       bottom={<ControlsHint hints={["Scroll to zoom", "drag to pan", "double-click to reset"]} />}
     />
   );

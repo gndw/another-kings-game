@@ -19,8 +19,8 @@ interface LandPanelProps {
   warnings: string[];
   /** The id of the kind of building whose panel is open beside this one; null if none is. */
   openBuildingId: string | null;
-  /** The mouse came onto a building, which opens its panel, or left it. */
-  onEnterBuilding: (kindId: string) => void;
+  /** The mouse came onto a building, which opens its panel level with its line (`top`, in pixels from the top of the window), or left it. */
+  onEnterBuilding: (kindId: string, top: number) => void;
   onLeaveBuilding: () => void;
   onOpenSettlement: (settlementId: string) => void;
   onClose: () => void;
