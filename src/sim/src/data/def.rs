@@ -143,6 +143,10 @@ pub struct ResourceDef {
 pub struct PopulationDef {
     pub id: String,
     pub name: String,
+    /// How many days its households' health takes to fall, and to rise, towards what their lifestyle
+    /// and how fed they are allow: each day it moves that part of the way.
+    pub decline_days: u32,
+    pub recovery_days: u32,
     pub lifestyles: Vec<LifestyleDef>,
 }
 
@@ -642,6 +646,9 @@ impl DataDef {
             if p.lifestyles.is_empty() {
                 problems.push(format!("population `{}` has no lifestyles", p.id));
             }
+            if p.decline_days == 0 || p.recovery_days == 0 {
+                problems.push(format!("population `{}` has 0 `decline_days` or `recovery_days`; at least 1", p.id));
+            }
         }
 
         let mut buildings_by_id = HashMap::new();
@@ -1129,6 +1136,7 @@ impl DataDef {
                     PopulationId(p.id.clone()),
                     PopulationName(p.name.clone()),
                     PopulationLifestyles(ways.into_iter().map(|(l, _)| l).collect()),
+                    PopulationHealthDays { decline: p.decline_days, recovery: p.recovery_days },
                 ))
                 .id();
             population_entity.insert(p.id.as_str(), population);
@@ -1276,7 +1284,7 @@ impl DataDef {
                 HouseholdInventory(h.inventory.iter().map(|(&id, &n)| (resource_entity[id], n)).collect()),
                 HouseholdCoins(coinage.coins(h.money)),
                 HouseholdFed(1.0),
-                HouseholdEfficiency(efficiency),
+                HouseholdHealth(efficiency),
             ));
             if let Some(job) = h.job {
                 household.insert(HouseholdJob(building_entities[&(h.settlement, job)]));

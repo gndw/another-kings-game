@@ -63,7 +63,8 @@ pub struct HouseholdCoins(pub Coins);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct HouseholdFed(pub f32);
 
-/// How well its worker works today, 1 being a full day's work: its lifestyle's efficiency if it had all it needs, and
-/// less the less it had (`feeding_households`).
+/// How well its worker can work, 1 being a full day's work. Each day it moves a part of the way
+/// towards what today allows: its lifestyle's efficiency if it had all it needs, less the less it
+/// had (`feeding_households`). It starts at its lifestyle's efficiency.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
-pub struct HouseholdEfficiency(pub f32);
+pub struct HouseholdHealth(pub f32);

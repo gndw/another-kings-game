@@ -9,13 +9,14 @@ pub fn feeding_households(
         &HouseholdSize,
         &mut HouseholdInventory,
         &mut HouseholdFed,
-        &mut HouseholdEfficiency,
+        &mut HouseholdHealth,
     )>,
-    populations: Query<&PopulationLifestyles>,
+    populations: Query<(&PopulationLifestyles, &PopulationHealthDays)>,
     lifestyles: Query<(&LifestyleNeeds, &LifestyleEfficiency)>,
 ) {
-    for (class, lifestyle, size, mut inventory, mut fed, mut efficiency) in &mut households {
+    for (class, lifestyle, size, mut inventory, mut fed, mut health) in &mut households {
         let Ok((needs, full)) = lifestyles.get(lifestyle.0) else { continue };
+        let Ok((ways, days)) = populations.get(class.0) else { continue };
 
         // Use up the day's needs from its own inventory, as far as it holds them, and keep the
         // smallest share it had of any need.
@@ -26,13 +27,13 @@ pub fn feeding_households(
         }
         fed.0 = share;
 
-        // Its worker works as well as its lifestyle allows. The less it had, the closer that falls to
-        // that of its class's worst lifestyle.
-        let least = populations
-            .get(class.0)
-            .ok()
-            .and_then(|p| lifestyles.get(p.worst()?).ok())
-            .map_or(0.0, |(_, worst)| worst.0.min(full.0));
-        efficiency.0 = least + (full.0 - least) * share;
+        // What today allows its worker: its lifestyle's efficiency, and the less it had, the closer
+        // to that of its class's worst lifestyle.
+        let least = ways.worst().and_then(|w| lifestyles.get(w).ok()).map_or(0.0, |(_, worst)| worst.0.min(full.0));
+        let today = least + (full.0 - least) * share;
+
+        // Its health moves only a part of the way there each day: it falls faster than it recovers.
+        let days = if today < health.0 { days.decline } else { days.recovery };
+        health.0 += (today - health.0) / days as f32;
     }
 }

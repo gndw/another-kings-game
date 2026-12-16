@@ -14,6 +14,14 @@ pub struct PopulationName(pub String);
 #[derive(Component, Debug, Clone)]
 pub struct PopulationLifestyles(pub Vec<Entity>);
 
+/// How many days its households' health takes to fall (`decline`) and to rise (`recovery`): each
+/// day it moves 1/days of the way to what today allows.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct PopulationHealthDays {
+    pub decline: u32,
+    pub recovery: u32,
+}
+
 impl PopulationLifestyles {
     /// The least efficient: how one lives that can't afford any other.
     pub fn worst(&self) -> Option<Entity> {

@@ -56,7 +56,7 @@ impl BuildingStaff {
     }
 }
 
-/// How well its workers work today, 1 being a full day's work: the average of their `HouseholdEfficiency`
+/// How well its workers work today, 1 being a full day's work: the average of their `HouseholdHealth`
 /// (`measuring_efficiency`). It scales what the building produces
 /// or sells in a day, and how well storehouses keep goods from rotting. One short of what it consumes
 /// works that much less well (`consuming_resources`).

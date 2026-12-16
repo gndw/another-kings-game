@@ -2,6 +2,8 @@
     (
         id: "peasant",
         name: "Peasant",
+        decline_days: 10,
+        recovery_days: 30,
         lifestyles: [
             (
                 id: "comfortable",
