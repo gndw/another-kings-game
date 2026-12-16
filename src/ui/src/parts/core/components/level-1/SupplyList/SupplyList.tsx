@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import type { SupplyView } from "@/types";
 import { balanceColor, formatChange, formatNumber } from "@/utils/format";
 import { supplyHas } from "@/utils/settlement";
+import HoverInfo from "@/parts/core/components/level-1/HoverInfo/HoverInfo";
 
 interface SupplyListProps {
   supply: SupplyView[];
@@ -68,15 +69,19 @@ const SupplyList = ({ supply }: SupplyListProps) => {
             <span className="text-left font-semibold">{s.name}</span>
             <span>{formatNumber(s.uses)}</span>
             {s.potential > 0 ? (
-              <span title={describePotential(s)} className="cursor-help" style={workStyle(s)}>
-                {formatNumber(s.makes)}
-              </span>
+              <HoverInfo text={describePotential(s)}>
+                <span className="cursor-help" style={workStyle(s)}>
+                  {formatNumber(s.makes)}
+                </span>
+              </HoverInfo>
             ) : (
               <span>{s.makes > 0 ? formatNumber(s.makes) : "–"}</span>
             )}
-            <span title={traded ? describeTrade(s) : undefined} className={traded ? "cursor-help" : undefined}>
-              {traded ? formatChange(trade) : "–"}
-            </span>
+            <HoverInfo text={traded ? describeTrade(s) : null}>
+              <span className={traded ? "cursor-help" : undefined}>
+                {traded ? formatChange(trade) : "–"}
+              </span>
+            </HoverInfo>
             <span className={`font-semibold ${balanceColor(balance)}`}>{formatChange(balance)}</span>
           </div>
         );

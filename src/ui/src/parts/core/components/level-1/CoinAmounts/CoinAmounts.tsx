@@ -1,5 +1,6 @@
 import type { CoinsView } from "@/types";
 import { formatCoins, formatNumber, formatShort } from "@/utils/format";
+import HoverInfo from "@/parts/core/components/level-1/HoverInfo/HoverInfo";
 
 interface CoinAmountsProps {
   coins: CoinsView[];
@@ -15,17 +16,19 @@ const CoinAmounts = ({ coins, isShort = false }: CoinAmountsProps) => {
   }
 
   return (
-    <span className="inline-flex gap-2.5 tabular-nums" title={formatCoins(coins)}>
-      {coins.map((c) => (
-        <span key={c.id} className="inline-flex items-center gap-1">
-          <svg viewBox="0 0 12 12" className="size-2.5 shrink-0" role="img" aria-label={c.name}>
-            <circle cx={6} cy={6} r={5.5} fill={c.color} stroke="currentColor" strokeOpacity={0.35} />
-            <circle cx={6} cy={6} r={3} fill="none" stroke="currentColor" strokeOpacity={0.35} />
-          </svg>
-          {isShort ? formatShort(c.amount) : formatNumber(c.amount)}
-        </span>
-      ))}
-    </span>
+    <HoverInfo text={formatCoins(coins)}>
+      <span className="inline-flex gap-2.5 tabular-nums">
+        {coins.map((c) => (
+          <span key={c.id} className="inline-flex items-center gap-1">
+            <svg viewBox="0 0 12 12" className="size-2.5 shrink-0" role="img" aria-label={c.name}>
+              <circle cx={6} cy={6} r={5.5} fill={c.color} stroke="currentColor" strokeOpacity={0.35} />
+              <circle cx={6} cy={6} r={3} fill="none" stroke="currentColor" strokeOpacity={0.35} />
+            </svg>
+            {isShort ? formatShort(c.amount) : formatNumber(c.amount)}
+          </span>
+        ))}
+      </span>
+    </HoverInfo>
   );
 };
 

@@ -1,5 +1,6 @@
 import type { BalanceView, MoneyView } from "@/types";
 import { balanceColor, formatChange, formatNumber, formatShort } from "@/utils/format";
+import HoverInfo from "@/parts/core/components/level-1/HoverInfo/HoverInfo";
 
 interface MoneyBalanceProps {
   balance: BalanceView;
@@ -30,10 +31,12 @@ const MoneyBalance = ({ balance }: MoneyBalanceProps) => {
   return (
     <div className="flex items-end justify-between gap-4 tabular-nums">
       {treasury ? (
-        <span className="inline-flex items-center gap-1 font-semibold" title={`Treasury: ${formatNumber(held)} ${treasury.name.toLowerCase()}`}>
-          <CoinIcon coin={treasury} />
-          {formatShort(held)}
-        </span>
+        <HoverInfo text={`Treasury: ${formatNumber(held)} ${treasury.name.toLowerCase()}`}>
+          <span className="inline-flex items-center gap-1 font-semibold">
+            <CoinIcon coin={treasury} />
+            {formatShort(held)}
+          </span>
+        </HoverInfo>
       ) : <span />}
       <div className="grid grid-cols-[auto_auto_auto] gap-x-4 text-right" title="A day">
         <span className={HEAD}>wages</span>

@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { StorageShareView } from "@/types";
 import { formatNumber } from "@/utils/format";
 import NumberStepper from "../../level-1/NumberStepper/NumberStepper";
+import HoverInfo from "@/parts/core/components/level-1/HoverInfo/HoverInfo";
 
 interface StorageSplitProps {
   /** Every resource, with the room kept for it. */
@@ -46,15 +47,15 @@ const StorageSplit = ({ shares, capacity, onSetShare, onEditing }: StorageSplitP
     <div className="flex flex-col gap-1.5">
       <div className="flex h-5 overflow-hidden rounded-sm border">
         {parts.map((p) => (
-          <div
-            key={p.id}
-            className="relative min-w-0 border-r last:border-r-0"
-            style={{ width: `${p.percent}%` }}
-            title={`${p.name} ${p.percent}%: ${formatNumber(p.held)} / ${formatNumber(p.room)}`}
-          >
-            <div className="absolute inset-y-0 left-0 bg-foreground/15" style={{ width: `${p.room > 0 ? Math.min(1, p.held / p.room) * 100 : 0}%` }} />
-            <span className={`relative block truncate px-1 text-[10px] leading-[18px] ${p.id === "shared" ? "text-muted-foreground" : ""}`}>{p.percent >= NAMED_FROM && p.name}</span>
-          </div>
+          <HoverInfo key={p.id} text={`${p.name} ${p.percent}%: ${formatNumber(p.held)} / ${formatNumber(p.room)}`}>
+            <div
+              className="relative min-w-0 border-r last:border-r-0"
+              style={{ width: `${p.percent}%` }}
+            >
+              <div className="absolute inset-y-0 left-0 bg-foreground/15" style={{ width: `${p.room > 0 ? Math.min(1, p.held / p.room) * 100 : 0}%` }} />
+              <span className={`relative block truncate px-1 text-[10px] leading-[18px] ${p.id === "shared" ? "text-muted-foreground" : ""}`}>{p.percent >= NAMED_FROM && p.name}</span>
+            </div>
+          </HoverInfo>
         ))}
       </div>
       <ul className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-4 gap-y-1 tabular-nums">

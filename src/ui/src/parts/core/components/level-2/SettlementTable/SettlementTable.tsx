@@ -9,6 +9,7 @@ import {
 import { Badge } from "@/parts/core/components/ui/badge";
 import { formatNumber } from "@/utils/format";
 import type { SettlementRowView } from "@/types";
+import HoverInfo from "@/parts/core/components/level-1/HoverInfo/HoverInfo";
 
 interface SettlementTableProps {
   settlements: SettlementRowView[];
@@ -57,9 +58,11 @@ const SettlementTable = ({ settlements, onOpen }: SettlementTableProps) => {
               <TableCell className={s.buildings.length ? "text-xs" : "text-muted-foreground"}>
                 {s.buildings.length ? s.buildings.map((b) => `${b.kind.name}${b.count > 1 ? ` ×${formatNumber(b.count)}` : ""}`).join(" · ") : "—"}
               </TableCell>
-              <TableCell className="text-right text-xs tabular-nums" title={s.stockpile.goods.map((g) => `${g.name} ${formatNumber(g.amount)}`).join(", ")}>
-                {formatNumber(s.stockpile.used)} / {formatNumber(s.stockpile.capacity)}
-              </TableCell>
+              <HoverInfo text={s.stockpile.goods.map((g) => `${g.name} ${formatNumber(g.amount)}`).join(", ")}>
+                <TableCell className="text-right text-xs tabular-nums">
+                  {formatNumber(s.stockpile.used)} / {formatNumber(s.stockpile.capacity)}
+                </TableCell>
+              </HoverInfo>
               <TableCell className="text-xs text-muted-foreground">{s.id}</TableCell>
             </TableRow>
           ))}
