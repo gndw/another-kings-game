@@ -133,6 +133,8 @@ export interface BuildingView {
   trades: boolean;
   /** For the Carters' Yard: its wagons and what they do; null elsewhere. */
   wagons: WagonsView | null;
+  /** For the port: what it ships and holds; null elsewhere. */
+  port: PortView | null;
   /** The coins the kingdom holds, in the steward's office; null elsewhere. */
   treasury: CoinsView[] | null;
   /** How much of what it consumes it had today, from 0 to 1; null if it consumes nothing. */
@@ -394,7 +396,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed" | "exported" | "imported";
+export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed" | "exported" | "imported" | "shipped";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {
@@ -414,6 +416,20 @@ export interface ActionLogEntryView {
   money: CoinsView[] | null;
   /** The name of the other town, for goods sent to it or brought from it. */
   town: string | null;
+}
+
+/** A port, where merchants from overseas buy what towns export to it. */
+export interface PortView {
+  /** The share of the goods' price merchants pay, from 0 to 1. */
+  buysAt: number;
+  /** How much it can ship today, with its workers as they are. */
+  shipsADay: number;
+  /** How much it could ship a day with every worker there, at full health. */
+  fullShipsADay: number;
+  /** What it holds to ship, all exporters together. */
+  hold: ResourceAmountView[];
+  /** The most it holds before exports to it stop: a week of shipping. */
+  holdLimit: number;
 }
 
 /** The wagons of a Carters' Yard. */
@@ -436,7 +452,7 @@ export interface TownRefView {
 }
 
 /** Why less comes in than agreed, as of today. */
-export type AgreementShortfall = "none" | "sourceShort" | "noWagons" | "noRoad" | "unpaid";
+export type AgreementShortfall = "none" | "sourceShort" | "noWagons" | "noRoad" | "unpaid" | "portFull";
 
 /** One town sending another an amount of a good each day. */
 export interface AgreementView {
@@ -445,13 +461,15 @@ export interface AgreementView {
   from: TownRefView;
   to: TownRefView;
   resource: ResourceRefView;
+  /** Whether it is an export, sent to the port in `to` to be sold overseas. */
+  export: boolean;
   /** How much is agreed a day. */
   rate: number;
   /** How much came in a day, on average over the last `days` days. */
   deliveredADay: number;
   /** How many days `deliveredADay` covers: since it was made, up to a month. */
   days: number;
-  /** How many days the quickest way takes; null if no road leads there. */
+  /** How many days the quickest way takes (0 for an export from the port's own town); null if no road leads there. */
   daysAway: number | null;
   /** What is owed that no wagon has taken on yet. */
   owed: number;

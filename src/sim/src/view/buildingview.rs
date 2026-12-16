@@ -1,6 +1,8 @@
 //! Buildings as the UI sees them: a settlement's buildings (`BuildingView`, in the settlement
 //! views), and short references to kinds of building (`BuildingKindRefView`, in the ground views).
 
+use std::collections::BTreeMap;
+
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
@@ -52,6 +54,8 @@ pub struct BuildingView {
     pub trades: bool,
     /// For the Carters' Yard: its wagons and what they do. `None` elsewhere.
     pub wagons: Option<WagonsView>,
+    /// For the port: what it ships and holds. `None` elsewhere.
+    pub port: Option<PortView>,
     /// The coins the kingdom holds, in the steward's office; `None` elsewhere.
     pub treasury: Option<Vec<CoinsView>>,
     /// What it is producing; `None` if it produces nothing.
@@ -65,6 +69,22 @@ pub struct BuildingView {
     pub staff_needed: u32,
     /// What it is for.
     pub description: String,
+}
+
+/// A port, where merchants from overseas buy what towns export to it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PortView {
+    /// The share of the goods' price merchants pay, from 0 to 1.
+    pub buys_at: f32,
+    /// How much it can ship today, with its workers as they are.
+    pub ships_a_day: u32,
+    /// How much it could ship a day with every worker there, at efficiency 1.
+    pub full_ships_a_day: u32,
+    /// What it holds to ship, all exporters together.
+    pub hold: Vec<ResourceAmountView>,
+    /// The most it holds before exports to it stop: `BuildingPortHold::DAYS` days of shipping.
+    pub hold_limit: u32,
 }
 
 /// The wagons of a Carters' Yard.
@@ -260,6 +280,20 @@ impl BuildingView {
             retails: kind.contains::<BuildingKindMarketplace>(),
             trades: kind.contains::<BuildingKindTradingHall>(),
             wagons: kind.get::<BuildingKindWagons>().map(|w| WagonsView::of(world, b.id(), w.capacity)),
+            port: kind.get::<BuildingKindPort>().zip(b.get::<BuildingPortHold>()).map(|(port, hold)| {
+                let ships = b.get::<BuildingLogistics>().map_or(0, |l| l.capacity);
+                let mut goods: BTreeMap<Entity, u32> = BTreeMap::new();
+                for (&(_, r), &n) in &hold.0 {
+                    *goods.entry(r).or_default() += n;
+                }
+                PortView {
+                    buys_at: port.buys_at,
+                    ships_a_day: ships,
+                    full_ships_a_day: kind.get::<BuildingKindLogistics>().map_or(0, |l| l.0 * count),
+                    hold: ResourceAmountView::listed(world, &goods),
+                    hold_limit: ships * BuildingPortHold::DAYS,
+                }
+            }),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
             production: ProductionView::of(world, kind, count, work, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()).map(|p| {
                 let year = world.resource::<Calendar>().year_days();

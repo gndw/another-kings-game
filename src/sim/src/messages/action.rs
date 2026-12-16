@@ -33,6 +33,9 @@ pub enum Action {
     /// Wagons brought these into the storehouse from the settlement `from`, and its kingdom was paid `money` for them
     /// (0 within a kingdom, or if it couldn't be paid) (`carting_goods`).
     Imported { goods: Vec<ResourceAmount>, from: Entity, money: u64 },
+    /// The port sold these to merchants from overseas for `money`, all together, paid to the treasuries of the
+    /// kingdoms that exported them (`shipping_exports`).
+    Shipped { goods: Vec<ResourceAmount>, money: u64 },
 }
 
 impl ActionMessage {

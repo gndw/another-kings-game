@@ -39,6 +39,7 @@ pub enum ActionKindView {
     Retailed,
     Exported,
     Imported,
+    Shipped,
 }
 
 impl ActionLogEntryView {
@@ -68,9 +69,10 @@ impl ActionLogEntryView {
                     Action::Retailed { goods, .. } => (ActionKindView::Retailed, goods),
                     Action::Exported { goods, .. } => (ActionKindView::Exported, goods),
                     Action::Imported { goods, .. } => (ActionKindView::Imported, goods),
+                    Action::Shipped { goods, .. } => (ActionKindView::Shipped, goods),
                 };
                 let money = match e.action {
-                    Action::Paid { money } | Action::Retailed { money, .. } => Some(CoinsView::of_sum(world, money)),
+                    Action::Paid { money } | Action::Retailed { money, .. } | Action::Shipped { money, .. } => Some(CoinsView::of_sum(world, money)),
                     Action::Imported { money, .. } if money > 0 => Some(CoinsView::of_sum(world, money)),
                     _ => None,
                 };

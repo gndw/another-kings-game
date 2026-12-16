@@ -117,6 +117,13 @@ fn make_agreement(state: tauri::State<'_, GameState>, from_id: String, to_id: St
     state.0.lock().expect("simulation lock poisoned").make_agreement(&from_id, &to_id, &resource_id, rate)
 }
 
+/// Agree that one settlement exports `rate` of a resource a day through the port of another (or its own), or change
+/// the rate of the export it has for it; returns its id, or null if there are no such settlements, resource and port.
+#[tauri::command]
+fn make_export(state: tauri::State<'_, GameState>, from_id: String, port_town_id: String, resource_id: String, rate: u32) -> Option<String> {
+    state.0.lock().expect("simulation lock poisoned").make_export(&from_id, &port_town_id, &resource_id, rate)
+}
+
 #[tauri::command]
 fn set_agreement_rate(state: tauri::State<'_, GameState>, agreement_id: String, rate: u32) -> bool {
     state.0.lock().expect("simulation lock poisoned").set_agreement_rate(&agreement_id, rate)
@@ -216,6 +223,7 @@ pub fn run() {
             set_reserve_days,
             get_trade,
             make_agreement,
+            make_export,
             set_agreement_rate,
             end_agreement,
             get_kingdoms,

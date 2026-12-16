@@ -219,6 +219,9 @@ pub struct BuildingDef {
     /// For the Carters' Yard: the wagons one keeps, which carry goods between towns.
     #[serde(default)]
     pub wagons: Option<WagonsDef>,
+    /// For the port, where merchants from overseas buy what towns export.
+    #[serde(default)]
+    pub port: Option<PortDef>,
     /// What it produces at a time: a batch every `per_days`, or a harvest a year if it has a
     /// `season`. It has exactly one of the two if it produces, else neither.
     #[serde(default)]
@@ -248,13 +251,12 @@ pub struct MarketDef {
     pub sales_per_day: u32,
 }
 
-/// sells at, buys at, and pays other kingdoms for goods it resells.
+/// A port: how much one ships a day with all its workers at efficiency 1, and the share (0 to 1) of the goods' price
+/// merchants pay for them.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct PortDef {
     pub cargo_per_day: u32,
-    pub sells_at: f64,
-    pub buys_at: f64,
-    pub resale_at: f64,
+    pub buys_at: f32,
 }
 
 /// When a seasonal building sows and harvests, every year.
@@ -696,6 +698,12 @@ impl DataDef {
             }
             if b.wagons.is_some_and(|w| w.count == 0 || w.capacity == 0) {
                 problems.push(format!("building `{}` has `wagons` with a `count` or `capacity` of 0; both must be above 0", b.id));
+            }
+            if b.port.is_some_and(|p| p.cargo_per_day == 0 || !(p.buys_at > 0.0 && p.buys_at <= 1.0)) {
+                problems.push(format!("building `{}` is a `port` with a `cargo_per_day` of 0 or a `buys_at` outside 0 to 1", b.id));
+            }
+            if b.port.is_some() && b.market.is_some() {
+                problems.push(format!("building `{}` can't be both a port and a market", b.id));
             }
             if b.stewards && b.market.is_some() {
                 problems.push(format!("building `{}` can't be both a steward's office and a market", b.id));
@@ -1173,6 +1181,9 @@ impl DataDef {
             if b.trades {
                 kind.insert(BuildingKindTradingHall);
             }
+            if let Some(p) = b.port {
+                kind.insert((BuildingKindPort { buys_at: p.buys_at }, BuildingKindLogistics(p.cargo_per_day)));
+            }
             if let Some(w) = b.wagons {
                 kind.insert(BuildingKindWagons { count: w.count, capacity: w.capacity });
             }
@@ -1234,13 +1245,16 @@ impl DataDef {
                 if kind.is_some_and(|k| k.stewards) {
                     building.insert(BuildingTreasury(b.treasury.as_ref().map(&coins).unwrap_or_default()));
                 }
-                // How much the market can sell is renewed each day.
-                if kind.is_some_and(|k| k.market.is_some()) {
+                // How much the market can sell, or the port ship, is renewed each day.
+                if kind.is_some_and(|k| k.market.is_some() || k.port.is_some()) {
                     building.insert(BuildingLogistics::default());
+                }
+                if kind.is_some_and(|k| k.port.is_some()) {
+                    building.insert(BuildingPortHold::default());
                 }
                 // How efficient the workers are is worked out each day, where it makes a difference.
                 if kind.is_some_and(|k| {
-                    !k.produces.is_empty() || k.capacity.is_some() || k.market.is_some() || k.trades
+                    !k.produces.is_empty() || k.capacity.is_some() || k.market.is_some() || k.port.is_some() || k.trades
                 }) {
                     building.insert(BuildingEfficiency(1.0));
                 }

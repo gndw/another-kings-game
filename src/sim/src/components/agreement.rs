@@ -22,6 +22,11 @@ pub struct AgreementTo(pub Entity);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct AgreementGood(pub Entity);
 
+/// Marks an export: the goods are sent to the port building it holds, whose town is `AgreementTo`, and sold there
+/// to merchants from overseas (`shipping_exports`) instead of stored. Its id is `"<from>><port town>.port:<resource>"`.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct AgreementExport(pub Entity);
+
 /// How much of it is sent a day, on average: wagons carry it in loads.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AgreementRate(pub u32);
@@ -75,4 +80,6 @@ pub enum AgreementShortfall {
     NoRoad,
     /// The goods came, but the receiving kingdom couldn't pay for the last load; it was given unpaid.
     Unpaid,
+    /// An export whose port holds as much as it can ship in `BuildingPortHold::DAYS` days: no more is sent for now.
+    PortFull,
 }

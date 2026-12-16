@@ -26,7 +26,7 @@ pub fn recording_history(
             Action::Produced(goods) => add(&mut day.produced, goods),
             Action::Consumed(goods) => add(&mut day.consumed, goods),
             Action::Rotted(goods) => add(&mut day.rotted, goods),
-            Action::Retailed { goods, money } => {
+            Action::Retailed { goods, money } | Action::Shipped { goods, money } => {
                 add(&mut day.sold, goods);
                 day.earned += money;
             }

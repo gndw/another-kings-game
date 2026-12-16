@@ -16,7 +16,7 @@ interface BuildingSummaryProps {
 /** The buildings that store, make, sell, trade or carry something, one line each with what to notice about it; problems stand out. */
 const BuildingSummary = ({ settlement, stats, openBuildingId, onEnterBuilding, onLeaveBuilding }: BuildingSummaryProps) => {
 
-  const shown = settlement.buildings.filter((b) => b.stockpile || b.production || b.retails || b.trades || b.wagons);
+  const shown = settlement.buildings.filter((b) => b.stockpile || b.production || b.retails || b.trades || b.wagons || b.port);
   if (shown.length === 0) {
     return <div className="text-muted-foreground">Nothing built</div>;
   }

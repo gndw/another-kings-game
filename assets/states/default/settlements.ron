@@ -10,6 +10,7 @@
             (kind: "market", count: 9),
             (kind: "trading_hall"),
             (kind: "carters_yard", count: 3),
+            (kind: "port"),
             (kind: "farm", count: 280, worked_days: 93),
             (kind: "logging_camp", count: 2),
             (kind: "pasture", count: 10),

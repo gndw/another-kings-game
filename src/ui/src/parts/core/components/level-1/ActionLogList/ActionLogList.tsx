@@ -23,6 +23,8 @@ const describe = (e: ActionLogEntryView): { tag: string; subject: string } => {
       return { tag: "Sent", subject: `by wagon to ${e.town ?? "another town"}` };
     case "imported":
       return { tag: "Got", subject: `by wagon from ${e.town ?? "another town"}` };
+    case "shipped":
+      return { tag: "Shipped", subject: "to merchants overseas" };
   }
 };
 

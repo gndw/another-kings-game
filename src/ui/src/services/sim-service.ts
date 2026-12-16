@@ -13,6 +13,8 @@ export const getTrade = () => invoke<TradeView>("get_trade");
 /** Agree that one town sends another `rate` of a resource a day, or change the rate of the agreement they have for it. Resolves to its id. */
 export const makeAgreement = (fromId: string, toId: string, resourceId: string, rate: number) =>
   invoke<string | null>("make_agreement", { fromId, toId, resourceId, rate });
+export const makeExport = (fromId: string, portTownId: string, resourceId: string, rate: number) =>
+  invoke<string | null>("make_export", { fromId, portTownId, resourceId, rate });
 export const setAgreementRate = (agreementId: string, rate: number) => invoke<boolean>("set_agreement_rate", { agreementId, rate });
 /** End an agreement; what wagons carry for it still comes in. */
 export const endAgreement = (agreementId: string) => invoke<boolean>("end_agreement", { agreementId });

@@ -51,7 +51,7 @@ const AgreementTable = ({ agreements, maxRate, onSetRate, onEnd }: AgreementTabl
               <TableCell className="font-semibold">{a.resource.name}</TableCell>
               <TableCell>{a.from.name}</TableCell>
               <TableCell>
-                {a.to.name}
+                {a.export ? `${a.to.name}'s port, to export` : a.to.name}
                 {a.costADay !== null && (
                   <span title="Another kingdom" aria-label="Another kingdom" className="ml-1 inline-flex align-[-1px] text-muted-foreground">
                     <FlagIcon className="size-3" />

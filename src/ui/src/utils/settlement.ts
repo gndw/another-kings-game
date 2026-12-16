@@ -56,7 +56,23 @@ export const townSurplus = (settlement: SettlementRowView): ResourceAmountView[]
 export interface TradeGood extends ResourceAmountView {
   /** The nearest first; `daysAway` is null if no roads lead there. `foreignKingdom` names the kingdom holding the town if it isn't the home town's ("Unclaimed" for none); null if it is. */
   towns: { id: string; name: string; amount: number; daysAway: number | null; foreignKingdom: string | null }[];
+  /** For a surplus: the nearest port to export it through, with how many days away it is (0 in the town itself) and the share of the price merchants pay there; null if there is none. */
+  port: TradePort | null;
 }
+
+/** A port a town can export through. */
+export interface TradePort {
+  townId: string;
+  townName: string;
+  daysAway: number | null;
+  buysAt: number;
+}
+
+/** The nearest port `home` can export through, itself first; null if no town has one. */
+export const nearestPort = (home: SettlementRowView, settlements: SettlementRowView[]): TradePort | null => {
+  const ports = settlements.flatMap((s) => s.buildings.flatMap((b) => (b.port ? [{ townId: s.id, townName: s.name, daysAway: s.id === home.id ? 0 : (home.daysTo[s.id] ?? null), buysAt: b.port.buysAt }] : [])));
+  return ports.sort((x, y) => (x.daysAway ?? Infinity) - (y.daysAway ?? Infinity))[0] ?? null;
+};
 
 /** Each of `goods` with the towns other than `home` that `goodsOf` finds it in. */
 const withTowns = (goods: ResourceAmountView[], home: SettlementRowView, settlements: SettlementRowView[], goodsOf: (s: SettlementRowView) => ResourceAmountView[]): TradeGood[] => {
@@ -69,6 +85,7 @@ const withTowns = (goods: ResourceAmountView[], home: SettlementRowView, settlem
   }));
   return goods.map((g) => ({
     ...g,
+    port: null,
     towns: others
       .flatMap(({ goods, ...town }) => goods.filter((o) => o.id === g.id).map((o) => ({ ...town, amount: o.amount })))
       .sort((x, y) => (x.daysAway ?? Infinity) - (y.daysAway ?? Infinity) || y.amount - x.amount),
@@ -76,7 +93,10 @@ const withTowns = (goods: ResourceAmountView[], home: SettlementRowView, settlem
 };
 
 /** A town's surplus, with the other towns short of each good. */
-export const tradeSurplus = (home: SettlementRowView, settlements: SettlementRowView[]): TradeGood[] => withTowns(townSurplus(home), home, settlements, townDemands);
+export const tradeSurplus = (home: SettlementRowView, settlements: SettlementRowView[]): TradeGood[] => {
+  const port = nearestPort(home, settlements);
+  return withTowns(townSurplus(home), home, settlements, townDemands).map((g) => ({ ...g, port }));
+};
 
 /** What a town is short of, with the other towns that have a surplus of each good. */
 export const tradeDemand = (home: SettlementRowView, settlements: SettlementRowView[]): TradeGood[] => withTowns(townDemands(home), home, settlements, townSurplus);
@@ -127,6 +147,13 @@ export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, s
     const { count, usable, out, filled } = b.wagons;
     if (usable < count) return problem(`carters for only ${formatNumber(usable)} of ${formatNumber(count)} wagons`);
     return fine(`${formatNumber(out)} of ${formatNumber(count)} wagons on the road${filled === null ? "" : ` · ${percent(filled)} full`}`);
+  }
+
+  // The port: whether its hold has room, and how busy its quays are.
+  if (b.port) {
+    const held = b.port.hold.reduce((n, g) => n + g.amount, 0);
+    if (b.port.holdLimit > 0 && held >= b.port.holdLimit) return problem("hold full: exports wait");
+    return fine(`quays ${percent(shareUsed(stats))} busy · ${formatNumber(held)} waiting to ship`);
   }
 
   // The trading hall: what the town is short of.
@@ -182,7 +209,7 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
   }
 
   // Goods agreed to come in that don't.
-  for (const a of agreements.filter((a) => a.to.id === settlement.id && isBehind(a))) {
+  for (const a of agreements.filter((a) => a.to.id === settlement.id && !a.export && isBehind(a))) {
     warnings.push(`${a.resource.name} from ${a.from.name} behind: ${shortfallText(a)}`);
   }
 

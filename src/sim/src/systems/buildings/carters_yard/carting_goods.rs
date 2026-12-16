@@ -36,6 +36,8 @@ pub fn carting_goods(
     yards: Query<(&BuildingStaff, &BuildingEnabled)>,
     kingdoms: Query<&SettlementKingdom>,
     prices: Query<&ResourcePrice>,
+    exports_to: Query<&AgreementExport>,
+    mut ports: Query<(&BuildingLogistics, &mut BuildingPortHold)>,
     mut stores: KingdomStores,
     mut treasuries: KingdomTreasuries,
     mut log: MessageWriter<ActionMessage>,
@@ -45,8 +47,17 @@ pub fn carting_goods(
     let mut delivered: BTreeMap<Entity, u32> = BTreeMap::new();
     let mut unpaid: BTreeSet<Entity> = BTreeSet::new();
 
-    // Every agreement owes another day of goods, up to two round trips of them; where no road leads, nothing.
-    for (_, from, to, _, rate, mut owed, ..) in &mut agreements {
+    // Whether an export's port holds all it can, so no more is sent to it for now.
+    let port_full = |ports: &Query<(&BuildingLogistics, &mut BuildingPortHold)>, agreement: Entity| {
+        exports_to.get(agreement).is_ok_and(|e| ports.get(e.0).is_ok_and(|(logistics, hold)| hold.is_full(logistics.capacity)))
+    };
+
+    // Every agreement owes another day of goods, up to two round trips of them; where no road leads, nothing. The
+    // port's own town takes its exports to the quay itself (`shipping_exports`), and a full port waits.
+    for (agreement, from, to, _, rate, mut owed, ..) in &mut agreements {
+        if from.0 == to.0 || port_full(&ports, agreement) {
+            continue;
+        }
         owed.0 = routes.days(from.0, to.0).map_or(0, |days| (owed.0 + rate.0).min(AgreementOwed::cap(rate.0, days)));
     }
 
@@ -66,7 +77,12 @@ pub fn carting_goods(
         let mut deliver = |town: Entity, cargo: &mut WagonCargo| {
             let Some(at) = stores.town(town) else { return };
             for load in std::mem::take(&mut cargo.0) {
-                if load.to == town {
+                // Exports go into the port's hold, to be sold overseas.
+                let hold = exports_to.get(load.agreement).ok().and_then(|e| ports.get_mut(e.0).ok());
+                if let (true, Some((_, mut hold))) = (load.to == town, hold) {
+                    *hold.0.entry((load.from, load.resource)).or_default() += load.amount;
+                    *delivered.entry(load.agreement).or_default() += load.amount;
+                } else if load.to == town {
                     let money = pay(&coinage, &kingdoms, &prices, &mut treasuries, &load);
                     if money.is_none() {
                         unpaid.insert(load.agreement);
@@ -132,10 +148,14 @@ pub fn carting_goods(
     // Each agreement records what came in today, and why it falls behind if it does: more than a round trip
     // of goods owed means the goods or the wagons are missing.
     for (agreement, from, to, good, rate, owed, mut deliveries, mut shortfall) in &mut agreements {
+        if from.0 == to.0 {
+            continue;
+        }
         let came = delivered.get(&agreement).copied().unwrap_or(0);
         deliveries.push(came);
         *shortfall = match routes.days(from.0, to.0) {
             None => AgreementShortfall::NoRoad,
+            Some(_) if port_full(&ports, agreement) => AgreementShortfall::PortFull,
             Some(_) if unpaid.contains(&agreement) => AgreementShortfall::Unpaid,
             Some(_) if *shortfall == AgreementShortfall::Unpaid && came == 0 => AgreementShortfall::Unpaid,
             Some(days) if owed.0 > rate.0 * (2 * days + 1) => {

@@ -7,7 +7,8 @@
 //! produces, `BuildingKindConsumes` if it consumes, `BuildingKindWorkers` if it has workers,
 //! `BuildingKindCapacity` + `BuildingKindOverflowLoss` if it stores for the settlement,
 //! `BuildingKindMarketplace` if it sells to households, `BuildingKindTradingHall` if it is for trade between towns,
-//! `BuildingKindWagons` if it keeps wagons that carry goods between towns.
+//! `BuildingKindWagons` if it keeps wagons that carry goods between towns, `BuildingKindPort` + `BuildingKindLogistics`
+//! if it sells goods overseas.
 
 use bevy_ecs::prelude::*;
 
@@ -80,8 +81,8 @@ pub struct WorkerGroup {
     pub count: u32,
 }
 
-/// How much one can handle, with all its workers at efficiency 1: the goods a market sells a day. Only on
-/// `BuildingKindMarketplace` kinds.
+/// How much one can handle, with all its workers at efficiency 1: the goods a market sells a day, or a port ships.
+/// Only on `BuildingKindMarketplace` and `BuildingKindPort` kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindLogistics(pub u32);
 
@@ -97,6 +98,13 @@ pub struct BuildingKindMarketplace;
 /// Marks where a town learns what it and every other town is short of (the trading hall).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindTradingHall;
+
+/// A port, where merchants from overseas buy what towns export to it (`shipping_exports`), at `buys_at` (0 to 1)
+/// times the goods' price.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BuildingKindPort {
+    pub buys_at: f32,
+}
 
 /// The wagons one keeps, which carry goods between towns (`carting_goods`), and how much each carries. Only on
 /// the Carters' Yard.

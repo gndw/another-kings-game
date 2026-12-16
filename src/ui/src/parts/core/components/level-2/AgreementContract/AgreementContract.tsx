@@ -47,10 +47,10 @@ const Term = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 /** Where a town signs: a dotted line with its name and kingdom under it. */
-const Signature = ({ party, role }: { party: AgreementParty; role: string }) => (
+const Signature = ({ party, role, name = party.name }: { party: AgreementParty; role: string; name?: string }) => (
   <div className="flex flex-col items-center gap-1">
     <div className="h-6 w-full border-b border-dashed border-foreground/40" />
-    <span className="font-semibold">{party.name}</span>
+    <span className="font-semibold">{name}</span>
     <span className="text-[10px] text-muted-foreground">
       {role} · {party.kingdom ?? "unclaimed"}
     </span>
@@ -61,6 +61,10 @@ const Signature = ({ party, role }: { party: AgreementParty; role: string }) => 
 const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel }: AgreementContractProps & { draft: AgreementDraft }) => {
 
   const { from, to, resource, short, spare, daysAway, unitPrice, buyerTreasury, current } = draft;
+  const exported = draft.export;
+  // The port's own town takes its exports to the quay itself.
+  const atQuay = exported !== null && daysAway === 0;
+  const port = `${to.name}'s port`;
   const [rate, setRate] = useState(Math.min(maxRate, Math.max(1, draft.suggested)));
   const good = resource.name.toLowerCase();
   // What is short and spare is beside what is already agreed, so the picks and the limit add to it.
@@ -69,11 +73,11 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel }: AgreementContrac
 
   // The wagons that must be on the road to carry it: each goes there and back for a load.
   const capacity = Math.max(from.wagons.capacity, to.wagons.capacity);
-  const roundTrip = daysAway === null ? null : 2 * Math.max(1, daysAway);
+  const roundTrip = daysAway === null || atQuay ? null : 2 * Math.max(1, daysAway);
   const wagonsNeeded = roundTrip === null || capacity === 0 ? null : Math.ceil((rate * roundTrip) / capacity);
   const wagonsKept = from.wagons.count + to.wagons.count;
 
-  // What the receiving kingdom pays, and how long its treasury would last at it.
+  // What the receiving kingdom pays, or the merchants at the port, and how long the buyer's treasury would last at it.
   const costADay = unitPrice ? unitPrice.amount * rate : null;
   const treasuryDays = costADay && buyerTreasury ? Math.floor(buyerTreasury.amount / costADay) : null;
 
@@ -90,24 +94,24 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel }: AgreementContrac
       <div className="flex flex-col gap-5 border border-foreground/25 px-7 py-6">
         {/* The heading: what the paper is and who it binds. */}
         <header className="flex flex-col items-center gap-1 border-b border-foreground/15 pb-4 text-center">
-          <span className="text-[10px] tracking-[0.35em] text-muted-foreground uppercase">Charter of Trade</span>
+          <span className="text-[10px] tracking-[0.35em] text-muted-foreground uppercase">{exported ? "Charter of Export" : "Charter of Trade"}</span>
           <DialogTitle className="text-lg font-semibold">
-            {from.name} <span className="text-muted-foreground">to</span> {to.name}
+            {from.name} <span className="text-muted-foreground">to</span> {exported ? port : to.name}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            for the carrying of {good}
+            {exported ? `for the sale of ${good} to merchants from overseas` : `for the carrying of ${good}`}
             {current !== null && `, agreed at ${formatNumber(current.rate)} a day`}
           </DialogDescription>
         </header>
 
         <Clause number="I" title="The goods">
           <div className="flex flex-wrap items-center gap-2">
-            <span>{from.name} sends {to.name}</span>
+            <span>{from.name} sends {exported ? port : to.name}</span>
             <NumberStepper label="A day" value={rate} min={1} max={maxRate} step={10} unit={`${good} a day`} onChange={setRate} />
           </div>
           <p className="text-muted-foreground">
             {current !== null && `Beside what is agreed, `}
-            {to.name} {short > 0 ? `is short ${formatNumber(short)} a day` : "has enough"} and holds {formatNumber(to.holds)};{" "}
+            {!exported && <>{to.name} {short > 0 ? `is short ${formatNumber(short)} a day` : "has enough"} and holds {formatNumber(to.holds)};{" "}</>}
             {from.name} {spare > 0 ? `can spare ${formatNumber(spare)} a day` : "has none to spare"} and holds {formatNumber(from.holds)}.
           </p>
           <div className="flex flex-wrap gap-x-4">
@@ -119,10 +123,19 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel }: AgreementContrac
               That is more than {from.name} can spare. It only ever gives what it holds above its own reserve, so less may come.
             </Caution>
           )}
+          {exported && (
+            <p className={rate + exported.otherExports > exported.shipsADay ? "text-warning-text" : "text-muted-foreground"}>
+              The port ships up to {formatNumber(exported.shipsADay)} a day
+              {exported.otherExports > 0 && `, ${formatNumber(exported.otherExports)} of it agreed by other exports`}. What it can't ship waits in its
+              hold, and once that holds a week of shipping, exports wait too.
+            </p>
+          )}
         </Clause>
 
         <Clause number="II" title="Carriage">
-          {daysAway === null ? (
+          {atQuay ? (
+            <p>Taken from {from.name}'s own storehouses straight to the quay: no wagons are needed.</p>
+          ) : daysAway === null ? (
             <Caution>No road leads between the towns: nothing can be carried.</Caution>
           ) : (
             <>
@@ -145,7 +158,16 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel }: AgreementContrac
         </Clause>
 
         <Clause number="III" title="Payment">
-          {unitPrice && costADay !== null ? (
+          {exported ? (
+            unitPrice && costADay !== null && from.kingdom !== null ? (
+              <p>
+                Merchants from overseas pay {Math.round(exported.buysAt * 100)}% of its price, {formatMoney(unitPrice.amount, unitPrice.name)} for
+                each {good}, as it ships, into the treasury of {from.kingdom}.
+              </p>
+            ) : (
+              <p className="text-muted-foreground">{from.name} is of no kingdom: what the merchants pay goes to no treasury.</p>
+            )
+          ) : unitPrice && costADay !== null ? (
             <>
               <p>
                 {to.kingdom} pays {from.kingdom} {formatMoney(unitPrice.amount, unitPrice.name)} for each {good}, on delivery.
@@ -175,7 +197,7 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel }: AgreementContrac
           <span className="text-right font-semibold tabular-nums">{formatNumber(rate * MONTH)}</span>
           {unitPrice && costADay !== null && (
             <>
-              <Term label={`Paid, ${unitPrice.name.toLowerCase()}`}>{formatSum(costADay)}</Term>
+              <Term label={`${exported ? "Earned" : "Paid"}, ${unitPrice.name.toLowerCase()}`}>{formatSum(costADay)}</Term>
               <span className="text-right font-semibold tabular-nums">{formatSum(costADay * MONTH)}</span>
             </>
           )}
@@ -189,7 +211,7 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel }: AgreementContrac
 
         <div className="grid grid-cols-2 gap-8 pt-2">
           <Signature party={from} role="sends" />
-          <Signature party={to} role="receives" />
+          {exported ? <Signature party={to} role="ships" name={port} /> : <Signature party={to} role="receives" />}
         </div>
 
         <footer className="flex items-center gap-2 border-t border-foreground/15 pt-4">
@@ -219,7 +241,7 @@ const AgreementContract = ({ draft, maxRate, onAgree, onEnd, onCancel }: Agreeme
   <Dialog open={draft !== null} onOpenChange={(open) => !open && onCancel()}>
     <DialogContent showCloseButton={false} className="max-w-[calc(100%-2rem)] bg-transparent p-0 ring-0 sm:max-w-xl">
       {draft && (
-        <Contract key={`${draft.from.id}>${draft.to.id}:${draft.resource.id}`} draft={draft} maxRate={maxRate} onAgree={onAgree} onEnd={onEnd} onCancel={onCancel} />
+        <Contract key={`${draft.export ? "export:" : ""}${draft.from.id}>${draft.to.id}:${draft.resource.id}`} draft={draft} maxRate={maxRate} onAgree={onAgree} onEnd={onEnd} onCancel={onCancel} />
       )}
     </DialogContent>
   </Dialog>

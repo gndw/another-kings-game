@@ -33,6 +33,14 @@
         workers: [(population: "peasant", count: 5, wage: { "silver": 12 })],
     ),
     (
+        id: "port",
+        name: "Port",
+        description: "Quays where merchant ships from overseas buy what the kingdom's towns export, at well below its price. The money goes to the treasury of the kingdom that sent the goods.",
+        is_need_ground: false,
+        port: (cargo_per_day: 10000, buys_at: 0.6),
+        workers: [(population: "clerk", count: 2, wage: { "gold": 3 }), (population: "peasant", count: 20, wage: { "silver": 12 })],
+    ),
+    (
         id: "farm",
         name: "Farm",
         description: "Grows grain: sown in autumn and harvested once a year, in late summer.",

@@ -30,6 +30,8 @@ interface BuildingPanelProps {
   /** Draw up an agreement that the town sends another a good, or gets it from it. */
   onDraftToSend: (resourceId: string, townId: string) => void;
   onDraftToGet: (resourceId: string, townId: string) => void;
+  /** Draw up an agreement that the town exports a good through the port of a town (maybe its own). */
+  onDraftExport: (resourceId: string, portTownId: string) => void;
   /** Open an agreement's contract, to change or end it there. */
   onOpenAgreement: (agreement: AgreementView) => void;
   onSetReserveDays: (days: number) => void;
@@ -43,9 +45,9 @@ interface BuildingPanelProps {
  * A building up close, beside the land panel: what it is for, who works there, what it makes, sells or holds, and the policies the player sets for it.
  * The space around the card counts as part of it, so the mouse can cross over from the land panel.
  */
-const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onDraftToSend, onDraftToGet, onOpenAgreement, onSetReserveDays, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
+const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onDraftToSend, onDraftToGet, onDraftExport, onOpenAgreement, onSetReserveDays, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
 
-  const { stockpile, reserve, demands, overflowLosses, staffNeeded, production, supplied, acres, retails, trades, wagons } = building;
+  const { stockpile, reserve, demands, overflowLosses, staffNeeded, production, supplied, acres, retails, trades, wagons, port } = building;
   // Before the first day has passed there is nothing to add up.
   const played = stats && stats.days > 0 ? stats : null;
   // The same as on its line in the land panel: the average of the last week.
@@ -106,6 +108,32 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
               />
             </Section>
           )}
+          {port && (
+            <>
+              <Section title="Shipping" aside={formatPeriod(stats && [stats])}>
+                <FactList
+                  facts={[
+                    ["Shipped", played ? formatAmounts(played.sold) : "–"],
+                    ["Earned", played ? formatCoins(played.earned) : "–"],
+                    ["Quays", played?.moved && played.moved.capacity > 0 ? `${Math.floor((played.moved.used / played.moved.capacity) * 100)}% busy` : "–"],
+                    ["Ships", `up to ${formatNumber(port.shipsADay)} a day, of ${formatNumber(port.fullShipsADay)} fully staffed`],
+                    ["Pays", `${Math.round(port.buysAt * 100)}% of the price, to the exporter's kingdom`],
+                  ]}
+                />
+              </Section>
+              <Section title="Hold" aside={`${formatNumber(port.hold.reduce((n, g) => n + g.amount, 0))} / ${formatNumber(port.holdLimit)}`}>
+                <p className="text-muted-foreground">{port.hold.length > 0 ? formatAmounts(port.hold) : "Empty"}. When it holds a week of shipping, exports wait.</p>
+              </Section>
+              <Section title="Exports" aside="a day">
+                <AgreementList
+                  agreements={agreements.filter((a) => a.export && a.to.id === settlementId)}
+                  settlementId={settlementId}
+                  emptyText="No town exports through it. Export a surplus from a Trading Hall."
+                  onOpen={onOpenAgreement}
+                />
+              </Section>
+            </>
+          )}
           {trades && (
             <>
               <Section title="Surplus" aside="a day">
@@ -115,6 +143,7 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
                   noTownsText="No other town is short of it"
                   draftLabel={(good, town) => `Draw up sending ${good} to ${town}`}
                   onDraft={onDraftToSend}
+                  onDraftExport={onDraftExport}
                 />
               </Section>
               <Section title="Demand" aside="a day">
@@ -128,7 +157,7 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
               </Section>
               <Section title="Agreements" aside="a day">
                 <AgreementList
-                  agreements={agreements}
+                  agreements={agreements.filter((a) => !a.export || a.from.id === settlementId)}
                   settlementId={settlementId}
                   onOpen={onOpenAgreement}
                 />

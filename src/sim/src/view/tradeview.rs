@@ -44,21 +44,23 @@ pub struct AgreementView {
     pub from: TownRefView,
     pub to: TownRefView,
     pub resource: ResourceRefView,
+    /// Whether it is an export, sent to the port in `to` to be sold overseas.
+    pub export: bool,
     /// How much is agreed a day.
     pub rate: u32,
     /// How much came in a day, on average over the last `days` days.
     pub delivered_a_day: f32,
     /// How many days `delivered_a_day` covers: since it was made, up to a month.
     pub days: u32,
-    /// How many days the quickest way takes; `None` if no road leads there.
+    /// How many days the quickest way takes (0 for an export from the port's own town); `None` if no road leads there.
     pub days_away: Option<u32>,
     /// What is owed that no wagon has taken on yet.
     pub owed: u32,
     /// What wagons carry for it now.
     pub in_transit: u32,
-    /// Why less comes in than agreed, as of today: "none", "sourceShort", "noWagons", "noRoad" or "unpaid".
+    /// Why less comes in than agreed, as of today: "none", "sourceShort", "noWagons", "noRoad", "unpaid" or "portFull".
     pub shortfall: &'static str,
-    /// What the receiving kingdom pays for a day of it, if the towns are of two kingdoms; `None` within one.
+    /// What the receiving kingdom pays for a day of it, if the towns are of two kingdoms; `None` within one, and for exports.
     pub cost_a_day: Option<Vec<CoinsView>>,
 }
 
@@ -124,24 +126,26 @@ impl TradeView {
             &AgreementOwed,
             &AgreementDeliveries,
             &AgreementShortfall,
+            Has<AgreementExport>,
         )>();
         let world = &*world;
         let routes = world.resource::<Routes>();
         let mut agreements: Vec<AgreementView> = query
             .iter(world)
-            .filter_map(|(agreement, id, from, to, good, rate, owed, deliveries, shortfall)| {
+            .filter_map(|(agreement, id, from, to, good, rate, owed, deliveries, shortfall, export)| {
                 let kingdom = |s: Entity| world.get::<SettlementKingdom>(s).map(|k| k.0);
-                let foreign = kingdom(from.0).is_some() && kingdom(to.0).is_some() && kingdom(from.0) != kingdom(to.0);
+                let foreign = !export && kingdom(from.0).is_some() && kingdom(to.0).is_some() && kingdom(from.0) != kingdom(to.0);
                 let price = world.get::<ResourcePrice>(good.0).map_or(0, |p| p.0);
                 Some(AgreementView {
                     id: id.0.clone(),
                     from: TownRefView::of(world, from.0)?,
                     to: TownRefView::of(world, to.0)?,
                     resource: ResourceRefView::of(world, good.0)?,
+                    export,
                     rate: rate.0,
                     delivered_a_day: deliveries.a_day(),
                     days: deliveries.0.len() as u32,
-                    days_away: routes.days(from.0, to.0),
+                    days_away: if from.0 == to.0 { Some(0) } else { routes.days(from.0, to.0) },
                     owed: owed.0,
                     in_transit: in_transit.get(&agreement).copied().unwrap_or(0),
                     shortfall: match shortfall {
@@ -150,6 +154,7 @@ impl TradeView {
                         AgreementShortfall::NoWagons => "noWagons",
                         AgreementShortfall::NoRoad => "noRoad",
                         AgreementShortfall::Unpaid => "unpaid",
+                        AgreementShortfall::PortFull => "portFull",
                     },
                     cost_a_day: foreign.then(|| CoinsView::of_sum(world, price * rate.0 as u64)),
                 })

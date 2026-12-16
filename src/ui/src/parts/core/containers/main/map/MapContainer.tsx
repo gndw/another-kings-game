@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { useDay } from "@/hooks/useDay";
 import { useHoverPanel } from "@/hooks/useHoverPanel";
-import { endAgreement, getMap, getSettlements, getTrade, getWeekStats, makeAgreement, setReserveDays } from "@/services/sim-service";
+import { endAgreement, getMap, getSettlements, getTrade, getWeekStats, makeAgreement, makeExport, setReserveDays } from "@/services/sim-service";
 import { draftAgreement } from "@/utils/agreement";
 import { settlementWarnings, storeRows, tradeDemand, tradeSurplus } from "@/utils/settlement";
 import { agreementsOf } from "@/utils/trade";
@@ -16,6 +16,14 @@ import LoadStatusContainer from "../../LoadStatusContainer";
 
 /** The most a day an agreement can be set to. */
 const MAX_RATE = 100000;
+
+/** The agreement being drawn up: between two towns, or an export through the port of `toId`. */
+interface Drafting {
+  fromId: string;
+  toId: string;
+  resourceId: string;
+  isExport?: boolean;
+}
 
 interface MapContainerProps {
   onOpenSettlement: (settlementId: string) => void;
@@ -34,7 +42,7 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
   const [selectedLandId, setSelectedLandId] = useState<string | null>(null);
   const buildingPanel = useHoverPanel();
   // The agreement being drawn up on a contract from a Trading Hall, if any; its numbers follow the days while it is open.
-  const [drafting, setDrafting] = useState<{ fromId: string; toId: string; resourceId: string } | null>(null);
+  const [drafting, setDrafting] = useState<Drafting | null>(null);
   const selectedSettlementId = map?.lands.find((l) => l.id === selectedLandId)?.settlementId ?? null;
   // Towns are judged by their last week; other time ranges are on the settlement's page.
   const { data: weekStats } = useLoad(getWeekStats, day);
@@ -62,7 +70,7 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
   };
 
   // The building panel stays open behind the contract.
-  const draft = (id: { fromId: string; toId: string; resourceId: string } | null) => {
+  const draft = (id: Drafting | null) => {
     setDrafting(id);
     buildingPanel.setEditing(id !== null);
   };
@@ -101,7 +109,8 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
               settlementId={settlement.id}
               onDraftToSend={(resourceId, townId) => draft({ fromId: settlement.id, toId: townId, resourceId })}
               onDraftToGet={(resourceId, townId) => draft({ fromId: townId, toId: settlement.id, resourceId })}
-              onOpenAgreement={(a) => draft({ fromId: a.from.id, toId: a.to.id, resourceId: a.resource.id })}
+              onDraftExport={(resourceId, portTownId) => draft({ fromId: settlement.id, toId: portTownId, resourceId, isExport: true })}
+              onOpenAgreement={(a) => draft({ fromId: a.from.id, toId: a.to.id, resourceId: a.resource.id, isExport: a.export })}
               onSetReserveDays={(days) => reloadAfter(setReserveDays(settlement.id, days))}
               onEditing={buildingPanel.setEditing}
               onMouseEnter={buildingPanel.enterPanel}
@@ -113,10 +122,10 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
         bottom={<ControlsHint hints={["Scroll to zoom", "drag to pan", "double-click to reset"]} />}
       />
       <AgreementContract
-        draft={drafting && settlementRows ? draftAgreement(drafting.fromId, drafting.toId, drafting.resourceId, settlementRows, trade ?? null) : null}
+        draft={drafting && settlementRows ? draftAgreement(drafting.fromId, drafting.toId, drafting.resourceId, settlementRows, trade ?? null, drafting.isExport) : null}
         maxRate={MAX_RATE}
         onAgree={(rate) => {
-          if (drafting) reloadAfter(makeAgreement(drafting.fromId, drafting.toId, drafting.resourceId, rate));
+          if (drafting) reloadAfter((drafting.isExport ? makeExport : makeAgreement)(drafting.fromId, drafting.toId, drafting.resourceId, rate));
           draft(null);
         }}
         onEnd={(agreementId) => {

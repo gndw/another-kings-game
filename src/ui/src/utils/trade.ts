@@ -18,6 +18,8 @@ export const shortfallText = (a: AgreementView): string => {
       return "no road between the towns";
     case "unpaid":
       return `${a.to.name}'s kingdom couldn't pay for the last load`;
+    case "portFull":
+      return `the port at ${a.to.name} is full`;
     case "none":
       return isStarting(a) ? "first load on its way" : "on track";
   }
@@ -33,6 +35,14 @@ export const wagonPlace = (w: WagonView): string => {
 /** How full a wagon went on its last trips, from 0 to 1, on average; null before any trip. */
 export const wagonFilled = (w: WagonView): number | null =>
   w.legs.length === 0 ? null : w.legs.reduce((sum, l) => sum + l.loaded, 0) / (w.legs.length * w.capacity);
+
+/** What an agreement is, seen from `settlementId`, such as "Crop from Ashwood" or "Wood exported through Kingsport". */
+export const agreementTitle = (a: AgreementView, settlementId: string): { good: string; how: string; town: string } => {
+  if (a.export) {
+    return a.from.id === settlementId ? { good: a.resource.name, how: "exported through", town: `${a.to.name}'s port` } : { good: a.resource.name, how: "exported by", town: a.from.name };
+  }
+  return a.to.id === settlementId ? { good: a.resource.name, how: "from", town: a.from.name } : { good: a.resource.name, how: "to", town: a.to.name };
+};
 
 /** The agreements a town sends or gets goods by. */
 export const agreementsOf = (agreements: AgreementView[], settlementId: string): AgreementView[] =>

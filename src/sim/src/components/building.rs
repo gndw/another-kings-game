@@ -71,8 +71,8 @@ impl BuildingStaff {
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct BuildingEfficiency(pub f32);
 
-/// How much it can handle today, and how much it has: the goods a market sells to the town's households. Only on
-/// markets; renewed each day (`renewing_logistics`).
+/// How much it can handle today, and how much it has: the goods a market sells to the town's households, or a port
+/// ships. Only on markets and ports; renewed each day (`renewing_logistics`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BuildingLogistics {
     /// Its kind's `BuildingKindLogistics` times its count, its share of workers and their efficiency.
@@ -84,6 +84,25 @@ impl BuildingLogistics {
     /// How much it can still handle today.
     pub fn left(&self) -> u32 {
         self.capacity.saturating_sub(self.used)
+    }
+}
+
+/// What a port holds to ship, by (the town that exported it, resource): goods exports brought that merchants haven't
+/// bought yet (`shipping_exports`). Only on ports.
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingPortHold(pub BTreeMap<(Entity, Entity), u32>);
+
+impl BuildingPortHold {
+    /// How many days of shipping a port holds before exports to it stop.
+    pub const DAYS: u32 = 7;
+
+    pub fn total(&self) -> u32 {
+        self.0.values().sum()
+    }
+
+    /// Whether it holds as much as it can ship in `DAYS` days, at `a_day`.
+    pub fn is_full(&self, a_day: u32) -> bool {
+        self.total() >= a_day.saturating_mul(Self::DAYS)
     }
 }
 

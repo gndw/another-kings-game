@@ -67,10 +67,14 @@ impl SupplyView {
 
         // What its agreements bring in and send out.
         let mut traded: BTreeMap<Entity, Traded> = BTreeMap::new();
-        let agreements = world.try_query::<(&AgreementFrom, &AgreementTo, &AgreementGood, &AgreementRate, &AgreementDeliveries)>();
-        for (from, to, good, rate, deliveries) in agreements.iter().flat_map(|q| q.iter_manual(world)) {
+        // Exports go to the port to be sold, not into its town.
+        let agreements = world.try_query::<(&AgreementFrom, &AgreementTo, &AgreementGood, &AgreementRate, &AgreementDeliveries, Has<AgreementExport>)>();
+        for (from, to, good, rate, deliveries, export) in agreements.iter().flat_map(|q| q.iter_manual(world)) {
+            if from.0 != settlement && (export || to.0 != settlement) {
+                continue;
+            }
             let t = traded.entry(good.0).or_default();
-            if to.0 == settlement {
+            if to.0 == settlement && !export {
                 t.imports += rate.0;
                 t.imported += deliveries.a_day();
             }
