@@ -39,6 +39,25 @@ export interface CoinsView {
   amount: number;
 }
 
+/** A sum of money counted in the most valuable currency alone, so a fraction of its coin. */
+export interface MoneyView {
+  id: string;
+  name: string;
+  /** The colour of its icon, as `#rrggbb`. */
+  color: string;
+  amount: number;
+}
+
+/** A town's money a day, in the most valuable currency. */
+export interface BalanceView {
+  /** What its buildings owe their workers a day, at today's staff. */
+  wages: MoneyView;
+  /** What its Market took a day over the last week. */
+  market: MoneyView;
+  /** What its steward's office holds, if it has one: the kingdom's treasury. */
+  treasury: MoneyView | null;
+}
+
 /** A kind of building (`buildings.ron`): what it produces (empty for storage). */
 export interface BuildingKindRefView {
   id: string;
@@ -293,6 +312,8 @@ export interface SettlementRowView {
   stockpile: StockpileView;
   /** What the town uses and makes, good by good. */
   supply: SupplyView[];
+  /** What money it takes in and pays out a day; null where no kingdom rules. */
+  balance: BalanceView | null;
   /** How many days away every other settlement is along the roads, by id; without those no roads lead to. */
   daysTo: Record<string, number>;
 }

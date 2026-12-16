@@ -1,10 +1,11 @@
 import { ArrowRightIcon, XIcon } from "lucide-react";
 import { Button } from "@/parts/core/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
+import { formatMoney, formatMoneyShort } from "@/utils/format";
 import type { BuildingStatsView, LandView, SettlementRowView } from "@/types";
 import BuildingSummary from "../../level-1/BuildingSummary/BuildingSummary";
-import CoinAmounts from "../../level-1/CoinAmounts/CoinAmounts";
 import HouseholdSummary from "../../level-1/HouseholdSummary/HouseholdSummary";
+import MoneyBalance from "../../level-1/MoneyBalance/MoneyBalance";
 import Section from "../../level-1/Section/Section";
 import SupplyList from "../../level-1/SupplyList/SupplyList";
 import WarningList from "../../level-1/WarningList/WarningList";
@@ -32,7 +33,7 @@ interface LandPanelProps {
  */
 const LandPanel = ({ land, settlement, buildingStats, warnings, openBuildingId, onEnterBuilding, onLeaveBuilding, onOpenSettlement, onClose }: LandPanelProps) => {
 
-  const treasury = settlement?.buildings.find((b) => b.treasury !== null)?.treasury ?? null;
+  const treasury = settlement?.balance?.treasury ?? null;
 
   return (
     <Card className="max-h-[calc(100vh-7rem)] w-[440px] gap-2 overflow-y-auto rounded-sm border bg-card py-3 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-0">
@@ -54,9 +55,12 @@ const LandPanel = ({ land, settlement, buildingStats, warnings, openBuildingId, 
       {settlement && (
         <CardContent className="flex flex-col gap-2.5 px-3">
           <HouseholdSummary households={settlement.households} />
-          {treasury && <div className="flex gap-2"><span className="font-semibold">Treasury</span><CoinAmounts coins={treasury} isShort /></div>}
-          <Section title="Supply">
-            <SupplyList supply={settlement.supply} />
+          {treasury && <div className="flex gap-2"><span className="font-semibold">Treasury</span><span className="tabular-nums" title={`${formatMoney(treasury.amount)} ${treasury.name.toLowerCase()}`}>{formatMoneyShort(treasury.amount, treasury.name)}</span></div>}
+          <Section title="Balance" aside="a day">
+            <div className="flex flex-col gap-2">
+              <SupplyList supply={settlement.supply} />
+              {settlement.balance && <MoneyBalance balance={settlement.balance} />}
+            </div>
           </Section>
           <Section title="Buildings">
             <BuildingSummary

@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use crate::components::*;
 use crate::resources::Routes;
-use super::{BuildingView, CoinsView, KingdomRefView, ResourceAmountView, StockpileView, SupplyView};
+use super::{BalanceView, BuildingView, CoinsView, KingdomRefView, ResourceAmountView, StockpileView, SupplyView};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,6 +27,8 @@ pub struct SettlementRowView {
     pub stockpile: StockpileView,
     /// What the town uses and makes, good by good.
     pub supply: Vec<SupplyView>,
+    /// What money it takes in and pays out a day; `None` where no kingdom rules.
+    pub balance: Option<BalanceView>,
     /// How many days away every other settlement is along the roads, by id; without those no roads lead to.
     pub days_to: BTreeMap<String, u32>,
 }
@@ -152,6 +154,7 @@ impl SettlementRowView {
                     stockpile: StockpileView::of_settlement(world, entity),
                     buildings: BuildingView::of_settlement(world, entity),
                     supply: SupplyView::of_settlement(world, entity),
+                    balance: BalanceView::of_settlement(world, entity),
                     days_to: world
                         .resource::<Routes>()
                         .from(entity)
