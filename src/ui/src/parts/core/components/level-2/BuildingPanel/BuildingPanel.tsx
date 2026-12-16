@@ -51,13 +51,13 @@ interface BuildingPanelProps {
  */
 const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onAgreeToSend, onAgreeToGet, onSetAgreementRate, onEndAgreement, onSetReserveDays, onSetStorageShare, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
 
-  const { stockpile, reserve, demands, overflowLosses, storageShares, staffAssigned, staffNeeded, production, supplied, acres, retails, trades, wagons } = building;
+  const { stockpile, reserve, demands, overflowLosses, storageShares, staffNeeded, production, supplied, acres, retails, trades, wagons } = building;
   // Before the first day has passed there is nothing to add up.
   const played = stats && stats.days > 0 ? stats : null;
   // The same as on its line in the land panel: the average of the last week.
   const efficiency = building.enabled ? (stats?.efficiency ?? null) : null;
-  // The classes its workers come from, such as "Peasants".
-  const classes = building.workers.map((w) => `${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
+  // A line for each class its workers come from, such as "Peasants: 4 / 4".
+  const workers = building.workers.map((w): [string, string] => [`${w.name}${w.count === 1 ? "" : "s"}`, `${formatNumber(w.assigned)} / ${formatNumber(w.count)}`]);
   const full = stockpile && stockpile.capacity > 0 ? Math.floor((stockpile.used / stockpile.capacity) * 100) : 0;
 
   /** How long the town can live on what it holds of a good, such as ": 26 days left". */
@@ -82,7 +82,7 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
               <FactList
                 facts={[
                   ["Efficiency", efficiency === null ? "–" : `${Math.round(efficiency * 100)}%`],
-                  ["Workers", `${formatNumber(staffAssigned)} / ${formatNumber(staffNeeded)} ${classes}`],
+                  ...workers,
                 ]}
               />
             </Section>

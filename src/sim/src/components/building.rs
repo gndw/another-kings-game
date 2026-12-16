@@ -42,22 +42,29 @@ impl BuildingHouseholds {
 
 /// Its workers today: how many households work here (`staffing_buildings`), out of how many it
 /// needs. A building with none can't work; one short of workers does that share of a day's work.
+/// Each group of workers (a population class) does its own part of the work, which the others can't
+/// do for it, such as the clerks' paperwork: the shares of the groups are multiplied, so a building
+/// with half its clerks and half its peasants does a quarter of a day's work.
 /// The workers of a seasonal building stay while nothing grows.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
 pub struct BuildingStaff {
     pub assigned: u32,
     pub needed: u32,
+    /// Each group's share of its workers, multiplied; 1 if it needs none.
+    pub groups_share: f32,
 }
 
 impl BuildingStaff {
-    /// The share of its workers it has, from 0 to 1; 1 if it needs none.
+    /// The share of a day's work its workers can do, from 0 to 1, as well as they are: its groups'
+    /// shares multiplied; 1 if it needs none.
     pub fn share(&self) -> f32 {
-        if self.needed == 0 { 1.0 } else { self.assigned as f32 / self.needed as f32 }
+        if self.needed == 0 { 1.0 } else { self.groups_share }
     }
 }
 
-/// How well its workers work today, 1 being a full day's work: the average of their `HouseholdHealth`
-/// (`measuring_efficiency`). It scales what the building produces
+/// How well its workers work today, 1 being a full day's work: the average `HouseholdHealth` of each
+/// group of workers (a population class), multiplied (`measuring_efficiency`), so unhealthy clerks slow
+/// down the peasants they keep the books for. It scales what the building produces
 /// or sells in a day, and how well storehouses keep goods from rotting. One short of what it consumes
 /// works that much less well (`consuming_resources`).
 /// Only on buildings that produce, storehouses and markets.

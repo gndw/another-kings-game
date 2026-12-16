@@ -6,7 +6,7 @@
         description: "Holds the kingdom's treasury.",
         is_need_ground: false,
         stewards: true,
-        workers: [(population: "peasant", count: 10, wage: { "silver": 12 })],
+        workers: [(population: "clerk", count: 8, wage: { "gold": 3 }), (population: "peasant", count: 2, wage: { "silver": 12 })],
     ),
     (
         id: "market",
@@ -14,7 +14,7 @@
         description: "Where the town's households buy their grain and firewood. When it can't sell enough, people live worse, however full the storehouses are.",
         is_need_ground: false,
         market: (sales_per_day: 1000),
-        workers: [(population: "peasant", count: 5, wage: { "silver": 12 })],
+        workers: [(population: "clerk", count: 1, wage: { "gold": 3 }), (population: "peasant", count: 4, wage: { "silver": 12 })],
     ),
     (
         id: "trading_hall",
@@ -22,7 +22,7 @@
         description: "Where word comes in of who needs what this town has to spare, and who has what it lacks, and where the town agrees to trade with them.",
         is_need_ground: false,
         trades: true,
-        workers: [(population: "peasant", count: 5, wage: { "silver": 12 })],
+        workers: [(population: "clerk", count: 4, wage: { "gold": 3 }), (population: "peasant", count: 1, wage: { "silver": 12 })],
     ),
     (
         id: "carters_yard",
@@ -94,6 +94,6 @@
         is_need_ground: false,
         capacity: 100000,
         overflow_loss_a_day: 0.05,
-        workers: [(population: "peasant", count: 5, wage: { "silver": 12 })],
+        workers: [(population: "clerk", count: 1, wage: { "gold": 3 }), (population: "peasant", count: 4, wage: { "silver": 12 })],
     ),
 ]

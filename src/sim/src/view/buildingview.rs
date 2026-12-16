@@ -60,7 +60,7 @@ pub struct BuildingView {
     pub production: Option<ProductionView>,
     /// How much of what it consumes it had today, from 0 to 1; `None` if it consumes nothing.
     pub supplied: Option<f32>,
-    /// Who works it: how many of each class it needs.
+    /// Who works it: how many of each class it needs, and has today.
     pub workers: Vec<WorkersView>,
     /// How many workers it got today, out of how many it needs.
     pub staff_assigned: u32,
@@ -192,7 +192,10 @@ pub struct WorkersView {
     /// The population class's id and name.
     pub id: String,
     pub name: String,
+    /// How many it needs.
     pub count: u32,
+    /// How many work there today.
+    pub assigned: u32,
 }
 
 impl BuildingKindRefView {
@@ -316,10 +319,13 @@ impl BuildingView {
                     w.0.iter()
                         .filter_map(|g| {
                             let p = world.get_entity(g.population).ok()?;
+                            let working = b.get::<BuildingHouseholds>().into_iter().flat_map(|w| w.iter());
+                            let assigned = working.filter(|&h| world.get::<HouseholdClass>(h).is_some_and(|c| c.0 == g.population)).count() as u32;
                             Some(WorkersView {
                                 id: p.get::<PopulationId>()?.0.clone(),
                                 name: p.get::<PopulationName>()?.0.clone(),
                                 count: g.count * count,
+                                assigned,
                             })
                         })
                         .collect()

@@ -29,6 +29,7 @@ pub fn staffing_buildings(
             // Those who work there keep their job; free households take the places left.
             let mut assigned = 0;
             let mut needed = 0;
+            let mut groups_share = 1.0;
             for (class, n) in workers_needed(workers, count.0) {
                 let kept = working.map_or(0, |w| w.iter().filter(|&h| classes.get(h).is_ok_and(|c| c.0 == class)).count() as u32);
                 let free = free.entry(class).or_default();
@@ -36,12 +37,16 @@ pub fn staffing_buildings(
                 for household in free.drain(..hired) {
                     commands.entity(household).insert(HouseholdJob(building));
                 }
-                assigned += n.min(kept + hired as u32);
+                let has = n.min(kept + hired as u32);
+                assigned += has;
                 needed += n;
+                if n > 0 {
+                    groups_share *= has as f32 / n as f32;
+                }
             }
 
-            // Note how many it has, out of how many it needs.
-            *staff = BuildingStaff { assigned, needed };
+            // Note how many it has, out of how many it needs; each group does its own part of the work.
+            *staff = BuildingStaff { assigned, needed, groups_share };
         }
     }
 }

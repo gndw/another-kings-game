@@ -70,7 +70,10 @@ export interface WorkersView {
   /** The population class's id and name. */
   id: string;
   name: string;
+  /** How many it needs. */
   count: number;
+  /** How many work there today. */
+  assigned: number;
 }
 
 /** What a building is producing, and what comes in next. */

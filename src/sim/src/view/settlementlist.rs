@@ -121,7 +121,14 @@ impl HouseholdsView {
                     count,
                 })
             })
-            .collect();
+            .fold(Vec::<HouseholdLifestyleView>::new(), |mut all, l| {
+                // Each class has its own lifestyles; those of the same id are counted together.
+                match all.iter_mut().find(|a| a.id == l.id) {
+                    Some(a) => a.count += l.count,
+                    None => all.push(l),
+                }
+                all
+            });
         view.lifestyles.sort_by(|a, b| b.efficiency.total_cmp(&a.efficiency).then_with(|| a.name.cmp(&b.name)));
         view.coins = CoinsView::of(world, &coins);
         view.goods = ResourceAmountView::listed(world, &goods);
