@@ -20,8 +20,7 @@ pub struct SupplyView {
     pub uses: u32,
     /// How much of that its households buy.
     pub household_uses: u32,
-    /// What its buildings make with the workers and efficiency they have today, a harvest spread over the
-    /// whole year.
+    /// What its buildings make at their pace (`pace_a_day`), a harvest spread over the whole year.
     pub makes: u32,
     /// What other towns are agreed to send it a day, and what came in a day of late (`AgreementDeliveries`).
     pub imports: u32,
@@ -50,7 +49,7 @@ impl SupplyView {
         let year = world.resource::<Calendar>().year_days();
         let mut makes: BTreeMap<Entity, f32> = BTreeMap::new();
         for building in buildings() {
-            for (resource, amount) in made_a_day(world, building, year).unwrap_or_default() {
+            for (resource, amount) in pace_a_day(world, building, year).unwrap_or_default() {
                 *makes.entry(resource).or_default() += amount;
             }
         }
@@ -101,12 +100,13 @@ impl SupplyView {
     }
 }
 
-/// What a building makes a day if it keeps working as well as today: its batches, or its one harvest a year,
-/// spread evenly over the days. `None` if it makes nothing.
-fn made_a_day(world: &World, building: Entity, year: u32) -> Option<Vec<(Entity, f32)>> {
+/// What a building makes a day at its pace: its batches, at the work done a day over its last cycle, or its
+/// one harvest a year at today's work, spread evenly over the days. `None` if it makes nothing.
+pub(crate) fn pace_a_day(world: &World, building: Entity, year: u32) -> Option<Vec<(Entity, f32)>> {
     let b = world.get_entity(building).ok()?;
     let kind = world.get_entity(b.get::<BuildingOfKind>()?.0).ok()?;
-    let work = b.get::<BuildingStaff>()?.share() * b.get::<BuildingEfficiency>().map_or(1.0, |e| e.0);
+    let today = || b.get::<BuildingStaff>().map_or(0.0, |s| s.share()) * b.get::<BuildingEfficiency>().map_or(1.0, |e| e.0);
+    let work = b.get::<BuildingCycle>().map_or_else(today, |c| c.pace());
     let days = kind.get::<BuildingKindPerDays>().map_or(year, |d| d.0);
     let batches = b.get::<BuildingCount>()?.0 as f32 * work / days as f32;
     Some(kind.get::<BuildingKindProduces>()?.0.iter().map(|a| (a.resource, a.amount as f32 * batches)).collect())

@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
 import type { AgreementView, BuildingStatsView, BuildingView, LandGroundView } from "@/types";
-import { formatAmounts, formatCoins, formatNextBatch, formatNumber, formatPeriod } from "@/utils/format";
+import { formatAmounts, formatCoins, formatNextBatch, formatNumber, formatPace, formatPeriod } from "@/utils/format";
 import type { StoreRow, TradeGood } from "@/utils/settlement";
 import AgreementList from "../../level-1/AgreementList/AgreementList";
 import FactList from "../../level-1/FactList/FactList";
@@ -92,6 +92,7 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
               <FactList
                 facts={[
                   ["Made", played ? formatAmounts(played.produced) : "–"],
+                  ["Pace", played && production.perDays !== null ? formatPace(production.pace, played.days) : null],
                   ["Used", played && played.consumed.length > 0 ? formatAmounts(played.consumed) : null],
                   ["Supplies", supplied === null ? null : `${Math.floor(supplied * 100)}% of what it needs`],
                   ["Land", acres !== null && ground ? `${formatNumber(acres)} of ${formatNumber(ground.acres)} acres of ${ground.name.toLowerCase()}` : null],

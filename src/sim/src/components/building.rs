@@ -124,6 +124,11 @@ impl BuildingCycle {
         self.work.push_back(work);
     }
 
+    /// The work done a day on average over the last cycle: the pace its batches come in at.
+    pub fn pace(&self) -> f32 {
+        self.work.iter().sum::<f32>() / self.work.len() as f32
+    }
+
     /// How many of `count` buildings finish a batch `ahead` days from the current day (0: on it).
     /// Over a cycle each finishes exactly once.
     pub fn due(&self, count: u32, ahead: u32) -> u32 {

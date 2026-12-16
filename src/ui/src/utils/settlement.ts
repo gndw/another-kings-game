@@ -150,12 +150,16 @@ export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, s
     if (b.production.ready === 0) return fine(`sows ${inDays(b.production.daysLeft)}`);
     if (b.production.harvestDaysLeft === null) return fine(`harvest ${inDays(b.production.daysLeft)}`);
   }
+  // Batches come in only now and then, so they show at their pace; a harvest as it comes in.
+  const week = (aDay: { name: string; amount: number }[]) =>
+    aDay.map((g) => ({ name: g.name, amount: Math.round(g.amount * 7) })).filter((g) => g.amount > 0).map((g) => `+${formatNumber(g.amount)} ${g.name.toLowerCase()}`).join(", ");
+  if (b.production?.perDays) {
+    const pace = week(b.production.pace);
+    return pace ? fine(`${pace} a week`) : problem("nothing made");
+  }
   if (!stats || stats.days === 0) return fine("");
-  const made = stats.produced.map((g) => `+${formatNumber(Math.round((g.amount * 7) / stats.days))} ${g.name.toLowerCase()}`);
-  if (made.length > 0) return fine(`${made.join(", ")} a week`);
-  // Until a whole cycle is recorded, its first batch may not be due yet.
-  if (b.production?.perDays && stats.days < b.production.perDays) return fine(`next batch ${inDays(b.production.daysLeft)}`);
-  return problem("nothing made");
+  const made = week(stats.produced.map((g) => ({ ...g, amount: g.amount / stats.days })));
+  return made ? fine(`${made} a week`) : problem("nothing made");
 };
 
 /** What is wrong in a town, most pressing first; empty if all is well. */

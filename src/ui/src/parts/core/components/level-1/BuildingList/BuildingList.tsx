@@ -1,5 +1,5 @@
 import type { BuildingStatsView, BuildingView } from "@/types";
-import { formatAmounts as amounts, formatChange, formatCoins, formatNextBatch, formatNumber } from "@/utils/format";
+import { formatAmounts as amounts, formatChange, formatCoins, formatNextBatch, formatNumber, formatPace } from "@/utils/format";
 import CoinAmounts from "../CoinAmounts/CoinAmounts";
 import StockpileCard from "../StockpileCard/StockpileCard";
 
@@ -13,6 +13,7 @@ interface BuildingListProps {
 const describeStats = (b: BuildingView, s: BuildingStatsView): string[] => {
   const lines: string[] = [];
   if (b.production) lines.push(`Made: ${amounts(s.produced)}`);
+  if (b.production?.perDays && s.days > 0) lines.push(`Pace: ${formatPace(b.production.pace, s.days)}`);
   if (s.consumed.length > 0) lines.push(`Used: ${amounts(s.consumed)}`);
   if (b.retails) {
     const limit = s.moved ? `${formatNumber(s.moved.used)}/${formatNumber(s.moved.capacity)} goods` : amounts(s.sold);

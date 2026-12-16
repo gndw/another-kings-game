@@ -1,4 +1,4 @@
-import type { BuildingStatsView, CoinsView, ProductionView, ResourceAmountView } from "@/types";
+import type { BuildingStatsView, CoinsView, ProductionView, ResourceAmountView, ResourceRateView } from "@/types";
 
 /** A whole number with thousands separators, e.g. `17,000`. */
 export const formatNumber = (n: number): string => n.toLocaleString("en-US");
@@ -20,6 +20,10 @@ export const formatDate = (year: number, monthName: string, day: number): string
 
 /** Amounts as `1,200 Crop, 300 Wood`, or `nothing` without any. */
 export const formatAmounts = (list: ResourceAmountView[]): string => list.map((a) => `${formatNumber(a.amount)} ${a.name}`).join(", ") || "nothing";
+
+/** What a building makes over `days` at its `pace`, such as "1,400 wood". */
+export const formatPace = (pace: ResourceRateView[], days: number): string =>
+  formatAmounts(pace.map((g) => ({ ...g, amount: Math.round(g.amount * days) })));
 
 /** A number of days, as `5 days`. */
 export const formatDays = (days: number): string => `${formatNumber(days)} day${days === 1 ? "" : "s"}`;

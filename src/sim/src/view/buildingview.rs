@@ -7,6 +7,7 @@ use serde::Serialize;
 use crate::components::*;
 use crate::resources::{Calendar, GameDate};
 use crate::systems::{overflow, rot_speed};
+use super::supplyview::pace_a_day;
 use super::{CoinsView, ResourceAmountView, ResourceRefView, StockpileView};
 
 /// A short reference to a kind of building, with what it produces.
@@ -171,6 +172,17 @@ pub struct ProductionView {
     /// For a seasonal building, the next sowing or first day of harvest.
     pub day: Option<u32>,
     pub month_name: Option<String>,
+    /// What it makes a day at its pace (`pace_a_day`), not rounded, as batches come in only now and then.
+    pub pace: Vec<ResourceRateView>,
+}
+
+/// An amount of a resource a day, not rounded.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResourceRateView {
+    pub id: String,
+    pub name: String,
+    pub amount: f32,
 }
 
 /// Some workers of one population class.
@@ -212,7 +224,7 @@ impl ProductionView {
             let days_left = (1..=per_days).find(|&ahead| cycle.due(count, ahead) > 0)?;
             let ready = cycle.due(count, days_left);
             let expected = amounts(ready, cycle.share(days_left, work));
-            return Some(ProductionView { per_days: Some(per_days), days_left, ready, expected, harvest_days_left: None, day: None, month_name: None });
+            return Some(ProductionView { per_days: Some(per_days), days_left, ready, expected, harvest_days_left: None, day: None, month_name: None, pace: Vec::new() });
         }
 
         // By season: the next day of harvest, the start of it, or the next sowing if nothing grows.
@@ -239,6 +251,7 @@ impl ProductionView {
             harvest_days_left,
             day: Some(date.day),
             month_name: calendar.month(date.month).map(|m| m.name.clone()),
+            pace: Vec::new(),
         })
     }
 }
@@ -290,7 +303,12 @@ impl BuildingView {
             trades: kind.contains::<BuildingKindTradingHall>(),
             wagons: kind.get::<BuildingKindWagons>().map(|w| WagonsView::of(world, b.id(), w.capacity)),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
-            production: ProductionView::of(world, kind, count, work, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()),
+            production: ProductionView::of(world, kind, count, work, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()).map(|p| {
+                let year = world.resource::<Calendar>().year_days();
+                let pace = pace_a_day(world, building, year).unwrap_or_default().into_iter();
+                let pace = pace.filter_map(|(r, amount)| ResourceRefView::of(world, r).map(|r| ResourceRateView { id: r.id, name: r.name, amount }));
+                ProductionView { pace: pace.collect(), ..p }
+            }),
             supplied: b.get::<BuildingSupplied>().map(|s| s.0),
             workers: kind
                 .get::<BuildingKindWorkers>()

@@ -23,6 +23,13 @@ export interface ResourceAmountView {
   amount: number;
 }
 
+/** An amount of a resource a day, not rounded. */
+export interface ResourceRateView {
+  id: string;
+  name: string;
+  amount: number;
+}
+
 /** Some coins of one currency (`currencies.ron`). Lists of them have the most valuable first. */
 export interface CoinsView {
   id: string;
@@ -62,6 +69,8 @@ export interface ProductionView {
   /** For a seasonal building, the next sowing or first day of harvest. */
   day: number | null;
   monthName: string | null;
+  /** What it makes a day at its pace: for batches, at the work done a day over its last cycle; for a crop, at today's work, the harvest spread over the year. */
+  pace: ResourceRateView[];
 }
 
 /** How many days of its needs a town keeps in reserve, which the player sets. */
