@@ -105,17 +105,6 @@ impl Simulation {
         true
     }
 
-    /// Keep `percent` of a settlement's storehouses for one resource alone, or as much of it as the other resources
-    /// leave; 0 keeps none. Returns whether there are such a settlement and resource.
-    pub fn set_storage_share(&mut self, settlement_id: &str, resource_id: &str, percent: u32) -> bool {
-        let mut resources = self.world.query::<(Entity, &components::ResourceId)>();
-        let resource = resources.iter(&self.world).find(|(_, id)| id.0 == resource_id).map(|(r, _)| r);
-        let (Some(keeper), Some(resource)) = (self.keeper(settlement_id), resource) else { return false };
-        let Some(mut shares) = self.world.get_mut::<components::BuildingStorageShares>(keeper) else { return false };
-        shares.set(resource, percent);
-        true
-    }
-
     /// Agree that the settlement `from_id` sends `to_id` `rate` of `resource_id` a day (at least 1), or change the rate
     /// of the agreement they already have for it. Returns its id; `None` if there are no such two settlements and
     /// resource.

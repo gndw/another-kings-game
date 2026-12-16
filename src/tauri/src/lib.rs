@@ -104,12 +104,6 @@ fn set_reserve_days(state: tauri::State<'_, GameState>, settlement_id: String, d
     state.0.lock().expect("simulation lock poisoned").set_reserve_days(&settlement_id, days)
 }
 
-/// Keep a percentage of a settlement's storehouses for one resource alone, at most what the others leave.
-#[tauri::command]
-fn set_storage_share(state: tauri::State<'_, GameState>, settlement_id: String, resource_id: String, percent: u32) -> bool {
-    state.0.lock().expect("simulation lock poisoned").set_storage_share(&settlement_id, &resource_id, percent)
-}
-
 /// Every trade agreement and every wagon.
 #[tauri::command]
 fn get_trade(state: tauri::State<'_, GameState>) -> TradeView {
@@ -220,7 +214,6 @@ pub fn run() {
             get_lands,
             get_settlements,
             set_reserve_days,
-            set_storage_share,
             get_trade,
             make_agreement,
             set_agreement_rate,

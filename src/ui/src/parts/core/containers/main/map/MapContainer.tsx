@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { useDay } from "@/hooks/useDay";
 import { useHoverPanel } from "@/hooks/useHoverPanel";
-import { endAgreement, getMap, getSettlements, getTrade, getWeekStats, makeAgreement, setAgreementRate, setReserveDays, setStorageShare } from "@/services/sim-service";
+import { endAgreement, getMap, getSettlements, getTrade, getWeekStats, makeAgreement, setAgreementRate, setReserveDays } from "@/services/sim-service";
 import { settlementWarnings, storeRows, tradeDemand, tradeSurplus } from "@/utils/settlement";
 import { agreementsOf } from "@/utils/trade";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
@@ -90,7 +90,6 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
             onSetAgreementRate={(id, rate) => reloadAfter(setAgreementRate(id, rate))}
             onEndAgreement={(id) => reloadAfter(endAgreement(id))}
             onSetReserveDays={(days) => reloadAfter(setReserveDays(settlement.id, days))}
-            onSetStorageShare={(resourceId, percent) => reloadAfter(setStorageShare(settlement.id, resourceId, percent))}
             onEditing={buildingPanel.setEditing}
             onMouseEnter={buildingPanel.enterPanel}
             onMouseLeave={buildingPanel.leave}

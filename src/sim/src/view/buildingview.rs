@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use crate::components::*;
 use crate::resources::{Calendar, GameDate};
-use crate::systems::{overflow, rot_speed};
+use crate::systems::{kept_rooms, overflow, rot_speed};
 use super::supplyview::pace_a_day;
 use super::{CoinsView, ResourceAmountView, ResourceRefView, StockpileView};
 
@@ -46,8 +46,6 @@ pub struct BuildingView {
     pub demands: Vec<ResourceAmountView>,
     /// For the same building: the policy on how many days of its needs the town keeps. `None` elsewhere.
     pub reserve: Option<ReserveView>,
-    /// For the same building: the policy on how its room is split, every resource in `resources.ron` order. Empty elsewhere.
-    pub storage_shares: Vec<StorageShareView>,
     /// Whether it is the market, where the town's households buy what they need.
     pub retails: bool,
     /// Whether it is the trading hall, which shows what every town is short of.
@@ -115,43 +113,6 @@ pub struct ReserveView {
     pub days: u32,
     /// The most it can be set to; the least is 1.
     pub max_days: u32,
-}
-
-/// The room kept for one resource alone in a storage building, which the player sets.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct StorageShareView {
-    /// The resource's id and name.
-    pub id: String,
-    pub name: String,
-    /// The percentage of the capacity kept for it; what all of them leave is shared.
-    pub percent: u32,
-    /// The same as an amount.
-    pub room: u32,
-    /// How much of it is held, in its own room or not.
-    pub held: u32,
-}
-
-impl StorageShareView {
-    /// Every resource's, in a building that can hold `capacity`.
-    fn all(world: &World, shares: &BuildingStorageShares, stockpile: &BuildingStockpile, capacity: u32) -> Vec<Self> {
-        let mut resources: Vec<(ResourceOrder, Entity)> =
-            world.iter_entities().filter_map(|e| Some((*e.get::<ResourceOrder>()?, e.id()))).collect();
-        resources.sort();
-        resources
-            .into_iter()
-            .filter_map(|(_, r)| {
-                let resource = ResourceRefView::of(world, r)?;
-                Some(StorageShareView {
-                    id: resource.id,
-                    name: resource.name,
-                    percent: shares.percent(r),
-                    room: shares.room(r, capacity),
-                    held: stockpile.get(r),
-                })
-            })
-            .collect()
-    }
 }
 
 /// What a building is producing, and what comes in next.
@@ -279,7 +240,7 @@ impl BuildingView {
             acres: kind.get::<BuildingKindAcres>().map(|a| a.0 * count),
             capacity: kind.get::<BuildingKindCapacity>().map(|c| c.0 * count),
             stockpile: kind.get::<BuildingKindCapacity>().zip(b.get::<BuildingStockpile>()).map(|(c, s)| {
-                StockpileView::new(world, c.0 * count, &s.0)
+                StockpileView::new(world, c.0 * count, &s.0, &kept_rooms(c.0 * count, b.get::<BuildingReserves>()))
             }),
             rot_speed: b.contains::<BuildingRot>().then(|| rot_speed(work)),
             overflow_losses: kind
@@ -287,7 +248,7 @@ impl BuildingView {
                 .zip(kind.get::<BuildingKindOverflowLoss>())
                 .zip(b.get::<BuildingStockpile>())
                 .map(|((capacity, loss), stockpile)| {
-                    let outside = overflow(stockpile, capacity.0 * count, b.get::<BuildingStorageShares>(), b.get::<BuildingProvisions>());
+                    let outside = overflow(stockpile, capacity.0 * count, b.get::<BuildingReserves>(), b.get::<BuildingProvisions>());
                     let losses = outside.into_iter().map(|(r, n)| (r, (n * loss.0).round() as u32)).filter(|&(_, n)| n > 0).collect();
                     ResourceAmountView::listed(world, &losses)
                 })
@@ -296,12 +257,6 @@ impl BuildingView {
             reserve: b
                 .get::<BuildingReserveDays>()
                 .map(|d| ReserveView { days: d.0, max_days: world.resource::<Calendar>().year_days() }),
-            storage_shares: kind
-                .get::<BuildingKindCapacity>()
-                .zip(b.get::<BuildingStorageShares>())
-                .zip(b.get::<BuildingStockpile>())
-                .map(|((capacity, shares), stockpile)| StorageShareView::all(world, shares, stockpile, capacity.0 * count))
-                .unwrap_or_default(),
             retails: kind.contains::<BuildingKindMarketplace>(),
             trades: kind.contains::<BuildingKindTradingHall>(),
             wagons: kind.get::<BuildingKindWagons>().map(|w| WagonsView::of(world, b.id(), w.capacity)),

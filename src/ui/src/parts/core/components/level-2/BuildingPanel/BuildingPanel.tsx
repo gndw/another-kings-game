@@ -10,7 +10,6 @@ import Section from "../../level-1/Section/Section";
 import StockpileCard from "../../level-1/StockpileCard/StockpileCard";
 import TradeList from "../../level-1/TradeList/TradeList";
 import WarningText from "../../level-1/WarningText/WarningText";
-import StorageSplit from "../StorageSplit/StorageSplit";
 
 /** The most a day an agreement can be set to. */
 const MAX_RATE = 100000;
@@ -38,7 +37,6 @@ interface BuildingPanelProps {
   onEndAgreement: (agreementId: string) => void;
   onSetReserveDays: (days: number) => void;
   /** Keep a percentage of its room for one resource alone. */
-  onSetStorageShare: (resourceId: string, percent: number) => void;
   /** Whether the player is typing in it. */
   onEditing: (isEditing: boolean) => void;
   onMouseEnter: () => void;
@@ -49,9 +47,9 @@ interface BuildingPanelProps {
  * A building up close, beside the land panel: what it is for, who works there, what it makes, sells or holds, and the policies the player sets for it.
  * The space around the card counts as part of it, so the mouse can cross over from the land panel.
  */
-const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onAgreeToSend, onAgreeToGet, onSetAgreementRate, onEndAgreement, onSetReserveDays, onSetStorageShare, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
+const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onAgreeToSend, onAgreeToGet, onSetAgreementRate, onEndAgreement, onSetReserveDays, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
 
-  const { stockpile, reserve, demands, overflowLosses, storageShares, staffNeeded, production, supplied, acres, retails, trades, wagons } = building;
+  const { stockpile, reserve, demands, overflowLosses, staffNeeded, production, supplied, acres, retails, trades, wagons } = building;
   // Before the first day has passed there is nothing to add up.
   const played = stats && stats.days > 0 ? stats : null;
   // The same as on its line in the land panel: the average of the last week.
@@ -179,14 +177,6 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
                     <WarningText key={d.id}>Short of it by {formatAmounts([d])}{describeDaysLeft(d.id)}</WarningText>
                   ))}
                 </PolicyCard>
-                {stockpile && storageShares.length > 0 && (
-                  <PolicyCard
-                    title="Storage segregation"
-                    description="Room kept for one good alone. What doesn't fit there goes into the shared room, and what doesn't fit there either lies outside and is soon lost."
-                  >
-                    <StorageSplit shares={storageShares} capacity={stockpile.capacity} onSetShare={onSetStorageShare} onEditing={onEditing} />
-                  </PolicyCard>
-                )}
               </div>
             </Section>
           )}

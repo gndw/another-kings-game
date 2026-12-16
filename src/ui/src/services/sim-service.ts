@@ -8,8 +8,6 @@ export const getSettlements = () => invoke<SettlementRowView[]>("get_settlements
 /** Set how many days of its needs a settlement keeps in reserve, from 1 to `ReserveView.maxDays`. */
 export const setReserveDays = (settlementId: string, days: number) => invoke<boolean>("set_reserve_days", { settlementId, days });
 /** Keep a percentage of a settlement's storehouses for one resource alone, at most what the others leave. */
-export const setStorageShare = (settlementId: string, resourceId: string, percent: number) =>
-  invoke<boolean>("set_storage_share", { settlementId, resourceId, percent });
 /** Every trade agreement and every wagon. */
 export const getTrade = () => invoke<TradeView>("get_trade");
 /** Agree that one town sends another `rate` of a resource a day, or change the rate of the agreement they have for it. Resolves to its id. */

@@ -102,19 +102,6 @@ export interface ReserveView {
   maxDays: number;
 }
 
-/** The room kept for one resource alone in a town's storehouses, which the player sets. */
-export interface StorageShareView {
-  /** The resource's id and name. */
-  id: string;
-  name: string;
-  /** The percentage of the capacity kept for it; what all of them leave is shared. */
-  percent: number;
-  /** The same as an amount. */
-  room: number;
-  /** How much of it is held, in its own room or not. */
-  held: number;
-}
-
 /** A building a settlement has built (`settlements.ron` → `buildings`). */
 export interface BuildingView {
   kind: BuildingKindRefView;
@@ -140,8 +127,6 @@ export interface BuildingView {
   demands: ResourceAmountView[];
   /** For the same storehouses: the policy on how many days of its needs the town keeps; null elsewhere. */
   reserve: ReserveView | null;
-  /** For the same storehouses: the policy on how their room is split, every resource; empty elsewhere. */
-  storageShares: StorageShareView[];
   /** Whether it is the market, where the town's households buy what they need. */
   retails: boolean;
   /** Whether it is the trading hall, which shows what every town is short of. */
@@ -190,6 +175,12 @@ export interface StockpileView {
   capacity: number;
   used: number;
   goods: ResourceAmountView[];
+  /** Room kept for the town's reserves, filled or not. */
+  reserveRoom: number;
+  /** Room kept for the town's reserves that their goods don't fill yet; no other good can take it. */
+  reserved: number;
+  /** The same, good by good; only those with some. */
+  reservedGoods: ResourceAmountView[];
 }
 
 /** A ground a land holds (`grounds.ron`), in acres, with the kinds of building that stand on it. */
