@@ -6,7 +6,7 @@
         description: "Holds the kingdom's treasury.",
         is_need_ground: false,
         stewards: true,
-        workers: [(population: "peasant", count: 10, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        workers: [(population: "peasant", count: 10, wage: { "silver": 12 })],
     ),
     (
         id: "market",
@@ -14,7 +14,7 @@
         description: "Where the town's households buy their grain and firewood. When it can't sell enough, people live worse, however full the storehouses are.",
         is_need_ground: false,
         market: (sales_per_day: 1000),
-        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        workers: [(population: "peasant", count: 5, wage: { "silver": 12 })],
     ),
     (
         id: "trading_hall",
@@ -22,7 +22,7 @@
         description: "Where word comes in of who needs what this town has to spare, and who has what it lacks, and where the town agrees to trade with them.",
         is_need_ground: false,
         trades: true,
-        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        workers: [(population: "peasant", count: 5, wage: { "silver": 12 })],
     ),
     (
         id: "carters_yard",
@@ -30,7 +30,7 @@
         description: "Ox-wagons and their carters. They carry what the town agreed to send to other towns, and bring back what others agreed to send it.",
         is_need_ground: false,
         wagons: (count: 5, capacity: 1500),
-        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        workers: [(population: "peasant", count: 5, wage: { "silver": 12 })],
     ),
     (
         id: "farm",
@@ -41,7 +41,7 @@
         acres: 100,
         produces: [(resource: "crop", amount: 12775)],
         season: (sow: (month: 10, day: 1), harvest: (month: 8, day: 1), harvest_days: 31),
-        workers: [(population: "peasant", count: 7, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        workers: [(population: "peasant", count: 7, wage: { "silver": 12 })],
     ),
     (
         id: "pasture",
@@ -52,7 +52,7 @@
         acres: 100,
         produces: [(resource: "livestock", amount: 300)],
         per_days: 30,
-        workers: [(population: "peasant", count: 2, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        workers: [(population: "peasant", count: 2, wage: { "silver": 12 })],
     ),
     (
         id: "logging_camp",
@@ -63,7 +63,7 @@
         acres: 100,
         produces: [(resource: "wood", amount: 2800)],
         per_days: 7,
-        workers: [(population: "peasant", count: 4, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        workers: [(population: "peasant", count: 4, wage: { "silver": 12 })],
     ),
     (
         id: "quarry",
@@ -74,7 +74,7 @@
         acres: 50,
         produces: [(resource: "stone", amount: 7000)],
         per_days: 14,
-        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        workers: [(population: "peasant", count: 5, wage: { "silver": 12 })],
     ),
     (
         id: "iron_mine",
@@ -85,7 +85,7 @@
         acres: 50,
         produces: [(resource: "iron_ore", amount: 2800)],
         per_days: 14,
-        workers: [(population: "peasant", count: 8, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        workers: [(population: "peasant", count: 8, wage: { "silver": 12 })],
     ),
     (
         id: "storehouse",
@@ -94,6 +94,6 @@
         is_need_ground: false,
         capacity: 100000,
         overflow_loss_a_day: 0.05,
-        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+        workers: [(population: "peasant", count: 5, wage: { "silver": 12 })],
     ),
 ]
