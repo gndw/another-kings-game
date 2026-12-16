@@ -1,6 +1,6 @@
 import type { SupplyView } from "@/types";
-import { formatChange, formatNumber } from "@/utils/format";
-import { supplyVerdict } from "@/utils/settlement";
+import { balanceColor, formatChange, formatNumber } from "@/utils/format";
+import { supplyHas } from "@/utils/settlement";
 
 interface SupplyListProps {
   supply: SupplyView[];
@@ -19,7 +19,7 @@ const describeTrade = (s: SupplyView): string =>
 
 /**
  * Each good a town uses: how much a day, how much of it its buildings make, what its agreements bring in less what
- * they send out (resting the mouse on it says what really came and went of late), and whether that is enough.
+ * they send out (resting the mouse on it says what really came and went of late), and what that leaves over or short.
  */
 const SupplyList = ({ supply }: SupplyListProps) => {
 
@@ -34,9 +34,9 @@ const SupplyList = ({ supply }: SupplyListProps) => {
       <span className={`col-start-2 ${HEAD}`}>uses</span>
       <span className={HEAD}>makes</span>
       <span className={HEAD}>trade</span>
-      <span />
+      <span className={HEAD}>balance</span>
       {used.map((s) => {
-        const verdict = supplyVerdict(s);
+        const balance = Math.round(supplyHas(s) - s.uses);
         const trade = s.imports - s.exports;
         const traded = s.imports > 0 || s.exports > 0;
         return (
@@ -47,7 +47,7 @@ const SupplyList = ({ supply }: SupplyListProps) => {
             <span title={traded ? describeTrade(s) : undefined} className={traded ? "cursor-help" : undefined}>
               {traded ? formatChange(trade) : "–"}
             </span>
-            <span className={verdict === "short" ? "font-semibold" : "text-muted-foreground"}>{verdict}</span>
+            <span className={`font-semibold ${balanceColor(balance)}`}>{formatChange(balance)}</span>
           </div>
         );
       })}

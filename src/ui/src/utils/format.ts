@@ -7,12 +7,8 @@ export const formatNumber = (n: number): string => n.toLocaleString("en-US");
 export const formatCoins = (coins: CoinsView[]): string =>
   coins.map((c) => `${formatNumber(c.amount)} ${c.name.toLowerCase()}`).join(", ") || "nothing";
 
-/** Money in one coin, to two decimals at most, e.g. `12.5`. */
-export const formatMoney = (n: number): string => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
-
-/** Money in one coin with its name, shortened when large, e.g. `4.5k gold` or `12.34 gold`. */
-export const formatMoneyShort = (n: number, coin: string): string =>
-  `${n >= 1000 ? formatShort(Math.floor(n)) : formatMoney(Math.floor(n * 100) / 100)} ${coin.toLowerCase()}`;
+/** The Tailwind class for a balance: green above 0, red below, muted at 0. */
+export const balanceColor = (n: number): string => (n > 0 ? "text-gain" : n < 0 ? "text-loss" : "text-muted-foreground");
 
 /** A whole number cut to about three digits, e.g. `1.23m`, `4.3k` or `422k`. Rounded down, so it never shows more than there is. */
 export const formatShort = (n: number): string => {
