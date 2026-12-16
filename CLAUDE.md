@@ -76,7 +76,8 @@ This file holds only what we agreed on: conventions, decisions and workflow. How
 
 ## Branches and pull requests
 
-- Name feature branches `feature/<feature-name>` (e.g. `feature/slim-land-panel`), branched off `feature-dev`, with the PR going back into it.
+- Keep it simple: work and commit straight on `feature-dev`. Don't make a feature branch or open a pull request unless asked.
+- When asked for one, name it `feature/<feature-name>` (e.g. `feature/slim-land-panel`), branched off `feature-dev`, with the PR going back into it.
 - Show notable UI changes as screenshots in the PR description, before and after where it helps.
 - Attach them with `gh`'s own `--attach` (needs gh 2.99.0 or later: check `gh --version`, update with `winget upgrade GitHub.cli`). It uploads images and videos to GitHub; never commit screenshots or push them to a branch. It works on `gh pr create`, `gh pr edit` and `gh pr comment` (and the same for `gh issue`).
 - Put each image where it belongs in the body file as plain Markdown with its local path, `![Land panel, after](shots/panel-after.png)`, and pass the same path to `--attach`, once per file: `gh pr create --base feature-dev --title "…" --body-file pr.md --attach shots/panel-before.png --attach shots/panel-after.png`. `gh` swaps each path for the uploaded URL; a file the body doesn't mention goes at the end (its alt text after a `#`: `--attach 'a.png#Alt text'`).
