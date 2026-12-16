@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
+import { Button } from "@/parts/core/components/ui/button";
 import type { AgreementView, BuildingStatsView, BuildingView, LandGroundView } from "@/types";
 import { formatAmounts, formatCoins, formatNextBatch, formatNumber, formatPace, formatPeriod } from "@/utils/format";
 import type { StoreRow, TradeGood } from "@/utils/settlement";
@@ -32,6 +33,8 @@ interface BuildingPanelProps {
   onDraftToGet: (resourceId: string, townId: string) => void;
   /** Draw up an agreement that the town exports a good through the port of a town (maybe its own). */
   onDraftExport: (resourceId: string, portTownId: string) => void;
+  /** Draw up sending any good the town holds to any town, from the contract itself. */
+  onSendGoods: () => void;
   /** Open an agreement's contract, to change or end it there. */
   onOpenAgreement: (agreement: AgreementView) => void;
   onSetReserveDays: (days: number) => void;
@@ -45,7 +48,7 @@ interface BuildingPanelProps {
  * A building up close, beside the land panel: what it is for, who works there, what it makes, sells or holds, and the policies the player sets for it.
  * The space around the card counts as part of it, so the mouse can cross over from the land panel.
  */
-const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onDraftToSend, onDraftToGet, onDraftExport, onOpenAgreement, onSetReserveDays, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
+const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onDraftToSend, onDraftToGet, onDraftExport, onSendGoods, onOpenAgreement, onSetReserveDays, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
 
   const { stockpile, reserve, demands, overflowLosses, staffNeeded, production, supplied, acres, retails, trades, wagons, port } = building;
   // Before the first day has passed there is nothing to add up.
@@ -161,6 +164,9 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
                   settlementId={settlementId}
                   onOpen={onOpenAgreement}
                 />
+                <Button variant="outline" size="xs" className="mt-2 text-xs" onClick={onSendGoods}>
+                  Send goods…
+                </Button>
               </Section>
             </>
           )}

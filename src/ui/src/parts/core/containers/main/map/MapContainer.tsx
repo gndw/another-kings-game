@@ -25,6 +25,8 @@ interface Drafting {
   isExport?: boolean;
   /** The one-time shipment opened, if it is one. */
   shipmentId?: string;
+  /** Drawn up from "Send goods…": a one-time shipment to start with, with the town and good picked on the contract. */
+  isChoosing?: boolean;
 }
 
 interface MapContainerProps {
@@ -112,6 +114,12 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
               onDraftToSend={(resourceId, townId) => draft({ fromId: settlement.id, toId: townId, resourceId })}
               onDraftToGet={(resourceId, townId) => draft({ fromId: townId, toId: settlement.id, resourceId })}
               onDraftExport={(resourceId, portTownId) => draft({ fromId: settlement.id, toId: portTownId, resourceId, isExport: true })}
+              onSendGoods={() => {
+                const others = (settlementRows ?? []).filter((s) => s.id !== settlement.id);
+                const nearest = others.sort((x, y) => (settlement.daysTo[x.id] ?? Infinity) - (settlement.daysTo[y.id] ?? Infinity))[0];
+                const good = settlement.stockpile.goods.find((g) => g.amount > 0);
+                if (nearest && good) draft({ fromId: settlement.id, toId: nearest.id, resourceId: good.id, isChoosing: true });
+              }}
               onOpenAgreement={(a) => draft({ fromId: a.from.id, toId: a.to.id, resourceId: a.resource.id, isExport: a.export, shipmentId: a.once ? a.id : undefined })}
               onSetReserveDays={(days) => reloadAfter(setReserveDays(settlement.id, days))}
               onEditing={buildingPanel.setEditing}
@@ -135,6 +143,16 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
           draft(null);
         }}
         onCancel={() => draft(null)}
+        startOnce={drafting?.isChoosing}
+        choices={
+          drafting?.isChoosing && settlementRows
+            ? {
+                towns: settlementRows.filter((s) => s.id !== drafting.fromId).map((s) => ({ id: s.id, name: s.name })).sort((x, y) => x.name.localeCompare(y.name)),
+                goods: (settlementRows.find((s) => s.id === drafting.fromId)?.stockpile.goods ?? []).filter((g) => g.amount > 0).map((g) => ({ id: g.id, name: g.name })),
+                onPick: (toId, resourceId) => setDrafting({ ...drafting, toId, resourceId }),
+              }
+            : undefined
+        }
       />
     </>
   );

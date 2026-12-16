@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/parts/core/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/parts/core/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/parts/core/components/ui/select";
+import type { ResourceRefView, TownRefView } from "@/types";
 import type { AgreementDraft, AgreementParty } from "@/utils/agreement";
 import { formatDays, formatNumber } from "@/utils/format";
 import NumberStepper from "../../level-1/NumberStepper/NumberStepper";
@@ -15,6 +17,17 @@ interface AgreementContractProps {
   /** End the agreement the contract is about (or cancel the shipment), by its id. */
   onEnd: (agreementId: string) => void;
   onCancel: () => void;
+  /** Start on a one-time shipment rather than every day. */
+  startOnce?: boolean;
+  /** Let the player pick the receiving town and the good on the contract, from these; without it they are fixed. */
+  choices?: AgreementChoices;
+}
+
+/** What the receiving town and the good can be picked from on the contract. */
+export interface AgreementChoices {
+  towns: TownRefView[];
+  goods: ResourceRefView[];
+  onPick: (toId: string, resourceId: string) => void;
 }
 
 /** Days in a month, for what an agreement comes to over one. */
@@ -59,13 +72,13 @@ const Signature = ({ party, role, name = party.name }: { party: AgreementParty; 
 );
 
 /** The body of the contract, made again for each draft so the amount starts at what it suggests. */
-const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel }: AgreementContractProps & { draft: AgreementDraft }) => {
+const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel, startOnce = false, choices }: AgreementContractProps & { draft: AgreementDraft }) => {
 
   const { from, to, resource, short, spare, daysAway, unitPrice, buyerTreasury, current } = draft;
   const exported = draft.export;
   // A one-time shipment already made can only be followed or cancelled; a standing one can be changed.
   const shipment = current?.once ?? null;
-  const [isOnce, setOnce] = useState(shipment !== null);
+  const [isOnce, setOnce] = useState(shipment !== null || startOnce);
   const [rate, setRate] = useState(Math.min(maxRate, Math.max(1, draft.suggested)));
   const [amount, setAmount] = useState(Math.min(maxRate * MONTH, Math.max(1, shipment?.amount ?? draft.suggested * MONTH)));
   const good = resource.name.toLowerCase();
@@ -128,6 +141,32 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel }: AgreementContrac
         </header>
 
         <Clause number="I" title="The goods">
+          {choices && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span>To</span>
+              <Select value={to.id} onValueChange={(id) => choices.onPick(id, resource.id)}>
+                <SelectTrigger size="sm" className="w-40 text-xs" aria-label="To town">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {choices.towns.map((t) => (
+                    <SelectItem key={t.id} value={t.id} className="text-xs">{t.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <span>the good</span>
+              <Select value={resource.id} onValueChange={(id) => choices.onPick(to.id, id)}>
+                <SelectTrigger size="sm" className="w-32 text-xs" aria-label="Good">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {choices.goods.map((g) => (
+                    <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="flex gap-1">
             {kind("Every day", false)}
             {kind("Once", true)}
@@ -304,11 +343,11 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel }: AgreementContrac
  * how much a day or once (to adjust), how it is carried and paid for, an overview a day and a month or in all, and a
  * button to agree. A shipment already made shows how much of it came, and can only be cancelled.
  */
-const AgreementContract = ({ draft, maxRate, onAgree, onEnd, onCancel }: AgreementContractProps) => (
+const AgreementContract = ({ draft, maxRate, onAgree, onEnd, onCancel, startOnce, choices }: AgreementContractProps) => (
   <Dialog open={draft !== null} onOpenChange={(open) => !open && onCancel()}>
     <DialogContent showCloseButton={false} className="max-w-[calc(100%-2rem)] bg-transparent p-0 ring-0 sm:max-w-xl">
       {draft && (
-        <Contract key={draft.current?.once ? draft.current.id : `${draft.export ? "export:" : ""}${draft.from.id}>${draft.to.id}:${draft.resource.id}`} draft={draft} maxRate={maxRate} onAgree={onAgree} onEnd={onEnd} onCancel={onCancel} />
+        <Contract key={choices ? "choosing" : draft.current?.once ? draft.current.id : `${draft.export ? "export:" : ""}${draft.from.id}>${draft.to.id}:${draft.resource.id}`} draft={draft} maxRate={maxRate} onAgree={onAgree} onEnd={onEnd} onCancel={onCancel} startOnce={startOnce} choices={choices} />
       )}
     </DialogContent>
   </Dialog>
