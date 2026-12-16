@@ -22,6 +22,9 @@ pub struct SupplyView {
     pub household_uses: u32,
     /// What its buildings make at their pace (`pace_a_day`), a harvest spread over the whole year.
     pub makes: u32,
+    /// What its buildings that are turned on would make with all their workers at full health (work 1), to set
+    /// `makes` against.
+    pub potential: u32,
     /// What other towns are agreed to send it a day, and what came in a day of late (`AgreementDeliveries`).
     pub imports: u32,
     pub imported: f32,
@@ -51,6 +54,14 @@ impl SupplyView {
         for building in buildings() {
             for (resource, amount) in pace_a_day(world, building, year).unwrap_or_default() {
                 *makes.entry(resource).or_default() += amount;
+            }
+        }
+
+        // What they would make with every worker there, at full health.
+        let mut potential: BTreeMap<Entity, f32> = BTreeMap::new();
+        for building in buildings().filter(|&b| world.get::<BuildingEnabled>(b).is_none_or(|e| e.0)) {
+            for (resource, amount) in batches_a_day(world, building, year, 1.0).unwrap_or_default() {
+                *potential.entry(resource).or_default() += amount;
             }
         }
 
@@ -90,6 +101,7 @@ impl SupplyView {
                     uses,
                     household_uses: world.get::<BuildingNeeds>(keeper).and_then(|n| n.households.get(&resource).copied()).unwrap_or(0),
                     makes,
+                    potential: potential.get(&resource).map_or(0, |p| p.round() as u32),
                     imports: t.imports,
                     imported: t.imported,
                     exports: t.exports,
@@ -104,9 +116,16 @@ impl SupplyView {
 /// one harvest a year at today's work, spread evenly over the days. `None` if it makes nothing.
 pub(crate) fn pace_a_day(world: &World, building: Entity, year: u32) -> Option<Vec<(Entity, f32)>> {
     let b = world.get_entity(building).ok()?;
-    let kind = world.get_entity(b.get::<BuildingOfKind>()?.0).ok()?;
     let today = || b.get::<BuildingStaff>().map_or(0.0, |s| s.share()) * b.get::<BuildingEfficiency>().map_or(1.0, |e| e.0);
     let work = b.get::<BuildingCycle>().map_or_else(today, |c| c.pace());
+    batches_a_day(world, building, year, work)
+}
+
+/// What a building makes a day if `work` is done each day (1: all its workers there, at full health). `None` if it
+/// makes nothing.
+fn batches_a_day(world: &World, building: Entity, year: u32, work: f32) -> Option<Vec<(Entity, f32)>> {
+    let b = world.get_entity(building).ok()?;
+    let kind = world.get_entity(b.get::<BuildingOfKind>()?.0).ok()?;
     let days = kind.get::<BuildingKindPerDays>().map_or(year, |d| d.0);
     let batches = b.get::<BuildingCount>()?.0 as f32 * work / days as f32;
     Some(kind.get::<BuildingKindProduces>()?.0.iter().map(|a| (a.resource, a.amount as f32 * batches)).collect())

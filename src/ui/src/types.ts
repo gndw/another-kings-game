@@ -331,6 +331,8 @@ export interface SupplyView {
   householdUses: number;
   /** What its buildings make as well staffed as today, a harvest spread over the whole year. */
   makes: number;
+  /** What its buildings that are on would make with all their workers at full health. */
+  potential: number;
   /** What other towns are agreed to send it a day, and what came in a day of late. */
   imports: number;
   imported: number;
