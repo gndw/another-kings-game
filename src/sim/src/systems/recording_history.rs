@@ -30,6 +30,8 @@ pub fn recording_history(
                 add(&mut day.sold, goods);
                 day.earned += money;
             }
+            Action::Exported { goods, .. } => add(&mut day.exported, goods),
+            Action::Imported { goods, .. } => add(&mut day.imported, goods),
             _ => {}
         }
     }

@@ -51,6 +51,8 @@ pub struct BuildingView {
     pub retails: bool,
     /// Whether it is the trading hall, which shows what every town is short of.
     pub trades: bool,
+    /// For the Carters' Yard: its wagons and what they do. `None` elsewhere.
+    pub wagons: Option<WagonsView>,
     /// The coins the kingdom holds, in the steward's office; `None` elsewhere.
     pub treasury: Option<Vec<CoinsView>>,
     /// What it is producing; `None` if it produces nothing.
@@ -64,6 +66,45 @@ pub struct BuildingView {
     pub staff_needed: u32,
     /// What it is for.
     pub description: String,
+}
+
+/// The wagons of a Carters' Yard.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WagonsView {
+    pub count: u32,
+    /// How much each carries.
+    pub capacity: u32,
+    /// How many it has the carters for, if it is on.
+    pub usable: u32,
+    /// How many are on the road.
+    pub out: u32,
+    /// How full they went on their last trips, from 0 to 1, on average; `None` before any trip.
+    pub filled: Option<f32>,
+}
+
+impl WagonsView {
+    /// The wagons of the yard `yard`, each carrying `capacity`.
+    fn of(world: &World, yard: Entity, capacity: u32) -> Self {
+        let b = world.entity(yard);
+        let share = b.get::<BuildingStaff>().map_or(0.0, |s| s.share());
+        let on = b.get::<BuildingEnabled>().is_none_or(|e| e.0);
+        let wagons = world.try_query::<(&WagonYard, &WagonTrip, &WagonLegs)>();
+        let (mut count, mut out, mut loaded, mut legs) = (0, 0, 0u64, 0u64);
+        for (_, trip, last) in wagons.iter().flat_map(|q| q.iter_manual(world)).filter(|(y, ..)| y.0 == yard) {
+            count += 1;
+            out += !matches!(trip, WagonTrip::Home) as u32;
+            loaded += last.0.iter().map(|l| l.loaded as u64).sum::<u64>();
+            legs += last.0.len() as u64;
+        }
+        WagonsView {
+            count,
+            capacity,
+            usable: if on { (count as f32 * share).floor() as u32 } else { 0 },
+            out,
+            filled: (legs > 0).then(|| loaded as f32 / (legs * capacity as u64) as f32),
+        }
+    }
 }
 
 /// How many days of its needs a town keeps in reserve, which the player sets.
@@ -247,6 +288,7 @@ impl BuildingView {
                 .unwrap_or_default(),
             retails: kind.contains::<BuildingKindMarketplace>(),
             trades: kind.contains::<BuildingKindTradingHall>(),
+            wagons: kind.get::<BuildingKindWagons>().map(|w| WagonsView::of(world, b.id(), w.capacity)),
             treasury: b.get::<BuildingTreasury>().map(|t| CoinsView::of(world, &t.0)),
             production: ProductionView::of(world, kind, count, work, b.get::<BuildingCycle>(), b.get::<BuildingCrop>()),
             supplied: b.get::<BuildingSupplied>().map(|s| s.0),

@@ -23,6 +23,21 @@ pub struct SupplyView {
     /// What its buildings make with the workers and efficiency they have today, a harvest spread over the
     /// whole year.
     pub makes: u32,
+    /// What other towns are agreed to send it a day, and what came in a day of late (`AgreementDeliveries`).
+    pub imports: u32,
+    pub imported: f32,
+    /// What it is agreed to send other towns a day, and what reached them a day of late.
+    pub exports: u32,
+    pub exported: f32,
+}
+
+/// What a town trades of one good a day: agreed and come in, each way.
+#[derive(Debug, Clone, Copy, Default)]
+struct Traded {
+    imports: u32,
+    imported: f32,
+    exports: u32,
+    exported: f32,
 }
 
 impl SupplyView {
@@ -40,23 +55,46 @@ impl SupplyView {
             }
         }
 
-        // What it uses of each, also of what it only makes.
+        // What its agreements bring in and send out.
+        let mut traded: BTreeMap<Entity, Traded> = BTreeMap::new();
+        let agreements = world.try_query::<(&AgreementFrom, &AgreementTo, &AgreementGood, &AgreementRate, &AgreementDeliveries)>();
+        for (from, to, good, rate, deliveries) in agreements.iter().flat_map(|q| q.iter_manual(world)) {
+            let t = traded.entry(good.0).or_default();
+            if to.0 == settlement {
+                t.imports += rate.0;
+                t.imported += deliveries.a_day();
+            }
+            if from.0 == settlement {
+                t.exports += rate.0;
+                t.exported += deliveries.a_day();
+            }
+        }
+
+        // What it uses of each, also of what it only makes or trades.
         let mut uses = world.get::<BuildingNeeds>(keeper).map(|n| n.total()).unwrap_or_default();
-        for &resource in makes.keys() {
+        for &resource in makes.keys().chain(traded.keys()) {
             uses.entry(resource).or_default();
         }
-        let mut goods: Vec<(Entity, u32, u32)> =
-            uses.into_iter().map(|(r, n)| (r, n, makes.get(&r).map_or(0, |m| m.round() as u32))).filter(|&(_, n, m)| n > 0 || m > 0).collect();
+        let mut goods: Vec<(Entity, u32, u32)> = uses
+            .into_iter()
+            .map(|(r, n)| (r, n, makes.get(&r).map_or(0, |m| m.round() as u32)))
+            .filter(|&(r, n, m)| n > 0 || m > 0 || traded.contains_key(&r))
+            .collect();
         goods.sort_by_key(|&(r, ..)| world.get::<ResourceOrder>(r).copied());
         goods.into_iter()
             .filter_map(|(resource, uses, makes)| {
                 let r = ResourceRefView::of(world, resource)?;
+                let t = traded.get(&resource).copied().unwrap_or_default();
                 Some(SupplyView {
                     id: r.id,
                     name: r.name,
                     uses,
                     household_uses: world.get::<BuildingNeeds>(keeper).and_then(|n| n.households.get(&resource).copied()).unwrap_or(0),
                     makes,
+                    imports: t.imports,
+                    imported: t.imported,
+                    exports: t.exports,
+                    exported: t.exported,
                 })
             })
             .collect()

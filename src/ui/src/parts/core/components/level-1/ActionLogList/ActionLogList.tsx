@@ -19,6 +19,10 @@ const describe = (e: ActionLogEntryView): { tag: string; subject: string } => {
       return { tag: "Paid", subject: `${e.building} wages` };
     case "retailed":
       return { tag: "Sold", subject: "to households" };
+    case "exported":
+      return { tag: "Sent", subject: `by wagon to ${e.town ?? "another town"}` };
+    case "imported":
+      return { tag: "Got", subject: `by wagon from ${e.town ?? "another town"}` };
   }
 };
 

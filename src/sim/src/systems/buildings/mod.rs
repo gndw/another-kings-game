@@ -1,5 +1,6 @@
 //! The systems of buildings: those of any kind here, those of one kind in its folder.
 
+mod carters_yard;
 mod consuming_resources;
 mod farm;
 mod market;
@@ -10,6 +11,7 @@ mod renewing_logistics;
 mod staffing_buildings;
 mod storehouse;
 
+pub use carters_yard::*;
 pub use consuming_resources::*;
 pub use farm::*;
 pub use market::*;

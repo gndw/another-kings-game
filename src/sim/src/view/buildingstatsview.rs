@@ -22,6 +22,9 @@ pub struct BuildingStatsView {
     pub consumed: Vec<ResourceAmountView>,
     /// What rotted in it or was lost for lack of room; empty if it stores nothing.
     pub rotted: Vec<ResourceAmountView>,
+    /// What wagons took out of it to other towns and brought into it; empty but where the town keeps its reserves.
+    pub exported: Vec<ResourceAmountView>,
+    pub imported: Vec<ResourceAmountView>,
     /// What the market sold to households, for `earned`.
     pub sold: Vec<ResourceAmountView>,
     pub earned: Vec<CoinsView>,
@@ -89,6 +92,8 @@ impl BuildingStatsView {
             produced: total(|d| &d.produced),
             consumed: total(|d| &d.consumed),
             rotted: total(|d| &d.rotted),
+            exported: total(|d| &d.exported),
+            imported: total(|d| &d.imported),
             sold: total(|d| &d.sold),
             earned: CoinsView::of_sum(world, recent.clone().map(|d| d.earned).sum()),
             moved: b.contains::<BuildingLogistics>().then(|| MovedView {

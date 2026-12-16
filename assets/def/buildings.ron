@@ -19,9 +19,17 @@
     (
         id: "trading_hall",
         name: "Trading Hall",
-        description: "Where word comes in of who needs what this town has to spare, and who has what it lacks.",
+        description: "Where word comes in of who needs what this town has to spare, and who has what it lacks, and where the town agrees to trade with them.",
         is_need_ground: false,
         trades: true,
+        workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
+    ),
+    (
+        id: "carters_yard",
+        name: "Carters' Yard",
+        description: "Ox-wagons and their carters. They carry what the town agreed to send to other towns, and bring back what others agreed to send it.",
+        is_need_ground: false,
+        wagons: (count: 5, capacity: 1500),
         workers: [(population: "peasant", count: 5, wage: { "gold": 1, "silver": 1, "copper": 5 })],
     ),
     (

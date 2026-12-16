@@ -115,6 +115,8 @@ export interface BuildingView {
   retails: boolean;
   /** Whether it is the trading hall, which shows what every town is short of. */
   trades: boolean;
+  /** For the Carters' Yard: its wagons and what they do; null elsewhere. */
+  wagons: WagonsView | null;
   /** The coins the kingdom holds, in the steward's office; null elsewhere. */
   treasury: CoinsView[] | null;
   /** How much of what it consumes it had today, from 0 to 1; null if it consumes nothing. */
@@ -140,6 +142,9 @@ export interface BuildingStatsView {
   consumed: ResourceAmountView[];
   /** What rotted in it or was lost for lack of room; empty if it stores nothing. */
   rotted: ResourceAmountView[];
+  /** What wagons took out to other towns and brought in; empty but for the storehouse that keeps the reserves. */
+  exported: ResourceAmountView[];
+  imported: ResourceAmountView[];
   /** What the market sold to households, for `earned`. */
   sold: ResourceAmountView[];
   earned: CoinsView[];
@@ -293,6 +298,12 @@ export interface SupplyView {
   householdUses: number;
   /** What its buildings make as well staffed as today, a harvest spread over the whole year. */
   makes: number;
+  /** What other towns are agreed to send it a day, and what came in a day of late. */
+  imports: number;
+  imported: number;
+  /** What it is agreed to send other towns a day, and what reached them a day of late. */
+  exports: number;
+  exported: number;
 }
 
 /** A settlement's households, all together. */
@@ -357,7 +368,7 @@ export interface ClockView {
 }
 
 /** What kind of thing happened, in the action log. */
-export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed";
+export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed" | "exported" | "imported";
 
 /** One thing that happened on a land (`get_action_log`), newest first. */
 export interface ActionLogEntryView {
@@ -373,6 +384,85 @@ export interface ActionLogEntryView {
   building: string;
   kind: ActionKind;
   goods: ResourceAmountView[];
-  /** The money paid, for wages and what the market sold. */
+  /** The money paid, for wages, what the market sold and goods bought from another kingdom. */
   money: CoinsView[] | null;
+  /** The name of the other town, for goods sent to it or brought from it. */
+  town: string | null;
+}
+
+/** The wagons of a Carters' Yard. */
+export interface WagonsView {
+  count: number;
+  /** How much each carries. */
+  capacity: number;
+  /** How many it has the carters for, if it is on. */
+  usable: number;
+  /** How many are on the road. */
+  out: number;
+  /** How full they went on their last trips, from 0 to 1, on average; null before any trip. */
+  filled: number | null;
+}
+
+/** A short reference to a settlement. */
+export interface TownRefView {
+  id: string;
+  name: string;
+}
+
+/** Why less comes in than agreed, as of today. */
+export type AgreementShortfall = "none" | "sourceShort" | "noWagons" | "noRoad" | "unpaid";
+
+/** One town sending another an amount of a good each day. */
+export interface AgreementView {
+  /** `"<from>><to>:<resource>"`. */
+  id: string;
+  from: TownRefView;
+  to: TownRefView;
+  resource: ResourceRefView;
+  /** How much is agreed a day. */
+  rate: number;
+  /** How much came in a day, on average over the last `days` days. */
+  deliveredADay: number;
+  /** How many days `deliveredADay` covers: since it was made, up to a month. */
+  days: number;
+  /** How many days the quickest way takes; null if no road leads there. */
+  daysAway: number | null;
+  /** What is owed that no wagon has taken on yet. */
+  owed: number;
+  /** What wagons carry for it now. */
+  inTransit: number;
+  shortfall: AgreementShortfall;
+  /** What the receiving kingdom pays for a day of it, if the towns are of two kingdoms; null within one. */
+  costADay: CoinsView[] | null;
+}
+
+/** One trip of a wagon from a town to the next, and how full it went. */
+export interface WagonLegView {
+  from: string;
+  to: string;
+  loaded: number;
+}
+
+/** An ox-wagon of a Carters' Yard. */
+export interface WagonView {
+  /** `"<home id>#<number>"`. */
+  id: string;
+  number: number;
+  home: TownRefView;
+  capacity: number;
+  /** At home, on the way to `town`, or on the way home from it. */
+  place: "home" | "out" | "back";
+  town: TownRefView | null;
+  /** The day of the trip it is on, out of `days`; 0 at home. */
+  day: number;
+  days: number;
+  cargo: ResourceAmountView[];
+  /** Its last trips, oldest first. */
+  legs: WagonLegView[];
+}
+
+/** Trade between towns (`get_trade`). */
+export interface TradeView {
+  agreements: AgreementView[];
+  wagons: WagonView[];
 }

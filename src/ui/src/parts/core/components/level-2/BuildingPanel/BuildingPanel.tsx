@@ -1,7 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
-import type { BuildingStatsView, BuildingView, LandGroundView } from "@/types";
+import type { AgreementView, BuildingStatsView, BuildingView, LandGroundView } from "@/types";
 import { formatAmounts, formatCoins, formatNextBatch, formatNumber, formatPeriod } from "@/utils/format";
 import type { StoreRow, TradeGood } from "@/utils/settlement";
+import AgreementList from "../../level-1/AgreementList/AgreementList";
 import FactList from "../../level-1/FactList/FactList";
 import NumberStepper from "../../level-1/NumberStepper/NumberStepper";
 import PolicyCard from "../../level-1/PolicyCard/PolicyCard";
@@ -10,6 +11,9 @@ import StockpileCard from "../../level-1/StockpileCard/StockpileCard";
 import TradeList from "../../level-1/TradeList/TradeList";
 import WarningText from "../../level-1/WarningText/WarningText";
 import StorageSplit from "../StorageSplit/StorageSplit";
+
+/** The most a day an agreement can be set to. */
+const MAX_RATE = 100000;
 
 interface BuildingPanelProps {
   building: BuildingView;
@@ -23,6 +27,15 @@ interface BuildingPanelProps {
   surplus: TradeGood[];
   /** For the trading hall: what its town is short of and who has a surplus of it (`tradeDemand`). */
   demand: TradeGood[];
+  /** For the trading hall: the agreements its town sends or gets goods by. */
+  agreements: AgreementView[];
+  /** The id of its town. */
+  settlementId: string;
+  /** Agree that the town sends another `rate` of a good a day, or gets it from it. */
+  onAgreeToSend: (resourceId: string, townId: string, rate: number) => void;
+  onAgreeToGet: (resourceId: string, townId: string, rate: number) => void;
+  onSetAgreementRate: (agreementId: string, rate: number) => void;
+  onEndAgreement: (agreementId: string) => void;
   onSetReserveDays: (days: number) => void;
   /** Keep a percentage of its room for one resource alone. */
   onSetStorageShare: (resourceId: string, percent: number) => void;
@@ -36,9 +49,9 @@ interface BuildingPanelProps {
  * A building up close, beside the land panel: what it is for, who works there, what it makes, sells or holds, and the policies the player sets for it.
  * The space around the card counts as part of it, so the mouse can cross over from the land panel.
  */
-const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, onSetReserveDays, onSetStorageShare, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
+const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onAgreeToSend, onAgreeToGet, onSetAgreementRate, onEndAgreement, onSetReserveDays, onSetStorageShare, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
 
-  const { stockpile, reserve, demands, overflowLosses, storageShares, staffAssigned, staffNeeded, production, supplied, acres, retails, trades } = building;
+  const { stockpile, reserve, demands, overflowLosses, storageShares, staffAssigned, staffNeeded, production, supplied, acres, retails, trades, wagons } = building;
   // Before the first day has passed there is nothing to add up.
   const played = stats && stats.days > 0 ? stats : null;
   // The same as on its line in the land panel: the average of the last week.
@@ -101,12 +114,46 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, onSet
           {trades && (
             <>
               <Section title="Surplus" aside="a day">
-                <TradeList goods={surplus} emptyText="No surplus" noTownsText="No other town is short of it" />
+                <TradeList
+                  goods={surplus}
+                  emptyText="No surplus"
+                  noTownsText="No other town is short of it"
+                  agreeLabel={(good, town, rate) => `Send ${town} ${formatNumber(rate)} ${good} a day`}
+                  onAgree={onAgreeToSend}
+                />
               </Section>
               <Section title="Demand" aside="a day">
-                <TradeList goods={demand} emptyText="Short of nothing" noTownsText="No other town has a surplus" />
+                <TradeList
+                  goods={demand}
+                  emptyText="Short of nothing"
+                  noTownsText="No other town has a surplus"
+                  agreeLabel={(good, town, rate) => `Get ${formatNumber(rate)} ${good} a day from ${town}`}
+                  onAgree={onAgreeToGet}
+                />
+              </Section>
+              <Section title="Agreements" aside="a day">
+                <AgreementList
+                  agreements={agreements}
+                  settlementId={settlementId}
+                  maxRate={MAX_RATE}
+                  onSetRate={onSetAgreementRate}
+                  onEnd={onEndAgreement}
+                  onEditing={onEditing}
+                />
               </Section>
             </>
+          )}
+          {wagons && (
+            <Section title="Wagons">
+              <FactList
+                facts={[
+                  ["Wagons", `${formatNumber(wagons.count)}, ${formatNumber(wagons.capacity)} each`],
+                  ["Carters for", `${formatNumber(wagons.usable)}`],
+                  ["On the road", formatNumber(wagons.out)],
+                  ["Last trips", wagons.filled === null ? "none yet" : `${Math.round(wagons.filled * 100)}% full on average`],
+                ]}
+              />
+            </Section>
           )}
           {stockpile && (
             <Section title="Storage" aside={`${full}% full`}>

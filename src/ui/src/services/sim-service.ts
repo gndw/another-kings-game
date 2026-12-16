@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView } from "../types";
+import type { ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView, TradeView } from "../types";
 
 export const getMap = () => invoke<MapView>("get_map");
 export const getLands = () => invoke<LandRowView[]>("get_lands");
@@ -10,6 +10,14 @@ export const setReserveDays = (settlementId: string, days: number) => invoke<boo
 /** Keep a percentage of a settlement's storehouses for one resource alone, at most what the others leave. */
 export const setStorageShare = (settlementId: string, resourceId: string, percent: number) =>
   invoke<boolean>("set_storage_share", { settlementId, resourceId, percent });
+/** Every trade agreement and every wagon. */
+export const getTrade = () => invoke<TradeView>("get_trade");
+/** Agree that one town sends another `rate` of a resource a day, or change the rate of the agreement they have for it. Resolves to its id. */
+export const makeAgreement = (fromId: string, toId: string, resourceId: string, rate: number) =>
+  invoke<string | null>("make_agreement", { fromId, toId, resourceId, rate });
+export const setAgreementRate = (agreementId: string, rate: number) => invoke<boolean>("set_agreement_rate", { agreementId, rate });
+/** End an agreement; what wagons carry for it still comes in. */
+export const endAgreement = (agreementId: string) => invoke<boolean>("end_agreement", { agreementId });
 export const getKingdoms = () => invoke<KingdomRowView[]>("get_kingdoms");
 /** What happened on a land, newest first (the most recent few hundred entries). */
 export const getActionLog = (landId: string) => invoke<ActionLogEntryView[]>("get_action_log", { landId });

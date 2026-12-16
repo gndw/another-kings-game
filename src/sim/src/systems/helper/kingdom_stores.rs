@@ -24,6 +24,7 @@ pub struct KingdomStores<'w, 's> {
     kinds: Query<'w, 's, &'static BuildingKindCapacity>,
     stockpiles: Query<'w, 's, &'static mut BuildingStockpile>,
     keepers: Query<'w, 's, &'static BuildingNeeds>,
+    reserves: Query<'w, 's, &'static BuildingReserves>,
 }
 
 impl KingdomStores<'_, '_> {
@@ -57,6 +58,12 @@ impl KingdomStores<'_, '_> {
             }
         }
         goods
+    }
+
+    /// What the town's storehouses hold of `resource` above the reserve it keeps for itself: what it can spare.
+    pub fn spare(&self, town: &Town, resource: Entity) -> u32 {
+        let reserve = self.reserves.get(town.keeper).ok().and_then(|r| r.0.get(&resource).copied()).unwrap_or(0);
+        self.held(town, resource).saturating_sub(reserve)
     }
 
     /// What the town's households buy of `resource` a day.

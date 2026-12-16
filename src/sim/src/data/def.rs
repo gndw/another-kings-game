@@ -212,6 +212,9 @@ pub struct BuildingDef {
     /// Whether it is the trading hall, which shows what every town is short of.
     #[serde(default)]
     pub trades: bool,
+    /// For the Carters' Yard: the wagons one keeps, which carry goods between towns.
+    #[serde(default)]
+    pub wagons: Option<WagonsDef>,
     /// What it produces at a time: a batch every `per_days`, or a harvest a year if it has a
     /// `season`. It has exactly one of the two if it produces, else neither.
     #[serde(default)]
@@ -226,6 +229,13 @@ pub struct BuildingDef {
     /// Who works it, from the settlement's households.
     #[serde(default)]
     pub workers: Vec<WorkersDef>,
+}
+
+/// The wagons a building keeps: how many, and how much each carries, all goods together.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct WagonsDef {
+    pub count: u32,
+    pub capacity: u32,
 }
 
 /// A market: how many goods one can sell a day, with all its workers at efficiency 1.
@@ -676,6 +686,9 @@ impl DataDef {
             }
             if b.market.is_some() && !(b.produces.is_empty() && b.consumes.is_empty()) {
                 problems.push(format!("building `{}` is a market, so it can't produce or consume anything", b.id));
+            }
+            if b.wagons.is_some_and(|w| w.count == 0 || w.capacity == 0) {
+                problems.push(format!("building `{}` has `wagons` with a `count` or `capacity` of 0; both must be above 0", b.id));
             }
             if b.stewards && b.market.is_some() {
                 problems.push(format!("building `{}` can't be both a steward's office and a market", b.id));
@@ -1152,6 +1165,9 @@ impl DataDef {
             if b.trades {
                 kind.insert(BuildingKindTradingHall);
             }
+            if let Some(w) = b.wagons {
+                kind.insert(BuildingKindWagons { count: w.count, capacity: w.capacity });
+            }
             if !b.workers.is_empty() {
                 kind.insert(BuildingKindWorkers(groups(&b.workers)));
             }
@@ -1236,6 +1252,15 @@ impl DataDef {
                 if kind.is_some_and(|k| k.capacity.is_some()) {
                     building.insert((BuildingStockpile(stockpile.clone()), BuildingRot::default()));
                 }
+                // Its wagons, all at home and empty.
+                if let Some(w) = kind.and_then(|k| k.wagons) {
+                    let yard = building.id();
+                    for n in 1..=w.count * b.count {
+                        world.spawn((WagonYard(yard), WagonHome(entity), WagonNumber(n), WagonCapacity(w.capacity), WagonCargo::default(), WagonTrip::Home, WagonLegs::default()));
+                    }
+                    building = world.entity_mut(yard);
+                }
+
                 // Nothing is recorded of it yet.
                 building.insert(BuildingHistory { held: stockpile, ..Default::default() });
             }

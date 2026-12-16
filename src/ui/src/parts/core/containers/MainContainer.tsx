@@ -9,6 +9,7 @@ import KingdomsContainer from "./main/kingdoms/KingdomsContainer";
 import LandsContainer from "./main/lands/LandsContainer";
 import SettlementContainer from "./main/settlements/SettlementContainer";
 import SettlementsContainer from "./main/settlements/SettlementsContainer";
+import TradeContainer from "./main/trade/TradeContainer";
 
 /** The game shell. Each screen's container loads its own data through its own sim call. */
 const MainContainer = () => {
@@ -41,6 +42,8 @@ const MainContainer = () => {
         ) : (
           <SettlementsContainer onOpenSettlement={openSettlement} />
         );
+      case "trade":
+        return <TradeContainer />;
     }
   };
 

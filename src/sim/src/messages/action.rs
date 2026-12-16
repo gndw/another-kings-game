@@ -28,6 +28,11 @@ pub enum Action {
     Paid { money: u64 },
     /// The market sold these to the town's households for `money`, all together (`shopping_households`).
     Retailed { goods: Vec<ResourceAmount>, money: u64 },
+    /// Wagons took these out of the storehouse, sent to the settlement `to` (`carting_goods`).
+    Exported { goods: Vec<ResourceAmount>, to: Entity },
+    /// Wagons brought these into the storehouse from the settlement `from`, and its kingdom was paid `money` for them
+    /// (0 within a kingdom, or if it couldn't be paid) (`carting_goods`).
+    Imported { goods: Vec<ResourceAmount>, from: Entity, money: u64 },
 }
 
 impl ActionMessage {

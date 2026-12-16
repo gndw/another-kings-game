@@ -1,5 +1,5 @@
 import type { SupplyView } from "@/types";
-import { formatNumber } from "@/utils/format";
+import { formatChange, formatNumber } from "@/utils/format";
 import { supplyVerdict } from "@/utils/settlement";
 
 interface SupplyListProps {
@@ -8,7 +8,19 @@ interface SupplyListProps {
 
 const HEAD = "text-[10px] text-muted-foreground";
 
-/** Each good a town uses: how much a day, how much of it its buildings make, and whether that is enough. */
+/** What came in and went out of a good of late, against what was agreed, such as "In: 85 a day of 120 agreed". */
+const describeTrade = (s: SupplyView): string =>
+  [
+    s.imports > 0 && `In: ${formatNumber(Math.round(s.imported))} a day of ${formatNumber(s.imports)} agreed`,
+    s.exports > 0 && `Out: ${formatNumber(Math.round(s.exported))} a day of ${formatNumber(s.exports)} agreed`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+/**
+ * Each good a town uses: how much a day, how much of it its buildings make, what its agreements bring in less what
+ * they send out (resting the mouse on it says what really came and went of late), and whether that is enough.
+ */
 const SupplyList = ({ supply }: SupplyListProps) => {
 
   // What it only makes is no matter of whether it has enough.
@@ -18,17 +30,23 @@ const SupplyList = ({ supply }: SupplyListProps) => {
   }
 
   return (
-    <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 gap-y-0.5 text-right tabular-nums">
+    <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-4 gap-y-0.5 text-right tabular-nums">
       <span className={`col-start-2 ${HEAD}`}>uses</span>
       <span className={HEAD}>makes</span>
+      <span className={HEAD}>trade</span>
       <span />
       {used.map((s) => {
         const verdict = supplyVerdict(s);
+        const trade = s.imports - s.exports;
+        const traded = s.imports > 0 || s.exports > 0;
         return (
-          <div key={s.id} className="col-span-4 grid grid-cols-subgrid">
+          <div key={s.id} className="col-span-5 grid grid-cols-subgrid">
             <span className="text-left font-semibold">{s.name}</span>
             <span>{formatNumber(s.uses)}</span>
             <span>{s.makes > 0 ? formatNumber(s.makes) : "–"}</span>
+            <span title={traded ? describeTrade(s) : undefined} className={traded ? "cursor-help" : undefined}>
+              {traded ? formatChange(trade) : "–"}
+            </span>
             <span className={verdict === "short" ? "font-semibold" : "text-muted-foreground"}>{verdict}</span>
           </div>
         );

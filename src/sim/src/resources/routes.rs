@@ -34,6 +34,11 @@ impl Routes {
         Routes(routes)
     }
 
+    /// How many days the quickest way from `from` to `to` takes; `None` if no roads lead there.
+    pub fn days(&self, from: Entity, to: Entity) -> Option<u32> {
+        self.0.get(&(from, to)).copied()
+    }
+
     /// Every settlement that can be reached from `from`, with how many days away it is.
     pub fn from(&self, from: Entity) -> impl Iterator<Item = (Entity, u32)> + '_ {
         self.0.iter().filter(move |((f, _), _)| *f == from).map(|(&(_, to), &days)| (to, days))

@@ -1,5 +1,6 @@
-import type { BuildingStatsView, BuildingView, ResourceAmountView, SettlementRowView, SupplyView } from "@/types";
+import type { AgreementView, BuildingStatsView, BuildingView, ResourceAmountView, SettlementRowView, SupplyView } from "@/types";
 import { formatNumber } from "./format";
+import { isBehind, shortfallText } from "./trade";
 
 /** How full storehouses are, or how much of what it can a market sells, before it is worth a warning. */
 const NEARLY_ALL = 0.95;
@@ -8,10 +9,13 @@ const FEW_DAYS = 15;
 /** How much of what it uses of a good a town must make not to be short of it. */
 const ENOUGH = 0.9;
 
-export type SupplyVerdict = "makes enough" | "short";
+export type SupplyVerdict = "enough" | "short";
 
-/** Whether a town makes what it uses of a good. */
-export const supplyVerdict = (s: SupplyView): SupplyVerdict => (s.makes >= s.uses * ENOUGH ? "makes enough" : "short");
+/** What a town has of a good a day with its agreements: what it makes, and what other towns are agreed to send it, less what it is agreed to send them. */
+export const supplyHas = (s: SupplyView): number => s.makes + s.imports - s.exports;
+
+/** Whether a town has what it uses of a good, from its buildings and its agreements. */
+export const supplyVerdict = (s: SupplyView): SupplyVerdict => (supplyHas(s) >= s.uses * ENOUGH ? "enough" : "short");
 
 /** One resource in a town's storehouses. */
 export interface StoreRow {
@@ -40,13 +44,13 @@ export const storeRows = (settlement: SettlementRowView, stats: BuildingStatsVie
   });
 };
 
-/** What a town is short of, the same goods as its supply says: how much more it uses a day than it makes. */
+/** What a town is short of, the same goods as its supply says: how much more it uses a day than it makes and is agreed to get. */
 export const townDemands = (settlement: SettlementRowView): ResourceAmountView[] =>
-  settlement.supply.filter((s) => supplyVerdict(s) === "short").map((s) => ({ id: s.id, name: s.name, amount: s.uses - s.makes }));
+  settlement.supply.filter((s) => supplyVerdict(s) === "short").map((s) => ({ id: s.id, name: s.name, amount: s.uses - supplyHas(s) }));
 
-/** A town's surplus, what it could export: how much more it makes a day than it uses. */
+/** A town's surplus, what it could still export: how much more it makes a day, with its agreements, than it uses. */
 export const townSurplus = (settlement: SettlementRowView): ResourceAmountView[] =>
-  settlement.supply.filter((s) => s.makes > s.uses).map((s) => ({ id: s.id, name: s.name, amount: s.makes - s.uses }));
+  settlement.supply.filter((s) => supplyHas(s) > s.uses).map((s) => ({ id: s.id, name: s.name, amount: supplyHas(s) - s.uses }));
 
 /** A good a town has a surplus of or is short of, with the other towns it could trade it with; amounts are a day. */
 export interface TradeGood extends ResourceAmountView {
@@ -118,6 +122,13 @@ export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, s
     return fine(`well stocked · sellers ${percent(shareUsed(stats))} busy`);
   }
 
+  // The carters' yard: whether it has carters for its wagons, and how many are on the road.
+  if (b.wagons) {
+    const { count, usable, out, filled } = b.wagons;
+    if (usable < count) return problem(`carters for only ${formatNumber(usable)} of ${formatNumber(count)} wagons`);
+    return fine(`${formatNumber(out)} of ${formatNumber(count)} wagons on the road${filled === null ? "" : ` · ${percent(filled)} full`}`);
+  }
+
   // The trading hall: what the town is short of.
   if (b.trades) return fine(`short of ${townDemands(settlement).map((d) => d.name.toLowerCase()).join(" and ") || "nothing"}`);
 
@@ -148,7 +159,7 @@ export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, s
 };
 
 /** What is wrong in a town, most pressing first; empty if all is well. */
-export const settlementWarnings = (settlement: SettlementRowView, stats: BuildingStatsView[] | null): string[] => {
+export const settlementWarnings = (settlement: SettlementRowView, stats: BuildingStatsView[] | null, agreements: AgreementView[] = []): string[] => {
   const { buildings, stockpile } = settlement;
   const warnings: string[] = [];
 
@@ -162,7 +173,13 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
   const statsOf = (b: BuildingView) => stats?.find((s) => s.kindId === b.kind.id) ?? null;
   const isAtLimit = (b: BuildingView) => b.retails && shareUsed(statsOf(b)) >= NEARLY_ALL;
   for (const s of settlement.supply.filter((s) => supplyVerdict(s) === "short")) {
-    warnings.push(`Short of ${s.name.toLowerCase()}: makes only ${Math.floor((s.makes / s.uses) * 100)}% of what it uses`);
+    const trade = s.imports > 0 || s.exports > 0 ? " with its agreements" : "";
+    warnings.push(`Short of ${s.name.toLowerCase()}: has only ${Math.floor((Math.max(0, supplyHas(s)) / s.uses) * 100)}% of what it uses${trade}`);
+  }
+
+  // Goods agreed to come in that don't.
+  for (const a of agreements.filter((a) => a.to.id === settlement.id && isBehind(a))) {
+    warnings.push(`${a.resource.name} from ${a.from.name} behind: ${shortfallText(a)}`);
   }
 
   // Buildings held back by a lack of workers or supplies, but for those turned off.

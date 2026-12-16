@@ -288,6 +288,9 @@ pub struct BuildingDay {
     /// What rotted in it or was lost for lack of room, if it stores goods.
     pub rotted: BTreeMap<Entity, u32>,
     pub sold: BTreeMap<Entity, u32>,
+    /// What wagons took out of it to other towns, and brought into it from them, if it keeps its town's reserves.
+    pub exported: BTreeMap<Entity, u32>,
+    pub imported: BTreeMap<Entity, u32>,
     /// The money for what it sold, in the smallest coin.
     pub earned: u64,
     /// How much it handled out of how much it could: its `BuildingLogistics`.

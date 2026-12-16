@@ -11,7 +11,7 @@ use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources, StateFiles};
 pub use resources::{ActionLog, Calendar, GameClock, GameDate};
-pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView};
+pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView, TradeView};
 
 /// Owns the ECS world. The UI bridge talks only to this type.
 pub struct Simulation {
@@ -40,6 +40,7 @@ impl Simulation {
                 systems::rotting_stockpiles,
                 systems::consuming_resources,
                 systems::producing_resources,
+                systems::carting_goods,
                 systems::assessing_demands,
                 systems::paying_wages,
                 systems::shopping_households,
@@ -115,6 +116,55 @@ impl Simulation {
         true
     }
 
+    /// Agree that the settlement `from_id` sends `to_id` `rate` of `resource_id` a day (at least 1), or change the rate
+    /// of the agreement they already have for it. Returns its id; `None` if there are no such two settlements and
+    /// resource.
+    pub fn make_agreement(&mut self, from_id: &str, to_id: &str, resource_id: &str, rate: u32) -> Option<String> {
+        let mut resources = self.world.query::<(Entity, &components::ResourceId)>();
+        let resource = resources.iter(&self.world).find(|(_, id)| id.0 == resource_id).map(|(r, _)| r)?;
+        let (from, to) = (self.settlement(from_id)?, self.settlement(to_id)?);
+        if from == to {
+            return None;
+        }
+        let id = format!("{from_id}>{to_id}:{resource_id}");
+        if !self.set_agreement_rate(&id, rate) {
+            self.world.spawn((
+                components::AgreementId(id.clone()),
+                components::AgreementFrom(from),
+                components::AgreementTo(to),
+                components::AgreementGood(resource),
+                components::AgreementRate(rate.max(1)),
+                components::AgreementOwed::default(),
+                components::AgreementDeliveries::default(),
+                components::AgreementShortfall::default(),
+            ));
+        }
+        Some(id)
+    }
+
+    /// Change how much an agreement sends a day (at least 1). Returns whether there is such an agreement.
+    pub fn set_agreement_rate(&mut self, agreement_id: &str, rate: u32) -> bool {
+        let Some(agreement) = self.agreement(agreement_id) else { return false };
+        self.world.entity_mut(agreement).insert(components::AgreementRate(rate.max(1)));
+        true
+    }
+
+    /// End an agreement. What wagons carry for it still comes in. Returns whether there was such an agreement.
+    pub fn end_agreement(&mut self, agreement_id: &str) -> bool {
+        let Some(agreement) = self.agreement(agreement_id) else { return false };
+        self.world.despawn(agreement)
+    }
+
+    fn agreement(&mut self, agreement_id: &str) -> Option<Entity> {
+        let mut agreements = self.world.query::<(Entity, &components::AgreementId)>();
+        agreements.iter(&self.world).find(|(_, id)| id.0 == agreement_id).map(|(a, _)| a)
+    }
+
+    fn settlement(&mut self, settlement_id: &str) -> Option<Entity> {
+        let mut settlements = self.world.query::<(Entity, &components::SettlementId)>();
+        settlements.iter(&self.world).find(|(_, id)| id.0 == settlement_id).map(|(s, _)| s)
+    }
+
     /// The storage building that keeps a settlement's reserves.
     fn keeper(&mut self, settlement_id: &str) -> Option<Entity> {
         let mut settlements = self.world.query::<(&components::SettlementId, &components::SettlementBuildings)>();
@@ -156,6 +206,11 @@ impl Simulation {
     pub fn all_building_stats(&mut self, days: u32) -> BTreeMap<String, Vec<BuildingStatsView>> {
         let ids: Vec<String> = self.world.query::<&components::SettlementId>().iter(&self.world).map(|id| id.0.clone()).collect();
         ids.into_iter().map(|id| (id.clone(), self.building_stats(&id, days))).collect()
+    }
+
+    /// Every trade agreement and every wagon.
+    pub fn trade_view(&mut self) -> TradeView {
+        TradeView::of_world(&mut self.world)
     }
 
     pub fn settlement_rows(&mut self) -> Vec<SettlementRowView> {

@@ -23,8 +23,10 @@ pub struct ActionLogEntryView {
     pub building: String,
     pub kind: ActionKindView,
     pub goods: Vec<ResourceAmountView>,
-    /// The money paid, for wages and what the market sold.
+    /// The money paid, for wages, what the market sold and goods bought from another kingdom.
     pub money: Option<Vec<CoinsView>>,
+    /// The name of the other town, for goods sent to it or brought from it.
+    pub town: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -35,6 +37,8 @@ pub enum ActionKindView {
     Rotted,
     Paid,
     Retailed,
+    Exported,
+    Imported,
 }
 
 impl ActionLogEntryView {
@@ -62,9 +66,16 @@ impl ActionLogEntryView {
                     Action::Rotted(g) => (ActionKindView::Rotted, g),
                     Action::Paid { .. } => (ActionKindView::Paid, &nothing),
                     Action::Retailed { goods, .. } => (ActionKindView::Retailed, goods),
+                    Action::Exported { goods, .. } => (ActionKindView::Exported, goods),
+                    Action::Imported { goods, .. } => (ActionKindView::Imported, goods),
                 };
                 let money = match e.action {
                     Action::Paid { money } | Action::Retailed { money, .. } => Some(CoinsView::of_sum(world, money)),
+                    Action::Imported { money, .. } if money > 0 => Some(CoinsView::of_sum(world, money)),
+                    _ => None,
+                };
+                let town = match e.action {
+                    Action::Exported { to: town, .. } | Action::Imported { from: town, .. } => world.get::<SettlementName>(town).map(|n| n.0.clone()),
                     _ => None,
                 };
                 Some(ActionLogEntryView {
@@ -79,6 +90,7 @@ impl ActionLogEntryView {
                     kind,
                     goods: goods.iter().filter_map(|a| ResourceAmountView::of(world, a.resource, a.amount)).collect(),
                     money,
+                    town,
                 })
             })
             .collect()

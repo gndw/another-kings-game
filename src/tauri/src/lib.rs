@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use sim::{ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles};
+use sim::{ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles, TradeView};
 use tauri::{AppHandle, Emitter};
 
 /// The definitions are embedded at compile time; edit `assets/def/*.ron` and rebuild.
@@ -110,6 +110,29 @@ fn set_storage_share(state: tauri::State<'_, GameState>, settlement_id: String, 
     state.0.lock().expect("simulation lock poisoned").set_storage_share(&settlement_id, &resource_id, percent)
 }
 
+/// Every trade agreement and every wagon.
+#[tauri::command]
+fn get_trade(state: tauri::State<'_, GameState>) -> TradeView {
+    state.0.lock().expect("simulation lock poisoned").trade_view()
+}
+
+/// Agree that one settlement sends another `rate` of a resource a day, or change the rate of the agreement they
+/// have for it; returns its id, or null if there are no such settlements and resource.
+#[tauri::command]
+fn make_agreement(state: tauri::State<'_, GameState>, from_id: String, to_id: String, resource_id: String, rate: u32) -> Option<String> {
+    state.0.lock().expect("simulation lock poisoned").make_agreement(&from_id, &to_id, &resource_id, rate)
+}
+
+#[tauri::command]
+fn set_agreement_rate(state: tauri::State<'_, GameState>, agreement_id: String, rate: u32) -> bool {
+    state.0.lock().expect("simulation lock poisoned").set_agreement_rate(&agreement_id, rate)
+}
+
+#[tauri::command]
+fn end_agreement(state: tauri::State<'_, GameState>, agreement_id: String) -> bool {
+    state.0.lock().expect("simulation lock poisoned").end_agreement(&agreement_id)
+}
+
 /// How many entries of a land's action log the UI gets, newest first.
 const ACTION_LOG_LIMIT: usize = 300;
 
@@ -198,6 +221,10 @@ pub fn run() {
             get_settlements,
             set_reserve_days,
             set_storage_share,
+            get_trade,
+            make_agreement,
+            set_agreement_rate,
+            end_agreement,
             get_kingdoms,
             get_action_log,
             get_building_stats,
