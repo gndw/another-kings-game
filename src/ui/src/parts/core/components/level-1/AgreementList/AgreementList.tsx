@@ -16,8 +16,9 @@ interface AgreementListProps {
 }
 
 /**
- * A town's agreements, the goods coming in first: the good and the other town, how much a day, what came of late, and
- * why it falls behind if it does, in yellow. Each is a button that opens its contract.
+ * A town's agreements, the goods coming in first: the good and the other town, how much a day (for a one-time shipment,
+ * how much of it came), what came of late, and why it falls behind if it does, in yellow. Each is a button that opens
+ * its contract.
  */
 const AgreementList = ({ agreements, settlementId, emptyText = "No agreements. Add one from a town above.", onOpen }: AgreementListProps) => {
 
@@ -44,11 +45,17 @@ const AgreementList = ({ agreements, settlementId, emptyText = "No agreements. A
                   {good} <span className="font-normal text-muted-foreground">{how}</span> {town}
                 </span>
                 <span className="flex items-center gap-1 font-semibold">
-                  {formatNumber(a.rate)}
+                  {a.once ? `${formatNumber(a.once.delivered)} / ${formatNumber(a.once.amount)}` : formatNumber(a.rate)}
                   <ChevronRightIcon className="size-3 text-muted-foreground group-hover:text-foreground" />
                 </span>
               </span>
-              {isBehind(a) ? (
+              {a.once ? (
+                isBehind(a) ? (
+                  <WarningText>One shipment: {shortfallText(a)}</WarningText>
+                ) : (
+                  <span className="text-muted-foreground">One shipment · {shortfallText(a)}</span>
+                )
+              ) : isBehind(a) ? (
                 <WarningText>{formatNumber(Math.round(a.deliveredADay))} a day came: {shortfallText(a)}</WarningText>
               ) : (
                 <span className="text-muted-foreground">

@@ -46,6 +46,9 @@ pub struct AgreementView {
     pub resource: ResourceRefView,
     /// Whether it is an export, sent to the port in `to` to be sold overseas.
     pub export: bool,
+    /// For a one-time shipment: how much it sends (also its `rate`) and how much of it came so far. `None` for a
+    /// standing agreement.
+    pub once: Option<OnceView>,
     /// How much is agreed a day.
     pub rate: u32,
     /// How much came in a day, on average over the last `days` days.
@@ -60,8 +63,17 @@ pub struct AgreementView {
     pub in_transit: u32,
     /// Why less comes in than agreed, as of today: "none", "sourceShort", "noWagons", "noRoad", "unpaid" or "portFull".
     pub shortfall: &'static str,
-    /// What the receiving kingdom pays for a day of it, if the towns are of two kingdoms; `None` within one, and for exports.
+    /// What the receiving kingdom pays for a day of it (for a one-time shipment, for all of it), if the towns are of two
+    /// kingdoms; `None` within one, and for exports.
     pub cost_a_day: Option<Vec<CoinsView>>,
+}
+
+/// A one-time shipment's amount and how much of it came.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OnceView {
+    pub amount: u32,
+    pub delivered: u32,
 }
 
 /// An ox-wagon of a Carters' Yard.
@@ -127,12 +139,13 @@ impl TradeView {
             &AgreementDeliveries,
             &AgreementShortfall,
             Has<AgreementExport>,
+            Option<&AgreementOnce>,
         )>();
         let world = &*world;
         let routes = world.resource::<Routes>();
         let mut agreements: Vec<AgreementView> = query
             .iter(world)
-            .filter_map(|(agreement, id, from, to, good, rate, owed, deliveries, shortfall, export)| {
+            .filter_map(|(agreement, id, from, to, good, rate, owed, deliveries, shortfall, export, once)| {
                 let kingdom = |s: Entity| world.get::<SettlementKingdom>(s).map(|k| k.0);
                 let foreign = !export && kingdom(from.0).is_some() && kingdom(to.0).is_some() && kingdom(from.0) != kingdom(to.0);
                 let price = world.get::<ResourcePrice>(good.0).map_or(0, |p| p.0);
@@ -142,6 +155,7 @@ impl TradeView {
                     to: TownRefView::of(world, to.0)?,
                     resource: ResourceRefView::of(world, good.0)?,
                     export,
+                    once: once.map(|o| OnceView { amount: o.amount, delivered: o.delivered }),
                     rate: rate.0,
                     delivered_a_day: deliveries.a_day(),
                     days: deliveries.0.len() as u32,

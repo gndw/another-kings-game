@@ -69,8 +69,8 @@ const TradeContainer = () => {
           <AgreementContract
             draft={draft}
             maxRate={MAX_RATE}
-            onAgree={(rate) => {
-              if (drafting) reloadAfter(makeAgreement(drafting.fromId, drafting.toId, drafting.resourceId, rate));
+            onAgree={(amount, once) => {
+              if (drafting) reloadAfter(makeAgreement(drafting.fromId, drafting.toId, drafting.resourceId, amount, once));
               setDrafting(null);
             }}
             onEnd={(agreementId) => {

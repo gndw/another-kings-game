@@ -23,6 +23,8 @@ interface Drafting {
   toId: string;
   resourceId: string;
   isExport?: boolean;
+  /** The one-time shipment opened, if it is one. */
+  shipmentId?: string;
 }
 
 interface MapContainerProps {
@@ -110,7 +112,7 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
               onDraftToSend={(resourceId, townId) => draft({ fromId: settlement.id, toId: townId, resourceId })}
               onDraftToGet={(resourceId, townId) => draft({ fromId: townId, toId: settlement.id, resourceId })}
               onDraftExport={(resourceId, portTownId) => draft({ fromId: settlement.id, toId: portTownId, resourceId, isExport: true })}
-              onOpenAgreement={(a) => draft({ fromId: a.from.id, toId: a.to.id, resourceId: a.resource.id, isExport: a.export })}
+              onOpenAgreement={(a) => draft({ fromId: a.from.id, toId: a.to.id, resourceId: a.resource.id, isExport: a.export, shipmentId: a.once ? a.id : undefined })}
               onSetReserveDays={(days) => reloadAfter(setReserveDays(settlement.id, days))}
               onEditing={buildingPanel.setEditing}
               onMouseEnter={buildingPanel.enterPanel}
@@ -122,10 +124,10 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
         bottom={<ControlsHint hints={["Scroll to zoom", "drag to pan", "double-click to reset"]} />}
       />
       <AgreementContract
-        draft={drafting && settlementRows ? draftAgreement(drafting.fromId, drafting.toId, drafting.resourceId, settlementRows, trade ?? null, drafting.isExport) : null}
+        draft={drafting && settlementRows ? draftAgreement(drafting.fromId, drafting.toId, drafting.resourceId, settlementRows, trade ?? null, drafting.isExport, drafting.shipmentId) : null}
         maxRate={MAX_RATE}
-        onAgree={(rate) => {
-          if (drafting) reloadAfter((drafting.isExport ? makeExport : makeAgreement)(drafting.fromId, drafting.toId, drafting.resourceId, rate));
+        onAgree={(amount, once) => {
+          if (drafting) reloadAfter((drafting.isExport ? makeExport : makeAgreement)(drafting.fromId, drafting.toId, drafting.resourceId, amount, once));
           draft(null);
         }}
         onEnd={(agreementId) => {

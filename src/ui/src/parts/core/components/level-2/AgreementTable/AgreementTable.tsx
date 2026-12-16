@@ -59,9 +59,13 @@ const AgreementTable = ({ agreements, maxRate, onSetRate, onEnd }: AgreementTabl
                 )}
               </TableCell>
               <TableCell>
-                <NumberStepper label={`${a.resource.name} a day`} value={a.rate} min={1} max={maxRate} step={10} onChange={(rate) => onSetRate(a.id, rate)} />
+                {a.once ? (
+                  <span className="tabular-nums">once: {formatNumber(a.once.delivered)} of {formatNumber(a.once.amount)} came</span>
+                ) : (
+                  <NumberStepper label={`${a.resource.name} a day`} value={a.rate} min={1} max={maxRate} step={10} onChange={(rate) => onSetRate(a.id, rate)} />
+                )}
               </TableCell>
-              <TableCell className="text-right tabular-nums">{formatNumber(Math.round(a.deliveredADay))}</TableCell>
+              <TableCell className="text-right tabular-nums">{a.once ? "–" : formatNumber(Math.round(a.deliveredADay))}</TableCell>
               <TableCell className="text-right tabular-nums">{formatNumber(a.inTransit)}</TableCell>
               <TableCell className="text-right tabular-nums">{formatNumber(a.owed)}</TableCell>
               <TableCell className="text-right tabular-nums">{a.costADay === null ? "–" : formatCoins(a.costADay)}</TableCell>
@@ -69,7 +73,7 @@ const AgreementTable = ({ agreements, maxRate, onSetRate, onEnd }: AgreementTabl
                 {isBehind(a) ? <WarningText>{shortfallText(a)}</WarningText> : <span className="text-muted-foreground">{shortfallText(a)}</span>}
               </TableCell>
               <TableCell>
-                <Button variant="ghost" size="icon-xs" title="End the agreement" aria-label={`End: ${a.resource.name} from ${a.from.name} to ${a.to.name}`} onClick={() => onEnd(a.id)}>
+                <Button variant="ghost" size="icon-xs" title={a.once ? "Cancel the shipment" : "End the agreement"} aria-label={`End: ${a.resource.name} from ${a.from.name} to ${a.to.name}`} onClick={() => onEnd(a.id)}>
                   <XIcon />
                 </Button>
               </TableCell>

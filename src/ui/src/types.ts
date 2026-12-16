@@ -463,7 +463,9 @@ export interface AgreementView {
   resource: ResourceRefView;
   /** Whether it is an export, sent to the port in `to` to be sold overseas. */
   export: boolean;
-  /** How much is agreed a day. */
+  /** For a one-time shipment: how much it sends (also its `rate`) and how much of it came so far; it ends when all of it came. Null for a standing agreement. */
+  once: { amount: number; delivered: number } | null;
+  /** How much is agreed a day; for a one-time shipment, all it sends. */
   rate: number;
   /** How much came in a day, on average over the last `days` days. */
   deliveredADay: number;
@@ -476,7 +478,7 @@ export interface AgreementView {
   /** What wagons carry for it now. */
   inTransit: number;
   shortfall: AgreementShortfall;
-  /** What the receiving kingdom pays for a day of it, if the towns are of two kingdoms; null within one. */
+  /** What the receiving kingdom pays for a day of it (for a one-time shipment, for all of it), if the towns are of two kingdoms; null within one. */
   costADay: CoinsView[] | null;
 }
 

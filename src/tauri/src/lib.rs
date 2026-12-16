@@ -111,17 +111,18 @@ fn get_trade(state: tauri::State<'_, GameState>) -> TradeView {
 }
 
 /// Agree that one settlement sends another `rate` of a resource a day, or change the rate of the agreement they
-/// have for it; returns its id, or null if there are no such settlements and resource.
+/// have for it (with `once`, send `rate` just once, as a shipment of its own); returns its id, or null if there are no
+/// such settlements and resource.
 #[tauri::command]
-fn make_agreement(state: tauri::State<'_, GameState>, from_id: String, to_id: String, resource_id: String, rate: u32) -> Option<String> {
-    state.0.lock().expect("simulation lock poisoned").make_agreement(&from_id, &to_id, &resource_id, rate)
+fn make_agreement(state: tauri::State<'_, GameState>, from_id: String, to_id: String, resource_id: String, rate: u32, once: bool) -> Option<String> {
+    state.0.lock().expect("simulation lock poisoned").make_agreement(&from_id, &to_id, &resource_id, rate, once)
 }
 
 /// Agree that one settlement exports `rate` of a resource a day through the port of another (or its own), or change
-/// the rate of the export it has for it; returns its id, or null if there are no such settlements, resource and port.
+/// the rate of the export it has for it (with `once`, export `rate` just once); returns its id, or null if there are no such settlements, resource and port.
 #[tauri::command]
-fn make_export(state: tauri::State<'_, GameState>, from_id: String, port_town_id: String, resource_id: String, rate: u32) -> Option<String> {
-    state.0.lock().expect("simulation lock poisoned").make_export(&from_id, &port_town_id, &resource_id, rate)
+fn make_export(state: tauri::State<'_, GameState>, from_id: String, port_town_id: String, resource_id: String, rate: u32, once: bool) -> Option<String> {
+    state.0.lock().expect("simulation lock poisoned").make_export(&from_id, &port_town_id, &resource_id, rate, once)
 }
 
 #[tauri::command]

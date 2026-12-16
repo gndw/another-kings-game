@@ -15,8 +15,10 @@ pub fn shipping_exports(
         &AgreementGood,
         &AgreementRate,
         &AgreementExport,
+        &mut AgreementOwed,
         &mut AgreementDeliveries,
         &mut AgreementShortfall,
+        Option<&mut AgreementOnce>,
     )>,
     mut ports: Query<(Entity, &BuildingOfKind, &mut BuildingLogistics, &mut BuildingPortHold)>,
     kinds: Query<&BuildingKindPort>,
@@ -26,9 +28,9 @@ pub fn shipping_exports(
     mut log: MessageWriter<ActionMessage>,
 ) {
     // The port's own town needs no wagons: its exports go from its storehouses to the quay each day, as far as it can
-    // spare them and the hold has room.
+    // spare them and the hold has room; a one-time shipment, as much of what is left as it can.
     let mut exported: BTreeMap<(Entity, Entity), BTreeMap<Entity, u32>> = BTreeMap::new();
-    for (from, to, good, rate, export, mut deliveries, mut shortfall) in &mut agreements {
+    for (from, to, good, rate, export, mut owed, mut deliveries, mut shortfall, mut once) in &mut agreements {
         if from.0 != to.0 {
             continue;
         }
@@ -36,14 +38,19 @@ pub fn shipping_exports(
         let Some(town) = stores.town(from.0) else { continue };
         let room = logistics.capacity.saturating_mul(BuildingPortHold::DAYS).saturating_sub(hold.total());
         let spare = stores.spare(&town, good.0);
-        let took = stores.withdraw(&town, good.0, rate.0.min(room).min(spare));
+        let wanted = if once.is_some() { owed.0 } else { rate.0 };
+        let took = stores.withdraw(&town, good.0, wanted.min(room).min(spare));
+        if let Some(once) = once.as_deref_mut() {
+            owed.0 -= took;
+            once.delivered += took;
+        }
         if took > 0 {
             *hold.0.entry((from.0, good.0)).or_default() += took;
             *exported.entry((town.keeper, to.0)).or_default().entry(good.0).or_default() += took;
         }
         deliveries.push(took);
         *shortfall = match took {
-            t if t >= rate.0 => AgreementShortfall::None,
+            t if t >= wanted => AgreementShortfall::None,
             _ if room < spare => AgreementShortfall::PortFull,
             _ => AgreementShortfall::SourceShort,
         };

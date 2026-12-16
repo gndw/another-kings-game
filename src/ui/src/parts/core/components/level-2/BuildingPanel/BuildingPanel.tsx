@@ -141,7 +141,7 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
                   goods={surplus}
                   emptyText="No surplus"
                   noTownsText="No other town is short of it"
-                  draftLabel={(good, town) => `Draw up sending ${good} to ${town}`}
+                  draftLabel={(good, town) => `Draw up sending ${good} to ${town}, every day or once`}
                   onDraft={onDraftToSend}
                   onDraftExport={onDraftExport}
                 />
@@ -151,7 +151,7 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
                   goods={demand}
                   emptyText="Short of nothing"
                   noTownsText="No other town has a surplus"
-                  draftLabel={(good, town) => `Draw up getting ${good} from ${town}`}
+                  draftLabel={(good, town) => `Draw up getting ${good} from ${town}, every day or once`}
                   onDraft={onDraftToGet}
                 />
               </Section>

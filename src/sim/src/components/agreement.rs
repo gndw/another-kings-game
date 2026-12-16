@@ -27,6 +27,15 @@ pub struct AgreementGood(pub Entity);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct AgreementExport(pub Entity);
 
+/// Marks a one-time shipment: it sends `amount` once (its `AgreementRate` too), all owed from the start, and ends
+/// itself when all of it came (`completing_shipments`). Its id ends in `":once<n>"`.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct AgreementOnce {
+    pub amount: u32,
+    /// How much of it came so far, into the receiving town or the port's hold.
+    pub delivered: u32,
+}
+
 /// How much of it is sent a day, on average: wagons carry it in loads.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AgreementRate(pub u32);

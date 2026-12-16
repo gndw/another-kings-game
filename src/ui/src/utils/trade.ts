@@ -21,6 +21,7 @@ export const shortfallText = (a: AgreementView): string => {
     case "portFull":
       return `the port at ${a.to.name} is full`;
     case "none":
+      if (a.once) return a.once.delivered > 0 || a.inTransit > 0 ? "on its way" : "first load on its way";
       return isStarting(a) ? "first load on its way" : "on track";
   }
 };
