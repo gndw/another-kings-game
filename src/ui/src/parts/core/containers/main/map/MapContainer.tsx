@@ -2,15 +2,20 @@ import { useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { useDay } from "@/hooks/useDay";
 import { useHoverPanel } from "@/hooks/useHoverPanel";
-import { endAgreement, getMap, getSettlements, getTrade, getWeekStats, makeAgreement, setAgreementRate, setReserveDays } from "@/services/sim-service";
+import { endAgreement, getMap, getSettlements, getTrade, getWeekStats, makeAgreement, setReserveDays } from "@/services/sim-service";
+import { draftAgreement } from "@/utils/agreement";
 import { settlementWarnings, storeRows, tradeDemand, tradeSurplus } from "@/utils/settlement";
 import { agreementsOf } from "@/utils/trade";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
 import MapView from "../../../components/level-2/MapView/MapView";
+import AgreementContract from "../../../components/level-2/AgreementContract/AgreementContract";
 import BuildingPanel from "../../../components/level-2/BuildingPanel/BuildingPanel";
 import LandPanel from "../../../components/level-2/LandPanel/LandPanel";
 import ControlsHint from "../../../components/level-1/ControlsHint/ControlsHint";
 import LoadStatusContainer from "../../LoadStatusContainer";
+
+/** The most a day an agreement can be set to. */
+const MAX_RATE = 100000;
 
 interface MapContainerProps {
   onOpenSettlement: (settlementId: string) => void;
@@ -28,6 +33,8 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
   const { data: trade } = useLoad(getTrade, `${day}/${policyChanges}`);
   const [selectedLandId, setSelectedLandId] = useState<string | null>(null);
   const buildingPanel = useHoverPanel();
+  // The agreement being drawn up on a contract from a Trading Hall, if any; its numbers follow the days while it is open.
+  const [drafting, setDrafting] = useState<{ fromId: string; toId: string; resourceId: string } | null>(null);
   const selectedSettlementId = map?.lands.find((l) => l.id === selectedLandId)?.settlementId ?? null;
   // Towns are judged by their last week; other time ranges are on the settlement's page.
   const { data: weekStats } = useLoad(getWeekStats, day);
@@ -54,51 +61,71 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
     change.then(() => setPolicyChanges((n) => n + 1));
   };
 
+  // The building panel stays open behind the contract.
+  const draft = (id: { fromId: string; toId: string; resourceId: string } | null) => {
+    setDrafting(id);
+    buildingPanel.setEditing(id !== null);
+  };
+
   return (
-    <MapLayout
-      map={<MapView map={map} warnings={warnings} selectedLandId={selectedLandId} onSelectLand={selectLand} />}
-      right={
-        land && (
-          <LandPanel
-            land={land}
-            settlement={settlement}
-            buildingStats={(settlement && weekStats?.[settlement.id]) ?? null}
-            warnings={(settlement && warnings[settlement.id]) ?? []}
-            onOpenSettlement={onOpenSettlement}
-            openBuildingId={building?.kind.id ?? null}
-            onEnterBuilding={buildingPanel.enter}
-            onLeaveBuilding={buildingPanel.leave}
-            onClose={() => selectLand(null)}
-          />
-        )
-      }
-      rightDetail={
-        settlement &&
-        building && (
-          <BuildingPanel
-            key={`${settlement.id}/${building.kind.id}`}
-            building={building}
-            stats={weekStats?.[settlement.id]?.find((s) => s.kindId === building.kind.id) ?? null}
-            ground={land?.grounds.find((g) => g.id === building.groundId) ?? null}
-            stores={storeRows(settlement, null)}
-            surplus={tradeSurplus(settlement, settlementRows ?? [])}
-            demand={tradeDemand(settlement, settlementRows ?? [])}
-            agreements={agreementsOf(trade?.agreements ?? [], settlement.id)}
-            settlementId={settlement.id}
-            onAgreeToSend={(resourceId, townId, rate) => reloadAfter(makeAgreement(settlement.id, townId, resourceId, rate))}
-            onAgreeToGet={(resourceId, townId, rate) => reloadAfter(makeAgreement(townId, settlement.id, resourceId, rate))}
-            onSetAgreementRate={(id, rate) => reloadAfter(setAgreementRate(id, rate))}
-            onEndAgreement={(id) => reloadAfter(endAgreement(id))}
-            onSetReserveDays={(days) => reloadAfter(setReserveDays(settlement.id, days))}
-            onEditing={buildingPanel.setEditing}
-            onMouseEnter={buildingPanel.enterPanel}
-            onMouseLeave={buildingPanel.leave}
-          />
-        )
-      }
-      rightDetailTop={buildingPanel.anchorY}
-      bottom={<ControlsHint hints={["Scroll to zoom", "drag to pan", "double-click to reset"]} />}
-    />
+    <>
+      <MapLayout
+        map={<MapView map={map} warnings={warnings} selectedLandId={selectedLandId} onSelectLand={selectLand} />}
+        right={
+          land && (
+            <LandPanel
+              land={land}
+              settlement={settlement}
+              buildingStats={(settlement && weekStats?.[settlement.id]) ?? null}
+              warnings={(settlement && warnings[settlement.id]) ?? []}
+              onOpenSettlement={onOpenSettlement}
+              openBuildingId={building?.kind.id ?? null}
+              onEnterBuilding={buildingPanel.enter}
+              onLeaveBuilding={buildingPanel.leave}
+              onClose={() => selectLand(null)}
+            />
+          )
+        }
+        rightDetail={
+          settlement &&
+          building && (
+            <BuildingPanel
+              key={`${settlement.id}/${building.kind.id}`}
+              building={building}
+              stats={weekStats?.[settlement.id]?.find((s) => s.kindId === building.kind.id) ?? null}
+              ground={land?.grounds.find((g) => g.id === building.groundId) ?? null}
+              stores={storeRows(settlement, null)}
+              surplus={tradeSurplus(settlement, settlementRows ?? [])}
+              demand={tradeDemand(settlement, settlementRows ?? [])}
+              agreements={agreementsOf(trade?.agreements ?? [], settlement.id)}
+              settlementId={settlement.id}
+              onDraftToSend={(resourceId, townId) => draft({ fromId: settlement.id, toId: townId, resourceId })}
+              onDraftToGet={(resourceId, townId) => draft({ fromId: townId, toId: settlement.id, resourceId })}
+              onOpenAgreement={(a) => draft({ fromId: a.from.id, toId: a.to.id, resourceId: a.resource.id })}
+              onSetReserveDays={(days) => reloadAfter(setReserveDays(settlement.id, days))}
+              onEditing={buildingPanel.setEditing}
+              onMouseEnter={buildingPanel.enterPanel}
+              onMouseLeave={buildingPanel.leave}
+            />
+          )
+        }
+        rightDetailTop={buildingPanel.anchorY}
+        bottom={<ControlsHint hints={["Scroll to zoom", "drag to pan", "double-click to reset"]} />}
+      />
+      <AgreementContract
+        draft={drafting && settlementRows ? draftAgreement(drafting.fromId, drafting.toId, drafting.resourceId, settlementRows, trade ?? null) : null}
+        maxRate={MAX_RATE}
+        onAgree={(rate) => {
+          if (drafting) reloadAfter(makeAgreement(drafting.fromId, drafting.toId, drafting.resourceId, rate));
+          draft(null);
+        }}
+        onEnd={(agreementId) => {
+          reloadAfter(endAgreement(agreementId));
+          draft(null);
+        }}
+        onCancel={() => draft(null)}
+      />
+    </>
   );
 };
 

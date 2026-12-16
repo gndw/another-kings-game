@@ -2,35 +2,28 @@ import { useState } from "react";
 import { Button } from "@/parts/core/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/parts/core/components/ui/select";
 import type { ResourceRefView, TownRefView } from "@/types";
-import NumberStepper from "../../level-1/NumberStepper/NumberStepper";
 
 interface AgreementFormProps {
   towns: TownRefView[];
   resources: ResourceRefView[];
-  /** The most a day can be set to. */
-  maxRate: number;
   /** What there is to know about the trade picked, such as how much one town lacks and the other has to spare; null for nothing. */
   hint: (fromId: string, toId: string, resourceId: string) => string | null;
-  /** What to suggest a day for the trade picked: as much as one lacks and the other can spare. */
-  suggestRate: (fromId: string, toId: string, resourceId: string) => number;
-  onAgree: (fromId: string, toId: string, resourceId: string, rate: number) => void;
+  /** Draw up the agreement picked, to settle how much a day and agree to it. */
+  onDraft: (fromId: string, toId: string, resourceId: string) => void;
 }
 
-/** One line to make an agreement: which town sends which good to which, and how much a day. */
-const AgreementForm = ({ towns, resources, maxRate, hint, suggestRate, onAgree }: AgreementFormProps) => {
+/** One line to start an agreement: which town sends which good to which. How much a day is settled on the contract it draws up. */
+const AgreementForm = ({ towns, resources, hint, onDraft }: AgreementFormProps) => {
 
   const [fromId, setFromId] = useState("");
   const [toId, setToId] = useState("");
   const [resourceId, setResourceId] = useState("");
-  const [rate, setRate] = useState(100);
   const ready = fromId !== "" && toId !== "" && resourceId !== "" && fromId !== toId;
 
-  // Picking the trade suggests how much a day.
   const pick = (from: string, to: string, resource: string) => {
     setFromId(from);
     setToId(to);
     setResourceId(resource);
-    if (from && to && resource && from !== to) setRate(Math.max(1, suggestRate(from, to, resource)));
   };
 
   const townSelect = (label: string, value: string, onPick: (id: string) => void) => (
@@ -62,9 +55,8 @@ const AgreementForm = ({ towns, resources, maxRate, hint, suggestRate, onAgree }
             ))}
           </SelectContent>
         </Select>
-        <NumberStepper label="A day" value={rate} min={1} max={maxRate} step={10} unit="a day" onChange={setRate} />
-        <Button size="sm" disabled={!ready} onClick={() => onAgree(fromId, toId, resourceId, rate)}>
-          Agree
+        <Button size="sm" disabled={!ready} onClick={() => onDraft(fromId, toId, resourceId)}>
+          Draw up agreement…
         </Button>
       </div>
       <p className="text-muted-foreground">

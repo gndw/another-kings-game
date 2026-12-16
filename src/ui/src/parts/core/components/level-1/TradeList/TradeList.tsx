@@ -9,18 +9,18 @@ interface TradeListProps {
   emptyText: string;
   /** What to say under a good no other town could trade. */
   noTownsText: string;
-  /** What agreeing with a town would do, such as "Send Westhold 120 crop a day", for its button. */
-  agreeLabel: (good: string, town: string, rate: number) => string;
-  /** Agree to trade `rate` of a good a day with a town: as much as one has to spare and the other lacks. */
-  onAgree: (goodId: string, townId: string, rate: number) => void;
+  /** What its button draws up with a town, such as "Draw up sending crop to Westhold". */
+  draftLabel: (good: string, town: string) => string;
+  /** Draw up an agreement to trade a good with a town, to settle how much a day and agree to it. */
+  onDraft: (goodId: string, townId: string) => void;
 }
 
 /**
  * Each good with how much of it there is, and under it the towns to trade it with: how far they are and how much they
- * want or have, and a button to make an agreement with them. A flag marks the towns of another kingdom; resting the
+ * want or have, and a button to draw up an agreement with them. A flag marks the towns of another kingdom; resting the
  * mouse on it names the kingdom.
  */
-const TradeList = ({ goods, emptyText, noTownsText, agreeLabel, onAgree }: TradeListProps) => {
+const TradeList = ({ goods, emptyText, noTownsText, draftLabel, onDraft }: TradeListProps) => {
 
   if (goods.length === 0) {
     return <div className="text-muted-foreground">{emptyText}</div>;
@@ -36,8 +36,7 @@ const TradeList = ({ goods, emptyText, noTownsText, agreeLabel, onAgree }: Trade
           </div>
           {g.towns.length === 0 && <div className="pl-3 text-muted-foreground">{noTownsText}</div>}
           {g.towns.map((t) => {
-            const rate = Math.min(g.amount, t.amount);
-            const label = agreeLabel(g.name.toLowerCase(), t.name, rate);
+            const label = draftLabel(g.name.toLowerCase(), t.name);
             return (
               <div key={t.id} className="flex items-center justify-between gap-3 pl-3">
                 <span>
@@ -58,7 +57,7 @@ const TradeList = ({ goods, emptyText, noTownsText, agreeLabel, onAgree }: Trade
                     disabled={t.daysAway === null}
                     title={label}
                     aria-label={label}
-                    onClick={() => onAgree(g.id, t.id, rate)}
+                    onClick={() => onDraft(g.id, t.id)}
                   >
                     <PlusIcon />
                   </Button>

@@ -11,9 +11,6 @@ import StockpileCard from "../../level-1/StockpileCard/StockpileCard";
 import TradeList from "../../level-1/TradeList/TradeList";
 import WarningText from "../../level-1/WarningText/WarningText";
 
-/** The most a day an agreement can be set to. */
-const MAX_RATE = 100000;
-
 interface BuildingPanelProps {
   building: BuildingView;
   /** What it did over the last week; null while loading. */
@@ -30,13 +27,12 @@ interface BuildingPanelProps {
   agreements: AgreementView[];
   /** The id of its town. */
   settlementId: string;
-  /** Agree that the town sends another `rate` of a good a day, or gets it from it. */
-  onAgreeToSend: (resourceId: string, townId: string, rate: number) => void;
-  onAgreeToGet: (resourceId: string, townId: string, rate: number) => void;
-  onSetAgreementRate: (agreementId: string, rate: number) => void;
-  onEndAgreement: (agreementId: string) => void;
+  /** Draw up an agreement that the town sends another a good, or gets it from it. */
+  onDraftToSend: (resourceId: string, townId: string) => void;
+  onDraftToGet: (resourceId: string, townId: string) => void;
+  /** Open an agreement's contract, to change or end it there. */
+  onOpenAgreement: (agreement: AgreementView) => void;
   onSetReserveDays: (days: number) => void;
-  /** Keep a percentage of its room for one resource alone. */
   /** Whether the player is typing in it. */
   onEditing: (isEditing: boolean) => void;
   onMouseEnter: () => void;
@@ -47,7 +43,7 @@ interface BuildingPanelProps {
  * A building up close, beside the land panel: what it is for, who works there, what it makes, sells or holds, and the policies the player sets for it.
  * The space around the card counts as part of it, so the mouse can cross over from the land panel.
  */
-const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onAgreeToSend, onAgreeToGet, onSetAgreementRate, onEndAgreement, onSetReserveDays, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
+const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onDraftToSend, onDraftToGet, onOpenAgreement, onSetReserveDays, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
 
   const { stockpile, reserve, demands, overflowLosses, staffNeeded, production, supplied, acres, retails, trades, wagons } = building;
   // Before the first day has passed there is nothing to add up.
@@ -117,8 +113,8 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
                   goods={surplus}
                   emptyText="No surplus"
                   noTownsText="No other town is short of it"
-                  agreeLabel={(good, town, rate) => `Send ${town} ${formatNumber(rate)} ${good} a day`}
-                  onAgree={onAgreeToSend}
+                  draftLabel={(good, town) => `Draw up sending ${good} to ${town}`}
+                  onDraft={onDraftToSend}
                 />
               </Section>
               <Section title="Demand" aside="a day">
@@ -126,18 +122,15 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
                   goods={demand}
                   emptyText="Short of nothing"
                   noTownsText="No other town has a surplus"
-                  agreeLabel={(good, town, rate) => `Get ${formatNumber(rate)} ${good} a day from ${town}`}
-                  onAgree={onAgreeToGet}
+                  draftLabel={(good, town) => `Draw up getting ${good} from ${town}`}
+                  onDraft={onDraftToGet}
                 />
               </Section>
               <Section title="Agreements" aside="a day">
                 <AgreementList
                   agreements={agreements}
                   settlementId={settlementId}
-                  maxRate={MAX_RATE}
-                  onSetRate={onSetAgreementRate}
-                  onEnd={onEndAgreement}
-                  onEditing={onEditing}
+                  onOpen={onOpenAgreement}
                 />
               </Section>
             </>

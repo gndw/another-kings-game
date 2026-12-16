@@ -491,4 +491,12 @@ export interface WagonView {
 export interface TradeView {
   agreements: AgreementView[];
   wagons: WagonView[];
+  /** What one of each good costs a kingdom that buys it from another. */
+  prices: ResourcePriceView[];
+}
+
+/** What one of a good costs, in the most valuable coin. */
+export interface ResourcePriceView {
+  id: string;
+  price: MoneyView;
 }

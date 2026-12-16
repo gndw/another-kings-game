@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
-use super::{CoinsView, ResourceAmountView, ResourceRefView};
+use super::{CoinsView, MoneyView, ResourceAmountView, ResourceRefView};
 use crate::components::*;
 use crate::resources::Routes;
 
@@ -16,6 +16,16 @@ pub struct TradeView {
     pub agreements: Vec<AgreementView>,
     /// By home town, then number.
     pub wagons: Vec<WagonView>,
+    /// What one of each good costs a kingdom that buys it from another, by id.
+    pub prices: Vec<ResourcePriceView>,
+}
+
+/// What one of a good costs, in the most valuable coin.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResourcePriceView {
+    pub id: String,
+    pub price: MoneyView,
 }
 
 /// A short reference to a settlement.
@@ -101,6 +111,8 @@ impl TradeView {
             }
         }
 
+        let mut resources = world.query::<(&ResourceId, &ResourcePrice)>();
+
         // The agreements.
         let mut query = world.query::<(
             Entity,
@@ -175,6 +187,14 @@ impl TradeView {
             })
             .collect();
         list.sort_by(|a, b| a.home.name.cmp(&b.home.name).then(a.number.cmp(&b.number)));
-        TradeView { agreements, wagons: list }
+
+        // What one of each good costs.
+        let mut prices: Vec<ResourcePriceView> = resources
+            .iter(world)
+            .filter_map(|(id, price)| Some(ResourcePriceView { id: id.0.clone(), price: MoneyView::of_sum(world, price.0 as f64)? }))
+            .collect();
+        prices.sort_by(|a, b| a.id.cmp(&b.id));
+
+        TradeView { agreements, wagons: list, prices }
     }
 }
