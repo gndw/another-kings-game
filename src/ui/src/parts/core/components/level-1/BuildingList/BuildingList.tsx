@@ -1,5 +1,7 @@
+import { Fragment } from "react";
 import type { BuildingStatsView, BuildingView } from "@/types";
 import { formatAmounts as amounts, formatChange, formatCoins, formatNextBatch, formatNumber, formatPace } from "@/utils/format";
+import { efficiencyOf, staffOf, statsOf, subBuildingsOf } from "@/utils/settlement";
 import CoinAmounts from "../CoinAmounts/CoinAmounts";
 import StockpileCard from "../StockpileCard/StockpileCard";
 
@@ -27,17 +29,24 @@ const describeStats = (b: BuildingView, s: BuildingStatsView): string[] => {
 
 const BuildingList = ({ buildings, stats }: BuildingListProps) => {
 
-  if (buildings.length === 0) {
+  const parents = buildings.filter((b) => b.managedBy === null);
+  if (parents.length === 0) {
     return <div className="text-muted-foreground">Nothing built</div>;
   }
 
   return (
     <ul className="flex flex-col gap-3">
-      {buildings.map((b) => {
-        const s = stats?.find((s) => s.kindId === b.kind.id) ?? null;
-        const efficiency = b.enabled ? (s?.efficiency ?? null) : null;
-        const kinds = b.workers.map((w) => `${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
-        const workers = b.staffNeeded > 0 ? `${formatNumber(b.staffAssigned)}/${formatNumber(b.staffNeeded)} ${kinds}` : "";
+      {parents.map((b) => {
+        const subs = subBuildingsOf(b, buildings);
+        const parts = [b, ...subs];
+        const efficiency = efficiencyOf(b, buildings, stats);
+        const staff = staffOf(b, buildings);
+        const kinds = staff.workers.map((w) => `${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
+        const workers = staff.needed > 0 ? `${formatNumber(staff.assigned)}/${formatNumber(staff.needed)} ${kinds}` : "";
+        const lines = parts.flatMap((part) => {
+          const s = statsOf(part, stats);
+          return s ? describeStats(part, s) : [];
+        });
         return (
           <li key={b.kind.id}>
             <div className="flex items-baseline justify-between gap-2">
@@ -45,22 +54,31 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
                 {b.kind.name}
                 {efficiency !== null && <span className="ml-1 font-normal tabular-nums">({Math.round(efficiency * 100)}%)</span>}
                 {!b.enabled && <span className="ml-1 font-normal text-muted-foreground">(turned off)</span>}
-                {b.count > 1 && <span className="ml-1 font-normal text-muted-foreground tabular-nums">×{formatNumber(b.count)}</span>}
+                {subs.length === 0 && b.count > 1 && <span className="ml-1 font-normal text-muted-foreground tabular-nums">×{formatNumber(b.count)}</span>}
               </span>
-              <span className={`text-right text-[10px] tabular-nums ${b.staffAssigned < b.staffNeeded ? "text-foreground" : "text-muted-foreground"}`}>{workers}</span>
+              <span className={`text-right text-[10px] tabular-nums ${staff.assigned < staff.needed ? "text-foreground" : "text-muted-foreground"}`}>{workers}</span>
             </div>
-            {s && describeStats(b, s).map((line) => (
-              <div key={line} className="tabular-nums">{line}</div>
-            ))}
-            {b.production && <div className="text-muted-foreground tabular-nums">{formatNextBatch(b.production)}</div>}
-            {b.treasury !== null && <div className="text-muted-foreground">Treasury: <CoinAmounts coins={b.treasury} /></div>}
-            {b.demands.length > 0 && <div className="text-[10px] text-muted-foreground tabular-nums">Wants: {amounts(b.demands)}</div>}
-            {b.overflowLosses.length > 0 && <div className="font-semibold tabular-nums">Too full: loses {amounts(b.overflowLosses)} a day</div>}
-            {b.stockpile && (
-              <div className="mt-1">
-                <StockpileCard stockpile={b.stockpile} />
+            {subs.length > 0 && (
+              <div className="text-muted-foreground tabular-nums">
+                {subs.map((c) => [`${c.kind.name} ×${formatNumber(c.count)}`, c.acres !== null ? `${formatNumber(c.acres)} acres` : null, c.enabled ? null : "turned off"].filter(Boolean).join(" · ")).join(", ")}
               </div>
             )}
+            {lines.map((line) => (
+              <div key={line} className="tabular-nums">{line}</div>
+            ))}
+            {parts.map((part) => part.production && <div key={part.kind.id} className="text-muted-foreground tabular-nums">{formatNextBatch(part.production)}</div>)}
+            {b.treasury !== null && <div className="text-muted-foreground">Treasury: <CoinAmounts coins={b.treasury} /></div>}
+            {parts.map((part) => (
+              <Fragment key={part.kind.id}>
+                {part.demands.length > 0 && <div className="text-[10px] text-muted-foreground tabular-nums">Wants: {amounts(part.demands)}</div>}
+                {part.overflowLosses.length > 0 && <div className="font-semibold tabular-nums">Too full: loses {amounts(part.overflowLosses)} a day</div>}
+                {part.stockpile && (
+                  <div className="mt-1">
+                    <StockpileCard stockpile={part.stockpile} />
+                  </div>
+                )}
+              </Fragment>
+            ))}
           </li>
         );
       })}

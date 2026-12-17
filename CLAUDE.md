@@ -33,6 +33,7 @@ This file holds only what we agreed on: conventions, decisions and workflow. Add
 - **Realistic scale:** 1 crop ≈ 1 kg of grain and 1 wood ≈ 1 kg of firewood. Keep new numbers on that scale.
 - **Kingdoms need each other**, on purpose: each lacks something another has.
 - **No building levels or upgrades:** a settlement grows by having more of a building, so everything about a building scales with its count.
+- **Building types and sub-buildings:** every building in `buildings.ron` has a `type`. A building with `sub_buildings` stands once in a town; its sub-buildings are what a town grows, and they carry the numbers (what they make, sell, carry or ship). A `Management` building (Manor, Masons' Lodge…) runs `Production` sites on the town's own land; a `Market`, `Port`, `Transport` or `Storage` building runs sub-buildings of its own type (market stalls, quays, ox-wagons, storerooms).
 - **The map is hand-made:** never generate or route roads in code; edit the coordinates. Neighbouring lands in `map.ron` must repeat the exact same border points. Edit scenery marks (trees, reeds, plots) by hand too, keeping them off rivers, roads, lakes and settlements.
 
 ## UI conventions (`src/ui/src`)
@@ -42,6 +43,7 @@ This file holds only what we agreed on: conventions, decisions and workflow. Add
 - `parts/core/containers/`: they load data, own state and put templates and components together, with no CSS of their own. A screen's containers go under `containers/main/<screen>/`.
 - To add a screen (kingdoms, resources, guilds…), add its id and a row in `constants/screens.ts`, then a `case` in `MainContainer`'s `renderScreen` that renders its `containers/main/<screen>/` container. Each screen has its own Tauri command and view, loaded with `useLoad`; only `get_map` carries geometry.
 - Show building numbers as totals over the picked time range, not per day.
+- The settlement UI shows only the parent buildings: their efficiency comes from their sub-buildings, the sub-buildings' details go in the building's panel, and a parent shows no count.
 - The map's land panel answers one question: is this town doing well and if not, why. Put new details on the settlement's page, and in the panel only if they change that answer. What concerns the whole kingdom goes on the Kingdoms screen.
 - Write each template, component and container as `const X = ({ ... }: XProps) => { ... }` and `export default X`.
 - **UI kit is shadcn/ui** (Radix base, Tailwind v4). Build widgets from the primitives in `parts/core/components/ui/` (add more with `npx shadcn@latest add <name>` from `src/ui`; `components.json` already points there). Don't hand-edit those files beyond theming. They're vendored, and our own components wrap them.

@@ -1,4 +1,5 @@
 use bevy_ecs::prelude::*;
+use serde::{Deserialize, Serialize};
 
 use crate::resources::YearDay;
 
@@ -9,6 +10,21 @@ pub struct BuildingKindId(pub String);
 
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindName(pub String);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BuildingType {
+    Treasury,
+    Market,
+    Trade,
+    Transport,
+    Port,
+    Storage,
+    Management,
+    Production,
+}
+
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BuildingKindType(pub BuildingType);
 
 #[derive(Component, Debug)]
 #[relationship(relationship_target = GroundBuildingKinds)]

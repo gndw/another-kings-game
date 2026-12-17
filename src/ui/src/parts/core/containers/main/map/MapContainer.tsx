@@ -4,7 +4,7 @@ import { useDay } from "@/hooks/useDay";
 import { useHoverPanel } from "@/hooks/useHoverPanel";
 import { endAgreement, getMap, getSettlements, getTrade, getWeekStats, makeAgreement, makeExport, setReserveDays } from "@/services/sim-service";
 import { draftAgreement } from "@/utils/agreement";
-import { settlementWarnings, storeRows, tradeDemand, tradeSurplus } from "@/utils/settlement";
+import { settlementWarnings, storeRows, subBuildingsOf, tradeDemand, tradeSurplus } from "@/utils/settlement";
 import { agreementsOf } from "@/utils/trade";
 import MapLayout from "../../../templates/MapLayout/MapLayout";
 import MapView from "../../../components/level-2/MapView/MapView";
@@ -93,8 +93,9 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
             <BuildingPanel
               key={`${settlement.id}/${building.kind.id}`}
               building={building}
-              stats={weekStats?.[settlement.id]?.find((s) => s.kindId === building.kind.id) ?? null}
-              ground={land?.grounds.find((g) => g.id === building.groundId) ?? null}
+              subBuildings={subBuildingsOf(building, settlement.buildings)}
+              stats={weekStats?.[settlement.id] ?? null}
+              ground={land?.grounds.find((g) => g.id === (subBuildingsOf(building, settlement.buildings)[0] ?? building).groundId) ?? null}
               stores={storeRows(settlement, null)}
               surplus={tradeSurplus(settlement, settlementRows ?? [])}
               demand={tradeDemand(settlement, settlementRows ?? [])}

@@ -21,6 +21,8 @@ pub struct BuildingKindRefView {
 #[serde(rename_all = "camelCase")]
 pub struct BuildingView {
     pub kind: BuildingKindRefView,
+    pub building_type: Option<BuildingType>,
+    pub managed_by: Option<String>,
     pub ground_id: Option<String>,
     pub count: u32,
     pub enabled: bool,
@@ -191,6 +193,12 @@ impl BuildingView {
         let work = staff.share() * b.get::<BuildingEfficiency>().map_or(1.0, |e| e.0);
         Some(BuildingView {
             kind: BuildingKindRefView::of(world, kind_entity)?,
+            building_type: kind.get::<BuildingKindType>().map(|t| t.0),
+            managed_by: b
+                .get::<BuildingManagedBy>()
+                .and_then(|m| world.get::<BuildingOfKind>(m.0))
+                .and_then(|k| world.get::<BuildingKindId>(k.0))
+                .map(|id| id.0.clone()),
             ground_id: kind
                 .get::<BuildingKindGround>()
                 .and_then(|g| world.get::<GroundId>(g.0))

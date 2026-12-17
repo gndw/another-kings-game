@@ -8,7 +8,7 @@ import {
 } from "@/parts/core/components/ui/table";
 import { Badge } from "@/parts/core/components/ui/badge";
 import { formatNumber } from "@/utils/format";
-import type { SettlementRowView } from "@/types";
+import type { BuildingView, SettlementRowView } from "@/types";
 import HoverInfo from "@/parts/core/components/level-1/HoverInfo/HoverInfo";
 
 interface SettlementTableProps {
@@ -17,6 +17,11 @@ interface SettlementTableProps {
 }
 
 const HEAD = "text-[11px] tracking-[0.15em] text-muted-foreground uppercase";
+
+const describeBuilding = (b: BuildingView, buildings: BuildingView[]): string => {
+  const isParent = buildings.some((c) => c.managedBy === b.kind.id);
+  return `${b.kind.name}${!isParent && b.count > 1 ? ` ×${formatNumber(b.count)}` : ""}`;
+};
 
 const SettlementTable = ({ settlements, onOpen }: SettlementTableProps) => {
 
@@ -56,7 +61,7 @@ const SettlementTable = ({ settlements, onOpen }: SettlementTableProps) => {
               <TableCell className="text-right tabular-nums">{formatNumber(s.households.count)}</TableCell>
               <TableCell className="text-right tabular-nums">{formatNumber(s.households.people)}</TableCell>
               <TableCell className={s.buildings.length ? "text-xs" : "text-muted-foreground"}>
-                {s.buildings.length ? s.buildings.map((b) => `${b.kind.name}${b.count > 1 ? ` ×${formatNumber(b.count)}` : ""}`).join(" · ") : "—"}
+                {s.buildings.length ? s.buildings.filter((b) => b.managedBy === null).map((b) => describeBuilding(b, s.buildings)).join(" · ") : "—"}
               </TableCell>
               <HoverInfo text={s.stockpile.goods.map((g) => `${g.name} ${formatNumber(g.amount)}`).join(", ")}>
                 <TableCell className="text-right text-xs tabular-nums">

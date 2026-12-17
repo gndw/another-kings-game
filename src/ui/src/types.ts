@@ -73,8 +73,12 @@ export interface ReserveView {
   maxDays: number;
 }
 
+export type BuildingType = "Treasury" | "Market" | "Trade" | "Transport" | "Port" | "Storage" | "Management" | "Production";
+
 export interface BuildingView {
   kind: BuildingKindRefView;
+  buildingType: BuildingType | null;
+  managedBy: string | null;
   groundId: string | null;
   count: number;
   enabled: boolean;

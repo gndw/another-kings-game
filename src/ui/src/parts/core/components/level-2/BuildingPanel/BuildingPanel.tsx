@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/par
 import { Button } from "@/parts/core/components/ui/button";
 import type { AgreementView, BuildingStatsView, BuildingView, LandGroundView } from "@/types";
 import { formatAmounts, formatCoins, formatNextBatch, formatNumber, formatPace, formatPeriod } from "@/utils/format";
-import type { StoreRow, TradeGood } from "@/utils/settlement";
+import { efficiencyOf, staffOf, statsOf, type StoreRow, type TradeGood } from "@/utils/settlement";
 import AgreementList from "../../level-1/AgreementList/AgreementList";
 import FactList from "../../level-1/FactList/FactList";
 import NumberStepper from "../../level-1/NumberStepper/NumberStepper";
@@ -14,7 +14,8 @@ import WarningText from "../../level-1/WarningText/WarningText";
 
 interface BuildingPanelProps {
   building: BuildingView;
-  stats: BuildingStatsView | null;
+  subBuildings: BuildingView[];
+  stats: BuildingStatsView[] | null;
   ground: LandGroundView | null;
   stores: StoreRow[];
   surplus: TradeGood[];
@@ -32,12 +33,16 @@ interface BuildingPanelProps {
   onMouseLeave: () => void;
 }
 
-const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onDraftToSend, onDraftToGet, onDraftExport, onSendGoods, onOpenAgreement, onSetReserveDays, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
+const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores, surplus, demand, agreements, settlementId, onDraftToSend, onDraftToGet, onDraftExport, onSendGoods, onOpenAgreement, onSetReserveDays, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
 
-  const { stockpile, reserve, demands, overflowLosses, staffNeeded, production, supplied, acres, retails, trades, wagons, port } = building;
+  const work = subBuildings[0] ?? building;
+  const stats = statsOf(work, allStats);
+  const { stockpile, reserve, demands, overflowLosses, production, supplied, acres, retails, trades, wagons, port } = work;
   const played = stats && stats.days > 0 ? stats : null;
-  const efficiency = building.enabled ? (stats?.efficiency ?? null) : null;
-  const workers = building.workers.map((w): [string, string] => [`${w.name}${w.count === 1 ? "" : "s"}`, `${formatNumber(w.assigned)} / ${formatNumber(w.count)}`]);
+  const parts = [building, ...subBuildings];
+  const efficiency = efficiencyOf(building, parts, allStats);
+  const staff = staffOf(building, parts);
+  const workers = staff.workers.map((w): [string, string] => [`${w.name}${w.count === 1 ? "" : "s"}`, `${formatNumber(w.assigned)} / ${formatNumber(w.count)}`]);
   const full = stockpile && stockpile.capacity > 0 ? Math.floor((stockpile.used / stockpile.capacity) * 100) : 0;
 
   const describeDaysLeft = (resourceId: string): string => {
@@ -51,12 +56,12 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
         <CardHeader className="px-3">
           <CardTitle className="text-sm font-semibold tracking-wider uppercase">
             {building.kind.name}
-            {building.count > 1 && <span className="font-normal text-muted-foreground"> ×{formatNumber(building.count)}</span>}
+            {subBuildings.length === 0 && building.count > 1 && <span className="font-normal text-muted-foreground"> ×{formatNumber(building.count)}</span>}
           </CardTitle>
           <CardDescription className="text-xs">{building.description}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2.5 px-3">
-          {staffNeeded > 0 && (
+          {staff.needed > 0 && (
             <Section title="Employment">
               <FactList
                 facts={[
@@ -66,6 +71,21 @@ const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agree
               />
             </Section>
           )}
+          {subBuildings.map((c) => {
+            const e = efficiencyOf(c, parts, allStats);
+            const cStaff = staffOf(c, parts);
+            return (
+              <Section key={c.kind.id} title={c.kind.name} aside={<span className="text-sm font-semibold text-foreground">×{formatNumber(c.count)}</span>}>
+                <p className="mb-1 text-muted-foreground">{c.description}</p>
+                <FactList
+                  facts={[
+                    ["Efficiency", e === null ? (c.enabled ? "–" : "turned off") : `${Math.round(e * 100)}%`],
+                    ["Workers", cStaff.needed > 0 ? `${formatNumber(cStaff.assigned)} / ${formatNumber(cStaff.needed)}` : null],
+                  ]}
+                />
+              </Section>
+            );
+          })}
           {production && (
             <Section title="Production" aside={formatPeriod(stats && [stats])}>
               <FactList

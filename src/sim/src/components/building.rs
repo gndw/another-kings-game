@@ -12,6 +12,14 @@ pub struct BuildingSettlement(pub Entity);
 #[relationship(relationship_target = BuildingKindBuildings)]
 pub struct BuildingOfKind(pub Entity);
 
+#[derive(Component, Debug)]
+#[relationship(relationship_target = BuildingSubBuildings)]
+pub struct BuildingManagedBy(pub Entity);
+
+#[derive(Component, Debug)]
+#[relationship_target(relationship = BuildingManagedBy)]
+pub struct BuildingSubBuildings(Vec<Entity>);
+
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BuildingCount(pub u32);
 

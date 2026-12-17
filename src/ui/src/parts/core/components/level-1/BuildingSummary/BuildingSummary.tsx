@@ -1,6 +1,6 @@
-import type { BuildingStatsView, SettlementRowView } from "@/types";
+import type { BuildingStatsView, BuildingView, SettlementRowView } from "@/types";
 import { formatNumber } from "@/utils/format";
-import { buildingStatus } from "@/utils/settlement";
+import { buildingStatus, efficiencyOf, subBuildingsOf } from "@/utils/settlement";
 
 interface BuildingSummaryProps {
   settlement: SettlementRowView;
@@ -12,7 +12,10 @@ interface BuildingSummaryProps {
 
 const BuildingSummary = ({ settlement, stats, openBuildingId, onEnterBuilding, onLeaveBuilding }: BuildingSummaryProps) => {
 
-  const shown = settlement.buildings.filter((b) => b.stockpile || b.production || b.retails || b.trades || b.wagons || b.port);
+  const { buildings } = settlement;
+  const isShown = (b: BuildingView): boolean =>
+    Boolean(b.stockpile || b.production || b.retails || b.trades || b.wagons || b.port) || subBuildingsOf(b, buildings).some(isShown);
+  const shown = buildings.filter((b) => b.managedBy === null && isShown(b));
   if (shown.length === 0) {
     return <div className="text-muted-foreground">Nothing built</div>;
   }
@@ -20,8 +23,9 @@ const BuildingSummary = ({ settlement, stats, openBuildingId, onEnterBuilding, o
   return (
     <ul className="flex flex-col gap-0.5 tabular-nums">
       {shown.map((b) => {
-        const s = stats?.find((s) => s.kindId === b.kind.id) ?? null;
-        const status = buildingStatus(b, settlement, s);
+        const efficiency = efficiencyOf(b, buildings, stats);
+        const status = buildingStatus(b, settlement, stats);
+        const hasSubs = subBuildingsOf(b, buildings).length > 0;
         return (
           <li
             key={b.kind.id}
@@ -31,8 +35,8 @@ const BuildingSummary = ({ settlement, stats, openBuildingId, onEnterBuilding, o
           >
             <span className="shrink-0">
               <span className="font-semibold">{b.kind.name}</span>
-              {b.enabled && s?.efficiency != null && ` (${Math.round(s.efficiency * 100)}%)`}
-              {b.count > 1 && <span className="text-muted-foreground"> ×{formatNumber(b.count)}</span>}
+              {efficiency !== null && ` (${Math.round(efficiency * 100)}%)`}
+              {!hasSubs && b.count > 1 && <span className="text-muted-foreground"> ×{formatNumber(b.count)}</span>}
             </span>
             <span className={`text-right ${status.isProblem ? "font-semibold" : "text-muted-foreground"}`}>{status.text}</span>
           </li>

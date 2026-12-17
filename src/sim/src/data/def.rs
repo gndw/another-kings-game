@@ -163,7 +163,8 @@ pub struct BuildingDef {
     pub id: String,
     pub name: String,
     pub description: String,
-    pub is_need_ground: bool,
+    #[serde(rename = "type")]
+    pub kind: BuildingType,
     #[serde(default)]
     pub ground: Option<String>,
     #[serde(default)]
@@ -173,11 +174,7 @@ pub struct BuildingDef {
     #[serde(default)]
     pub overflow_loss_a_day: Option<f32>,
     #[serde(default)]
-    pub stewards: bool,
-    #[serde(default)]
     pub market: Option<MarketDef>,
-    #[serde(default)]
-    pub trades: bool,
     #[serde(default)]
     pub wagons: Option<WagonsDef>,
     #[serde(default)]
@@ -192,6 +189,34 @@ pub struct BuildingDef {
     pub consumes: Vec<ResourceAmountDef>,
     #[serde(default)]
     pub workers: Vec<WorkersDef>,
+    #[serde(default)]
+    pub sub_buildings: Vec<BuildingDef>,
+    #[serde(skip)]
+    pub parent: Option<String>,
+}
+
+impl BuildingDef {
+    fn sub_type(&self) -> Option<BuildingType> {
+        match self.kind {
+            BuildingType::Management => Some(BuildingType::Production),
+            BuildingType::Market | BuildingType::Port | BuildingType::Transport | BuildingType::Storage => Some(self.kind),
+            _ => None,
+        }
+    }
+
+    fn flatten(list: Vec<Self>) -> Vec<Self> {
+        let mut flat = Vec::new();
+        for mut b in list {
+            let subs = std::mem::take(&mut b.sub_buildings);
+            let id = b.id.clone();
+            flat.push(b);
+            for mut sub in Self::flatten(subs) {
+                sub.parent.get_or_insert_with(|| id.clone());
+                flat.push(sub);
+            }
+        }
+        flat
+    }
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -252,6 +277,26 @@ pub struct SettlementBuildingDef {
     pub treasury: Option<BTreeMap<String, u64>>,
     #[serde(default)]
     pub stockpile: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub sub_buildings: Vec<SettlementBuildingDef>,
+    #[serde(skip)]
+    pub parent: Option<String>,
+}
+
+impl SettlementBuildingDef {
+    fn flatten(list: Vec<Self>) -> Vec<Self> {
+        let mut flat = Vec::new();
+        for mut b in list {
+            let subs = std::mem::take(&mut b.sub_buildings);
+            let kind = b.kind.clone();
+            flat.push(b);
+            for mut sub in Self::flatten(subs) {
+                sub.parent.get_or_insert_with(|| kind.clone());
+                flat.push(sub);
+            }
+        }
+        flat
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -380,16 +425,20 @@ fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, Da
 impl DataDef {
     pub fn from_ron(src: DataSources<'_>) -> Result<Self, DataError> {
         let land: MapDef = parse(MAP_FILE, src.map)?;
+        let mut settlements: Vec<SettlementDef> = parse(SETTLEMENTS_FILE, src.settlements)?;
+        for s in &mut settlements {
+            s.buildings = SettlementBuildingDef::flatten(std::mem::take(&mut s.buildings));
+        }
         let map = DataDef {
             calendar: parse(CALENDAR_FILE, src.calendar)?,
             grounds: parse(GROUNDS_FILE, src.grounds)?,
             currencies: parse(CURRENCIES_FILE, src.currencies)?,
             resources: parse(RESOURCES_FILE, src.resources)?,
             populations: parse(POPULATIONS_FILE, src.populations)?,
-            buildings: parse(BUILDINGS_FILE, src.buildings)?,
+            buildings: BuildingDef::flatten(parse(BUILDINGS_FILE, src.buildings)?),
             lands: land.lands,
             start: parse(START_FILE, src.start)?,
-            settlements: parse(SETTLEMENTS_FILE, src.settlements)?,
+            settlements,
             households: parse(HOUSEHOLDS_FILE, src.households)?,
             kingdoms: parse(KINGDOMS_FILE, src.kingdoms)?,
             roads: parse(ROADS_FILE, src.roads)?,
@@ -578,18 +627,58 @@ impl DataDef {
             if buildings_by_id.insert(b.id.as_str(), b).is_some() {
                 problems.push(format!("duplicate building id `{}`", b.id));
             }
-            match (b.is_need_ground, &b.ground, b.acres) {
-                (true, Some(ground), Some(acres)) => {
+            match (&b.ground, b.acres) {
+                (Some(ground), Some(acres)) => {
                     if !ground_ids.contains(ground.as_str()) {
                         problems.push(format!("building `{}` stands on unknown ground `{ground}`", b.id));
                     }
                     if acres == 0 {
                         problems.push(format!("building `{}` takes 0 acres; it must be above 0", b.id));
                     }
+                    if b.kind != BuildingType::Production {
+                        problems.push(format!("building `{}` stands on ground, but only a `Production` building may", b.id));
+                    }
                 }
-                (true, _, _) => problems.push(format!("building `{}` needs ground, so it must have `ground` and `acres`", b.id)),
-                (false, None, None) => {}
-                (false, _, _) => problems.push(format!("building `{}` needs no ground, so it must have no `ground` or `acres`", b.id)),
+                (None, None) => {}
+                _ => problems.push(format!("building `{}` needs both `ground` and `acres`, or neither", b.id)),
+            }
+            let fields = [
+                (b.market.is_some(), BuildingType::Market, "market"),
+                (b.port.is_some(), BuildingType::Port, "port"),
+                (b.wagons.is_some(), BuildingType::Transport, "wagons"),
+                (b.capacity.is_some(), BuildingType::Storage, "capacity"),
+                (!b.produces.is_empty(), BuildingType::Production, "produces"),
+            ];
+            let subs: Vec<_> = self.buildings.iter().filter(|sub| sub.parent.as_deref() == Some(b.id.as_str())).collect();
+            if subs.is_empty() {
+                if b.kind == BuildingType::Management {
+                    problems.push(format!("building `{}` is a `Management` building, so it needs `sub_buildings`", b.id));
+                }
+                for (has, kind, field) in fields {
+                    if has && b.kind != kind {
+                        problems.push(format!("building `{}` has `{field}`, but only a `{kind:?}` building may", b.id));
+                    }
+                    if !has && b.kind == kind {
+                        problems.push(format!("building `{}` is a `{kind:?}` building, so it needs `{field}`", b.id));
+                    }
+                }
+            } else {
+                for (_, _, field) in fields.into_iter().filter(|(has, ..)| *has) {
+                    problems.push(format!("building `{}` has `sub_buildings`, so its `{field}` goes on them", b.id));
+                }
+                match b.sub_type() {
+                    None => problems.push(format!("building `{}` is a `{:?}` building, which can't have `sub_buildings`", b.id, b.kind)),
+                    Some(kind) => {
+                        for sub in subs.iter().filter(|sub| sub.kind != kind) {
+                            problems.push(format!("building `{}` is a sub-building of `{}`, so it must be a `{kind:?}` building", sub.id, b.id));
+                        }
+                    }
+                }
+            }
+            if let Some(parent) = &b.parent
+                && self.buildings.iter().any(|p| p.id == *parent && p.parent.is_some())
+            {
+                problems.push(format!("building `{}` is a sub-building of `{parent}`, which is a sub-building itself; only one level is allowed", b.id));
             }
             if b.capacity == Some(0) {
                 problems.push(format!("building `{}` has capacity 0; leave it out instead", b.id));
@@ -603,20 +692,14 @@ impl DataDef {
             if b.market.is_some_and(|m| m.sales_per_day == 0) {
                 problems.push(format!("building `{}` is a `market` that sells nothing; `sales_per_day` must be above 0", b.id));
             }
-            if b.market.is_some() && !(b.produces.is_empty() && b.consumes.is_empty()) {
-                problems.push(format!("building `{}` is a market, so it can't produce or consume anything", b.id));
+            if b.market.is_some() && !b.consumes.is_empty() {
+                problems.push(format!("building `{}` is a market, so it can't consume anything", b.id));
             }
             if b.wagons.is_some_and(|w| w.count == 0 || w.capacity == 0) {
                 problems.push(format!("building `{}` has `wagons` with a `count` or `capacity` of 0; both must be above 0", b.id));
             }
             if b.port.is_some_and(|p| p.cargo_per_day == 0 || !(p.buys_at > 0.0 && p.buys_at <= 1.0)) {
                 problems.push(format!("building `{}` is a `port` with a `cargo_per_day` of 0 or a `buys_at` outside 0 to 1", b.id));
-            }
-            if b.port.is_some() && b.market.is_some() {
-                problems.push(format!("building `{}` can't be both a port and a market", b.id));
-            }
-            if b.stewards && b.market.is_some() {
-                problems.push(format!("building `{}` can't be both a steward's office and a market", b.id));
             }
             match (b.produces.is_empty(), b.per_days, b.season) {
                 (true, None, None) => {}
@@ -677,6 +760,7 @@ impl DataDef {
             }
         }
 
+        let parents: HashSet<_> = self.buildings.iter().filter_map(|b| b.parent.as_deref()).collect();
         let mut settlement_ids = HashSet::new();
         let mut occupied_lands = HashMap::new();
         for s in &self.settlements {
@@ -706,7 +790,7 @@ impl DataDef {
             let stewards = s
                 .buildings
                 .iter()
-                .filter(|sb| buildings_by_id.get(sb.kind.as_str()).is_some_and(|b| b.stewards))
+                .filter(|sb| buildings_by_id.get(sb.kind.as_str()).is_some_and(|b| b.kind == BuildingType::Treasury))
                 .count();
             let capital = self.kingdoms.iter().any(|k| k.capital == s.id);
             if capital && stewards != 1 {
@@ -728,13 +812,29 @@ impl DataDef {
                     problems.push(format!("settlement `{}` has unknown building `{}`", s.id, sb.kind));
                     continue;
                 };
+                if sb.parent != b.parent {
+                    match (&b.parent, &sb.parent) {
+                        (Some(parent), _) => problems.push(format!(
+                            "settlement `{}` lists `{}` outside a `{parent}`; put it in that building's `sub_buildings`",
+                            s.id, sb.kind
+                        )),
+                        (None, Some(parent)) => problems.push(format!(
+                            "settlement `{}` lists `{}` in the `sub_buildings` of `{parent}`, but it isn't one of its sub-buildings",
+                            s.id, sb.kind
+                        )),
+                        (None, None) => {}
+                    }
+                }
+                if parents.contains(sb.kind.as_str()) && sb.count != 1 {
+                    problems.push(format!("settlement `{}` has {} `{}`; a town has only one, so leave `count` out", s.id, sb.count, sb.kind));
+                }
                 if sb.reserve_days == Some(0) {
                     problems.push(format!("settlement `{}` `{}` has 0 `reserve_days`; it must be above 0", s.id, sb.kind));
                 }
                 if sb.reserve_days.is_some() && b.capacity.is_none() {
                     problems.push(format!("settlement `{}` `{}` has `reserve_days`, but only a storage building (with `capacity`) keeps reserves", s.id, sb.kind));
                 }
-                if sb.treasury.is_some() && !b.stewards {
+                if sb.treasury.is_some() && b.kind != BuildingType::Treasury {
                     problems.push(format!("settlement `{}` `{}` has a `treasury`, but only a steward's office may", s.id, sb.kind));
                 }
                 if let Some(treasury) = &sb.treasury {
@@ -1051,6 +1151,7 @@ impl DataDef {
                 BuildingKindId(b.id.clone()),
                 BuildingKindName(b.name.clone()),
                 BuildingKindDescription(b.description.clone()),
+                BuildingKindType(b.kind),
             ));
             if let (Some(ground), Some(acres)) = (&b.ground, b.acres) {
                 kind.insert((BuildingKindGround(ground_entity[ground.as_str()]), BuildingKindAcres(acres)));
@@ -1070,7 +1171,7 @@ impl DataDef {
             if let Some(m) = b.market {
                 kind.insert((BuildingKindMarketplace, BuildingKindLogistics(m.sales_per_day)));
             }
-            if b.trades {
+            if b.kind == BuildingType::Trade {
                 kind.insert(BuildingKindTradingHall);
             }
             if let Some(p) = b.port {
@@ -1126,12 +1227,15 @@ impl DataDef {
                     BuildingEnabled(b.enabled),
                     BuildingStaff::default(),
                 ));
+                if let Some(parent) = &b.parent {
+                    building.insert(BuildingManagedBy(building_entities[&(s.id.as_str(), parent.as_str())]));
+                }
                 building_entities.insert((s.id.as_str(), b.kind.as_str()), building.id());
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
                 if let Some(days) = b.reserve_days {
                     building.insert((BuildingReserveDays(days), BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
                 }
-                if kind.is_some_and(|k| k.stewards) {
+                if kind.is_some_and(|k| k.kind == BuildingType::Treasury) {
                     building.insert(BuildingTreasury(b.treasury.as_ref().map(&coins).unwrap_or_default()));
                 }
                 if kind.is_some_and(|k| k.market.is_some() || k.port.is_some()) {
@@ -1141,7 +1245,7 @@ impl DataDef {
                     building.insert(BuildingPortHold::default());
                 }
                 if kind.is_some_and(|k| {
-                    !k.produces.is_empty() || k.capacity.is_some() || k.market.is_some() || k.port.is_some() || k.trades
+                    !k.produces.is_empty() || k.capacity.is_some() || k.market.is_some() || k.port.is_some() || k.kind == BuildingType::Trade
                 }) {
                     building.insert(BuildingEfficiency(1.0));
                 }

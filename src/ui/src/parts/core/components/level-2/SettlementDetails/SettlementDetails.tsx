@@ -1,6 +1,6 @@
 import type { ActionLogEntryView, BuildingStatsView, BuildingView, LandGroundView, SettlementRowView } from "@/types";
 import { formatNumber, formatPeriod } from "@/utils/format";
-import { settlementWarnings, storeRows } from "@/utils/settlement";
+import { settlementWarnings, storeRows, subBuildingsOf } from "@/utils/settlement";
 import ActionLogList from "../../level-1/ActionLogList/ActionLogList";
 import BuildingList from "../../level-1/BuildingList/BuildingList";
 import GroundList from "../../level-1/GroundList/GroundList";
@@ -17,7 +17,8 @@ interface SettlementDetailsProps {
   actionLog: ActionLogEntryView[] | null;
 }
 
-const rank = (b: BuildingView) => (b.treasury !== null ? 0 : b.capacity !== null ? 1 : 2);
+const rank = (b: BuildingView, buildings: BuildingView[]) =>
+  b.treasury !== null ? 0 : [b, ...subBuildingsOf(b, buildings)].some((part) => part.capacity !== null) ? 1 : 2;
 
 const COLUMN = "flex min-w-0 flex-col gap-4 rounded-sm border bg-card p-4 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0";
 
@@ -51,7 +52,7 @@ const SettlementDetails = ({ settlement, grounds, buildingStats, actionLog }: Se
       </div>
       <div className={COLUMN}>
         <Section title={`Buildings · ${period}`}>
-          <BuildingList buildings={[...settlement.buildings].sort((a, b) => rank(a) - rank(b))} stats={buildingStats} />
+          <BuildingList buildings={[...settlement.buildings].sort((a, b) => rank(a, settlement.buildings) - rank(b, settlement.buildings))} stats={buildingStats} />
         </Section>
       </div>
       <div className={COLUMN}>

@@ -1,4 +1,4 @@
-import type { AgreementView, BuildingStatsView, BuildingView, ResourceAmountView, SettlementRowView, SupplyView } from "@/types";
+import type { AgreementView, BuildingStatsView, BuildingView, ResourceAmountView, SettlementRowView, SupplyView, WorkersView } from "@/types";
 import { formatNumber } from "./format";
 import { isBehind, shortfallText } from "./trade";
 
@@ -95,7 +95,47 @@ export interface BuildingStatus {
   isProblem: boolean;
 }
 
-export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, stats: BuildingStatsView | null): BuildingStatus => {
+export const subBuildingsOf = (b: BuildingView, buildings: BuildingView[]): BuildingView[] => buildings.filter((c) => c.managedBy === b.kind.id);
+
+export const statsOf = (b: BuildingView, stats: BuildingStatsView[] | null): BuildingStatsView | null => stats?.find((s) => s.kindId === b.kind.id) ?? null;
+
+export const efficiencyOf = (b: BuildingView, buildings: BuildingView[], stats: BuildingStatsView[] | null): number | null => {
+  if (!b.enabled) return null;
+  const subs = subBuildingsOf(b, buildings).filter((c) => c.enabled);
+  if (subs.length === 0) return statsOf(b, stats)?.efficiency ?? null;
+  let total = 0;
+  let weight = 0;
+  for (const c of subs) {
+    const efficiency = statsOf(c, stats)?.efficiency ?? null;
+    if (efficiency === null) continue;
+    total += efficiency * c.count;
+    weight += c.count;
+  }
+  return weight > 0 ? total / weight : null;
+};
+
+export interface Staff {
+  assigned: number;
+  needed: number;
+  workers: WorkersView[];
+}
+
+export const staffOf = (b: BuildingView, buildings: BuildingView[]): Staff => {
+  const parts = [b, ...subBuildingsOf(b, buildings)];
+  const workers = new Map<string, WorkersView>();
+  for (const w of parts.flatMap((part) => part.workers)) {
+    const seen = workers.get(w.id);
+    workers.set(w.id, seen ? { ...seen, count: seen.count + w.count, assigned: seen.assigned + w.assigned } : { ...w });
+  }
+  return {
+    assigned: parts.reduce((n, part) => n + part.staffAssigned, 0),
+    needed: parts.reduce((n, part) => n + part.staffNeeded, 0),
+    workers: [...workers.values()],
+  };
+};
+
+export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, allStats: BuildingStatsView[] | null): BuildingStatus => {
+  const stats = statsOf(b, allStats);
   const problem = (text: string): BuildingStatus => ({ text, isProblem: true });
   const fine = (text: string): BuildingStatus => ({ text, isProblem: false });
   const percent = (share: number) => `${Math.floor(share * 100)}%`;
@@ -106,6 +146,12 @@ export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, s
   const empty = b.staffNeeded - b.staffAssigned;
   if (empty > 0) return problem(`${formatNumber(empty)} job${empty === 1 ? "" : "s"} empty`);
   if (b.supplied !== null && b.supplied < 1) return problem(`only ${percent(b.supplied)} of its supplies`);
+
+  const subs = subBuildingsOf(b, settlement.buildings);
+  if (subs.length > 0) {
+    const statuses = subs.map((c) => buildingStatus(c, settlement, allStats));
+    return statuses.find((st) => st.isProblem) ?? statuses[0];
+  }
 
   if (b.retails) {
     const bare = nearlyOut(settlement).map((g) => g.name.toLowerCase());
@@ -164,8 +210,8 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     warnings.push(`Low on ${name.toLowerCase()}: ${formatNumber(daysLeft)} day${daysLeft === 1 ? "" : "s"} left`);
   }
 
-  const statsOf = (b: BuildingView) => stats?.find((s) => s.kindId === b.kind.id) ?? null;
-  const isAtLimit = (b: BuildingView) => b.retails && shareUsed(statsOf(b)) >= NEARLY_ALL;
+  const isAtLimit = (b: BuildingView) => b.retails && shareUsed(statsOf(b, stats)) >= NEARLY_ALL;
+  const nameOf = (b: BuildingView) => buildings.find((p) => p.kind.id === b.managedBy)?.kind.name ?? b.kind.name;
   for (const s of settlement.supply.filter((s) => supplyVerdict(s) === "short")) {
     const trade = s.imports > 0 || s.exports > 0 ? " with its agreements" : "";
     warnings.push(`Short of ${s.name.toLowerCase()}: has only ${Math.floor((Math.max(0, supplyHas(s)) / s.uses) * 100)}% of what it uses${trade}`);
@@ -177,10 +223,10 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
 
   for (const b of buildings.filter((b) => b.enabled)) {
     const empty = b.staffNeeded - b.staffAssigned;
-    if (empty > 0) warnings.push(`${b.kind.name}: ${formatNumber(empty)} job${empty === 1 ? "" : "s"} empty`);
-    if (b.supplied !== null && b.supplied < 1) warnings.push(`${b.kind.name}: only ${Math.floor(b.supplied * 100)}% of its supplies`);
-    if (b.rotSpeed !== null && b.rotSpeed >= FAST_ROT) warnings.push(`${b.kind.name}: goods rot ${b.rotSpeed.toFixed(1)} times as fast, for lack of work`);
-    if (isAtLimit(b)) warnings.push(`${b.kind.name}: can't sell any more goods`);
+    if (empty > 0) warnings.push(`${nameOf(b)}: ${formatNumber(empty)} job${empty === 1 ? "" : "s"} empty`);
+    if (b.supplied !== null && b.supplied < 1) warnings.push(`${nameOf(b)}: only ${Math.floor(b.supplied * 100)}% of its supplies`);
+    if (b.rotSpeed !== null && b.rotSpeed >= FAST_ROT) warnings.push(`${nameOf(b)}: goods rot ${b.rotSpeed.toFixed(1)} times as fast, for lack of work`);
+    if (isAtLimit(b)) warnings.push(`${nameOf(b)}: can't sell any more goods`);
   }
 
   const losses = buildings.map(overflowLosses).filter((l) => l !== "").join(", ");
