@@ -5,7 +5,6 @@ interface WarningTextProps {
   children: ReactNode;
 }
 
-/** One line to notice, in yellow. */
 const WarningText = ({ children }: WarningTextProps) => {
 
   return (

@@ -1,6 +1,3 @@
-//! Buildings as the UI sees them: a settlement's buildings (`BuildingView`, in the settlement
-//! views), and short references to kinds of building (`BuildingKindRefView`, in the ground views).
-
 use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
@@ -12,13 +9,11 @@ use crate::systems::{kept_rooms, overflow, rot_speed};
 use super::supplyview::pace_a_day;
 use super::{CoinsView, ResourceAmountView, ResourceRefView, StockpileView};
 
-/// A short reference to a kind of building, with what it produces.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildingKindRefView {
     pub id: String,
     pub name: String,
-    /// Empty for storage.
     pub produces: Vec<ResourceRefView>,
 }
 
@@ -26,84 +21,50 @@ pub struct BuildingKindRefView {
 #[serde(rename_all = "camelCase")]
 pub struct BuildingView {
     pub kind: BuildingKindRefView,
-    /// The id of the ground it stands on; `None` if it needs none.
     pub ground_id: Option<String>,
-    /// How many of them the settlement has; every amount here is for all of them together.
     pub count: u32,
-    /// Whether it is turned on; turned off, it does none of its work.
     pub enabled: bool,
-    /// Acres of its ground it takes; `None` if it needs no ground.
     pub acres: Option<u32>,
-    /// How much it stores; `None` if it stores nothing.
     pub capacity: Option<u32>,
-    /// What it holds now, out of `capacity`; `None` if it stores nothing.
     pub stockpile: Option<StockpileView>,
-    /// How many times as fast goods rot in it as they would with all its workers at efficiency 1; `None` if it
-    /// stores nothing.
     pub rot_speed: Option<f32>,
-    /// What is lost a day of the goods that don't fit in it; empty if all do.
     pub overflow_losses: Vec<ResourceAmountView>,
-    /// For the storage building that keeps its town's reserves: what the town wants from the rest of the
-    /// kingdom (how far its storehouses are below them). Empty otherwise.
     pub demands: Vec<ResourceAmountView>,
-    /// For the same building: the policy on how many days of its needs the town keeps. `None` elsewhere.
     pub reserve: Option<ReserveView>,
-    /// Whether it is the market, where the town's households buy what they need.
     pub retails: bool,
-    /// Whether it is the trading hall, which shows what every town is short of.
     pub trades: bool,
-    /// For the Carters' Yard: its wagons and what they do. `None` elsewhere.
     pub wagons: Option<WagonsView>,
-    /// For the port: what it ships and holds. `None` elsewhere.
     pub port: Option<PortView>,
-    /// The coins the kingdom holds, in the steward's office; `None` elsewhere.
     pub treasury: Option<Vec<CoinsView>>,
-    /// What it is producing; `None` if it produces nothing.
     pub production: Option<ProductionView>,
-    /// How much of what it consumes it had today, from 0 to 1; `None` if it consumes nothing.
     pub supplied: Option<f32>,
-    /// Who works it: how many of each class it needs, and has today.
     pub workers: Vec<WorkersView>,
-    /// How many workers it got today, out of how many it needs.
     pub staff_assigned: u32,
     pub staff_needed: u32,
-    /// What it is for.
     pub description: String,
 }
 
-/// A port, where merchants from overseas buy what towns export to it.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PortView {
-    /// The share of the goods' price merchants pay, from 0 to 1.
     pub buys_at: f32,
-    /// How much it can ship today, with its workers as they are.
     pub ships_a_day: u32,
-    /// How much it could ship a day with every worker there, at efficiency 1.
     pub full_ships_a_day: u32,
-    /// What it holds to ship, all exporters together.
     pub hold: Vec<ResourceAmountView>,
-    /// The most it holds before exports to it stop: `BuildingPortHold::DAYS` days of shipping.
     pub hold_limit: u32,
 }
 
-/// The wagons of a Carters' Yard.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WagonsView {
     pub count: u32,
-    /// How much each carries.
     pub capacity: u32,
-    /// How many it has the carters for, if it is on.
     pub usable: u32,
-    /// How many are on the road.
     pub out: u32,
-    /// How full they went on their last trips, from 0 to 1, on average; `None` before any trip.
     pub filled: Option<f32>,
 }
 
 impl WagonsView {
-    /// The wagons of the yard `yard`, each carrying `capacity`.
     fn of(world: &World, yard: Entity, capacity: u32) -> Self {
         let b = world.entity(yard);
         let share = b.get::<BuildingStaff>().map_or(0.0, |s| s.share());
@@ -126,38 +87,26 @@ impl WagonsView {
     }
 }
 
-/// How many days of its needs a town keeps in reserve, which the player sets.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReserveView {
     pub days: u32,
-    /// The most it can be set to; the least is 1.
     pub max_days: u32,
 }
 
-/// What a building is producing, and what comes in next.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProductionView {
-    /// Days each of them takes to make a batch, taking turns; `None` if it produces by season.
     pub per_days: Option<u32>,
-    /// Days until the next batch or day of harvest comes in, or, if nothing grows, until it sows.
     pub days_left: u32,
-    /// How many of them bring it in; 0 for a seasonal building with nothing growing.
     pub ready: u32,
-    /// What they will bring in if as much work is done each day from here on as today: the whole crop while it grows,
-    /// a day's part of it during the harvest; empty if nothing grows.
     pub expected: Vec<ResourceAmountView>,
-    /// During a harvest, how many days of it are still to come.
     pub harvest_days_left: Option<u32>,
-    /// For a seasonal building, the next sowing or first day of harvest.
     pub day: Option<u32>,
     pub month_name: Option<String>,
-    /// What it makes a day at its pace (`pace_a_day`), not rounded, as batches come in only now and then.
     pub pace: Vec<ResourceRateView>,
 }
 
-/// An amount of a resource a day, not rounded.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceRateView {
@@ -166,16 +115,12 @@ pub struct ResourceRateView {
     pub amount: f32,
 }
 
-/// Some workers of one population class.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkersView {
-    /// The population class's id and name.
     pub id: String,
     pub name: String,
-    /// How many it needs.
     pub count: u32,
-    /// How many work there today.
     pub assigned: u32,
 }
 
@@ -194,7 +139,6 @@ impl BuildingKindRefView {
 }
 
 impl ProductionView {
-    /// What `count` buildings of `kind` are producing, given their cycle or crop and the `work` done a day.
     fn of(world: &World, kind: EntityRef, count: u32, work: f32, cycle: Option<&BuildingCycle>, crop: Option<&BuildingCrop>) -> Option<Self> {
         let produces = kind.get::<BuildingKindProduces>()?;
         let amounts = |buildings: u32, share: f32| -> Vec<ResourceAmountView> {
@@ -202,7 +146,6 @@ impl ProductionView {
             produces.0.iter().filter(|_| buildings > 0).filter_map(of).collect()
         };
 
-        // All year round: the next day on which any of them finish.
         if let Some(cycle) = cycle {
             let per_days = kind.get::<BuildingKindPerDays>()?.0;
             let days_left = (1..=per_days).find(|&ahead| cycle.due(count, ahead) > 0)?;
@@ -211,8 +154,6 @@ impl ProductionView {
             return Some(ProductionView { per_days: Some(per_days), days_left, ready, expected, harvest_days_left: None, day: None, month_name: None, pace: Vec::new() });
         }
 
-        // By season: the next day of harvest, the start of it, or the next sowing if nothing grows.
-        // Work on the harvest days doesn't add to the crop, so the last day that does is the one before.
         let season = kind.get::<BuildingKindSeason>()?;
         let calendar = world.resource::<Calendar>();
         let until = |date| calendar.days_until(world.resource::<GameDate>().year_day(), date);
@@ -247,7 +188,6 @@ impl BuildingView {
         let staff = b.get::<BuildingStaff>().copied().unwrap_or_default();
         let kind_entity = b.get::<BuildingOfKind>()?.0;
         let kind = world.get_entity(kind_entity).ok()?;
-        // The work it gets done a day, out of a full day's.
         let work = staff.share() * b.get::<BuildingEfficiency>().map_or(1.0, |e| e.0);
         Some(BuildingView {
             kind: BuildingKindRefView::of(world, kind_entity)?,
@@ -326,7 +266,6 @@ impl BuildingView {
         })
     }
 
-    /// Every building of a settlement, in the order `settlements.ron` lists them.
     pub fn of_settlement(world: &World, settlement: Entity) -> Vec<Self> {
         world
             .get::<SettlementBuildings>(settlement)

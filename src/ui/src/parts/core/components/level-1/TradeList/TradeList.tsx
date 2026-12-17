@@ -5,23 +5,13 @@ import type { TradeGood } from "@/utils/settlement";
 
 interface TradeListProps {
   goods: TradeGood[];
-  /** What to say without any goods. */
   emptyText: string;
-  /** What to say under a good no other town could trade. */
   noTownsText: string;
-  /** What its button draws up with a town, such as "Draw up sending crop to Westhold". */
   draftLabel: (good: string, town: string) => string;
-  /** Draw up an agreement to trade a good with a town, to settle how much a day and agree to it. */
   onDraft: (goodId: string, townId: string) => void;
-  /** Draw up exporting a good through the port of a town; without it, ports aren't offered. */
   onDraftExport?: (goodId: string, portTownId: string) => void;
 }
 
-/**
- * Each good with how much of it there is, and under it the towns to trade it with: how far they are and how much they
- * want or have, and a button to draw up an agreement with them. A flag marks the towns of another kingdom; resting the
- * mouse on it names the kingdom. For a surplus, the nearest port follows, to export it through at a share of its price.
- */
 const TradeList = ({ goods, emptyText, noTownsText, draftLabel, onDraft, onDraftExport }: TradeListProps) => {
 
   if (goods.length === 0) {

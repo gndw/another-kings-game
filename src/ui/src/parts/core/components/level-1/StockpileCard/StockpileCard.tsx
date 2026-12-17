@@ -18,8 +18,6 @@ const describeReserve = (stockpile: StockpileView) => {
 
 const StockpileCard = ({ stockpile }: StockpileCardProps) => {
 
-  // The bar from the left: the reserve room (green when full; else yellow as far as it is filled, then white),
-  // then the other goods held, in gray, then what is free.
   const share = (n: number) => (stockpile.capacity > 0 ? Math.max(0, n / stockpile.capacity) : 0);
   const room = Math.min(1, share(stockpile.reserveRoom));
   const filled = Math.min(room, share(stockpile.reserveRoom - stockpile.reserved));

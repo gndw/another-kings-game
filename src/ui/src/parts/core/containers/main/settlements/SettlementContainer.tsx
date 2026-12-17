@@ -15,11 +15,9 @@ import LoadStatusContainer from "../../LoadStatusContainer";
 
 interface SettlementContainerProps {
   settlementId: string;
-  /** Back to the list of settlements. */
   onBack: () => void;
 }
 
-/** One settlement's page: everything the map's panel leaves out. */
 const SettlementContainer = ({ settlementId, onBack }: SettlementContainerProps) => {
 
   const day = useDay();

@@ -4,12 +4,6 @@ import type { ClockView } from "@/types";
 
 const dayKey = (c: ClockView) => `${c.year}-${c.month}-${c.day}`;
 
-/**
- * The current game day as a key (`"1100-2-14"`), changing as days pass. It changes at most once
- * per clock event (once a second while running), however many days that covered. Pass it to
- * `useLoad` as `refreshKey` to reload data that changes as buildings work (stockpiles, building
- * statuses).
- */
 export const useDay = (): string => {
 
   const [day, setDay] = useState("");

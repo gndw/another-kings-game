@@ -1,5 +1,3 @@
-//! Trade between towns, for the Trade screen and the Trading Hall (`get_trade`): every agreement and every wagon.
-
 use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
@@ -12,15 +10,11 @@ use crate::resources::Routes;
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TradeView {
-    /// By id.
     pub agreements: Vec<AgreementView>,
-    /// By home town, then number.
     pub wagons: Vec<WagonView>,
-    /// What one of each good costs a kingdom that buys it from another, by id.
     pub prices: Vec<ResourcePriceView>,
 }
 
-/// What one of a good costs, in the most valuable coin.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResourcePriceView {
@@ -28,7 +22,6 @@ pub struct ResourcePriceView {
     pub price: MoneyView,
 }
 
-/// A short reference to a settlement.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TownRefView {
@@ -36,7 +29,6 @@ pub struct TownRefView {
     pub name: String,
 }
 
-/// One town sending another an amount of a good each day.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AgreementView {
@@ -44,31 +36,18 @@ pub struct AgreementView {
     pub from: TownRefView,
     pub to: TownRefView,
     pub resource: ResourceRefView,
-    /// Whether it is an export, sent to the port in `to` to be sold overseas.
     pub export: bool,
-    /// For a one-time shipment: how much it sends (also its `rate`) and how much of it came so far. `None` for a
-    /// standing agreement.
     pub once: Option<OnceView>,
-    /// How much is agreed a day.
     pub rate: u32,
-    /// How much came in a day, on average over the last `days` days.
     pub delivered_a_day: f32,
-    /// How many days `delivered_a_day` covers: since it was made, up to a month.
     pub days: u32,
-    /// How many days the quickest way takes (0 for an export from the port's own town); `None` if no road leads there.
     pub days_away: Option<u32>,
-    /// What is owed that no wagon has taken on yet.
     pub owed: u32,
-    /// What wagons carry for it now.
     pub in_transit: u32,
-    /// Why less comes in than agreed, as of today: "none", "sourceShort", "noWagons", "noRoad", "unpaid" or "portFull".
     pub shortfall: &'static str,
-    /// What the receiving kingdom pays for a day of it (for a one-time shipment, for all of it), if the towns are of two
-    /// kingdoms; `None` within one, and for exports.
     pub cost_a_day: Option<Vec<CoinsView>>,
 }
 
-/// A one-time shipment's amount and how much of it came.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OnceView {
@@ -76,29 +55,21 @@ pub struct OnceView {
     pub delivered: u32,
 }
 
-/// An ox-wagon of a Carters' Yard.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WagonView {
-    /// `"<home id>#<number>"`.
     pub id: String,
     pub number: u32,
     pub home: TownRefView,
     pub capacity: u32,
-    /// "home", "out" (on the way to `town`) or "back" (on the way home from `town`).
     pub place: &'static str,
-    /// The other end of its trip; `None` at home.
     pub town: Option<TownRefView>,
-    /// The day of the trip it is on, out of `days`; 0 at home.
     pub day: u32,
     pub days: u32,
-    /// What it carries now, in `resources.ron` order.
     pub cargo: Vec<ResourceAmountView>,
-    /// Its last trips, oldest first.
     pub legs: Vec<WagonLegView>,
 }
 
-/// One trip of a wagon from a town to the next, and how full it went.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WagonLegView {
@@ -116,7 +87,6 @@ impl TownRefView {
 
 impl TradeView {
     pub fn of_world(world: &mut World) -> Self {
-        // What every wagon carries for each agreement.
         let mut wagons = world.query::<(&WagonHome, &WagonNumber, &WagonCapacity, &WagonCargo, &WagonTrip, &WagonLegs)>();
         let mut in_transit: BTreeMap<Entity, u32> = BTreeMap::new();
         for (.., cargo, _, _) in wagons.iter(world) {
@@ -127,7 +97,6 @@ impl TradeView {
 
         let mut resources = world.query::<(&ResourceId, &ResourcePrice)>();
 
-        // The agreements.
         let mut query = world.query::<(
             Entity,
             &AgreementId,
@@ -176,7 +145,6 @@ impl TradeView {
             .collect();
         agreements.sort_by(|a, b| a.id.cmp(&b.id));
 
-        // The wagons.
         let name = |s: Entity| world.get::<SettlementName>(s).map_or_else(String::new, |n| n.0.clone());
         let mut list: Vec<WagonView> = wagons
             .iter(world)
@@ -207,7 +175,6 @@ impl TradeView {
             .collect();
         list.sort_by(|a, b| a.home.name.cmp(&b.home.name).then(a.number.cmp(&b.number)));
 
-        // What one of each good costs.
         let mut prices: Vec<ResourcePriceView> = resources
             .iter(world)
             .filter_map(|(id, price)| Some(ResourcePriceView { id: id.0.clone(), price: MoneyView::of_sum(world, price.0 as f64)? }))

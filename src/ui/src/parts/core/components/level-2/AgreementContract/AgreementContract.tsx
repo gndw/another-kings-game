@@ -8,38 +8,27 @@ import { formatDays, formatNumber } from "@/utils/format";
 import NumberStepper from "../../level-1/NumberStepper/NumberStepper";
 
 interface AgreementContractProps {
-  /** The agreement being drawn up; null keeps the contract closed. */
   draft: AgreementDraft | null;
-  /** The most a day can be set to; a shipment, a month of it. */
   maxRate: number;
-  /** Agree to send `amount` a day, or with `once` just once. */
   onAgree: (amount: number, once: boolean) => void;
-  /** End the agreement the contract is about (or cancel the shipment), by its id. */
   onEnd: (agreementId: string) => void;
   onCancel: () => void;
-  /** Start on a one-time shipment rather than every day. */
   startOnce?: boolean;
-  /** Let the player pick the receiving town and the good on the contract, from these; without it they are fixed. */
   choices?: AgreementChoices;
 }
 
-/** What the receiving town and the good can be picked from on the contract. */
 export interface AgreementChoices {
   towns: TownRefView[];
   goods: ResourceRefView[];
   onPick: (toId: string, resourceId: string) => void;
 }
 
-/** Days in a month, for what an agreement comes to over one. */
 const MONTH = 30;
 
-/** A sum of money, with 3 decimals below 1 and 2 below 10, such as "0.015", "2.5" or "1,250". */
 const formatSum = (amount: number): string => amount.toLocaleString("en-US", { maximumFractionDigits: amount < 1 ? 3 : amount < 10 ? 2 : 0 });
 
-/** A sum of money in its coin, such as "0.25 gold". */
 const formatMoney = (amount: number, coin: string): string => `${formatSum(amount)} ${coin.toLowerCase()}`;
 
-/** A numbered clause of the contract. */
 const Clause = ({ number, title, children }: { number: string; title: string; children: ReactNode }) => (
   <section className="flex flex-col gap-1.5">
     <h3 className="text-[10px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
@@ -49,10 +38,8 @@ const Clause = ({ number, title, children }: { number: string; title: string; ch
   </section>
 );
 
-/** A line that says something stands in the way of the agreement. */
 const Caution = ({ children }: { children: ReactNode }) => <p className="text-warning-text">{children}</p>;
 
-/** One line of the overview: what, and how much. */
 const Term = ({ label, children }: { label: string; children: ReactNode }) => (
   <>
     <span className="text-muted-foreground">{label}</span>
@@ -60,7 +47,6 @@ const Term = ({ label, children }: { label: string; children: ReactNode }) => (
   </>
 );
 
-/** Where a town signs: a dotted line with its name and kingdom under it. */
 const Signature = ({ party, role, name = party.name }: { party: AgreementParty; role: string; name?: string }) => (
   <div className="flex flex-col items-center gap-1">
     <div className="h-6 w-full border-b border-dashed border-foreground/40" />
@@ -71,28 +57,21 @@ const Signature = ({ party, role, name = party.name }: { party: AgreementParty; 
   </div>
 );
 
-/** The body of the contract, made again for each draft so the amount starts at what it suggests. */
 const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel, startOnce = false, choices }: AgreementContractProps & { draft: AgreementDraft }) => {
 
   const { from, to, resource, short, spare, daysAway, unitPrice, buyerTreasury, current } = draft;
   const exported = draft.export;
-  // A one-time shipment already made can only be followed or cancelled; a standing one can be changed.
   const shipment = current?.once ?? null;
   const [isOnce, setOnce] = useState(shipment !== null || startOnce);
   const [rate, setRate] = useState(Math.min(maxRate, Math.max(1, draft.suggested)));
   const [amount, setAmount] = useState(Math.min(maxRate * MONTH, Math.max(1, shipment?.amount ?? draft.suggested * MONTH)));
   const good = resource.name.toLowerCase();
-  // The port's own town takes its exports to the quay itself.
   const atQuay = exported !== null && daysAway === 0;
   const port = `${to.name}'s port`;
-  // What is short and spare is beside what is already agreed a day, so the picks and the limit add to it.
   const agreed = !isOnce && current !== null && shipment === null ? current.rate : 0;
   const canSpare = agreed + spare;
-  // The agreement this contract is about, if it exists: the standing one, or the shipment.
   const existing = current !== null && (shipment !== null) === isOnce ? current : null;
 
-  // The wagons it needs: each goes there and back for a load. A shipment takes so many loads, a day's rate so many
-  // wagons on the road at all times.
   const capacity = Math.max(from.wagons.capacity, to.wagons.capacity);
   const roundTrip = daysAway === null || atQuay ? null : 2 * Math.max(1, daysAway);
   const wagonsKept = from.wagons.count + to.wagons.count;
@@ -100,12 +79,10 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel, startOnce = false,
   const loads = capacity === 0 ? null : Math.ceil(amount / capacity);
   const shipmentDays = loads === null || roundTrip === null || wagonsKept === 0 ? null : Math.ceil(loads / wagonsKept) * roundTrip;
 
-  // What the receiving kingdom pays, or the merchants at the port: a day, or for the whole shipment.
   const sent = isOnce ? amount : rate;
   const cost = unitPrice ? unitPrice.amount * sent : null;
   const treasuryDays = !isOnce && cost && buyerTreasury ? Math.floor(buyerTreasury.amount / cost) : null;
 
-  // Quick picks for how much.
   const pick = (label: string, value: number, set: (n: number) => void, max: number) =>
     value > 0 && (
       <Button variant="link" size="xs" className="h-auto p-0 text-xs" onClick={() => set(Math.min(max, value))}>
@@ -113,7 +90,6 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel, startOnce = false,
       </Button>
     );
 
-  // Every day or once, picked at the top of the goods; a shipment already made stays one.
   const kind = (label: string, once: boolean) => (
     <Button variant={isOnce === once ? "secondary" : "ghost"} size="xs" className="text-xs" disabled={shipment !== null && !once} onClick={() => setOnce(once)}>
       {label}
@@ -123,7 +99,6 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel, startOnce = false,
   return (
     <div className="bg-card p-1.5 text-xs text-card-foreground shadow-2xl ring-1 ring-foreground/20">
       <div className="flex flex-col gap-5 border border-foreground/25 px-7 py-6">
-        {/* The heading: what the paper is and who it binds. */}
         <header className="flex flex-col items-center gap-1 border-b border-foreground/15 pb-4 text-center">
           <span className="text-[10px] tracking-[0.35em] text-muted-foreground uppercase">
             {exported ? "Charter of Export" : "Charter of Trade"}
@@ -281,7 +256,6 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel, startOnce = false,
           )}
         </Clause>
 
-        {/* The overview: the terms in short, a day and a month, or in all for a shipment. */}
         {isOnce ? (
           <div className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border border-dashed border-foreground/30 px-4 py-3">
             <span className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">In short</span>
@@ -338,11 +312,6 @@ const Contract = ({ draft, maxRate, onAgree, onEnd, onCancel, startOnce = false,
   );
 };
 
-/**
- * A trade agreement drawn up as a paper contract in the middle of the screen: which town sends which good to which,
- * how much a day or once (to adjust), how it is carried and paid for, an overview a day and a month or in all, and a
- * button to agree. A shipment already made shows how much of it came, and can only be cancelled.
- */
 const AgreementContract = ({ draft, maxRate, onAgree, onEnd, onCancel, startOnce, choices }: AgreementContractProps) => (
   <Dialog open={draft !== null} onOpenChange={(open) => !open && onCancel()}>
     <DialogContent showCloseButton={false} className="max-w-[calc(100%-2rem)] bg-transparent p-0 ring-0 sm:max-w-xl">

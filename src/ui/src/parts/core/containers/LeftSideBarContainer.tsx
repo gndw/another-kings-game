@@ -6,7 +6,6 @@ interface LeftSideBarContainerProps {
   onSelectScreen: (screen: ScreenId) => void;
 }
 
-/** Lists the screens from `constants/screens` and reports which one the player picks. */
 const LeftSideBarContainer = ({ activeScreen, onSelectScreen }: LeftSideBarContainerProps) => {
 
   return <SideBar options={SCREENS} activeId={activeScreen} onSelect={onSelectScreen} />;

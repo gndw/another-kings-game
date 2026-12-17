@@ -1,4 +1,3 @@
-// Rules the households are made from on load: one for every place of work, plus the jobless.
 (
     seed: 1100,
     classes: [

@@ -6,7 +6,6 @@ interface LoadStatusContainerProps {
   error: string | null;
 }
 
-/** What a screen shows while its data loads, or when loading failed. */
 const LoadStatusContainer = ({ what, error }: LoadStatusContainerProps) => {
 
   return (

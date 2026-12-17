@@ -5,11 +5,9 @@ import StockpileCard from "../StockpileCard/StockpileCard";
 
 interface BuildingListProps {
   buildings: BuildingView[];
-  /** What each did over the chosen time range; null while loading. */
   stats: BuildingStatsView[] | null;
 }
 
-/** What a building did over the time range, one line for each thing its kind does. */
 const describeStats = (b: BuildingView, s: BuildingStatsView): string[] => {
   const lines: string[] = [];
   if (b.production) lines.push(`Made: ${amounts(s.produced)}`);

@@ -1,5 +1,3 @@
-//! The whole map (the lands and scenery from `map.ron`, settlements and roads), sent to the UI once by `get_map`.
-
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
@@ -13,10 +11,8 @@ pub struct MapView {
     pub settlements: Vec<SettlementView>,
     pub roads: Vec<RoadView>,
     pub rivers: Vec<RiverView>,
-    /// Sorted back to front (by the y of their foot), so they can be drawn in order.
     pub mountains: Vec<MountainView>,
     pub forests: Vec<ForestView>,
-    /// Sorted back to front, like mountains.
     pub hills: Vec<HillView>,
     pub marshes: Vec<MarshView>,
     pub fields: Vec<FieldView>,
@@ -29,9 +25,7 @@ pub struct LandView {
     pub name: String,
     pub territory: Vec<Polygon>,
     pub settlement_id: Option<String>,
-    /// The kingdom holding this land; `None` when unclaimed.
     pub kingdom: Option<KingdomRefView>,
-    /// The grounds it holds, in acres, and what can be built on them.
     pub grounds: Vec<LandGroundView>,
 }
 
@@ -42,7 +36,6 @@ pub struct SettlementView {
     pub name: String,
     pub land_id: String,
     pub position: Point,
-    /// Capitals get the full marker on the map; other settlements a small dot.
     pub is_capital: bool,
 }
 
@@ -136,7 +129,6 @@ impl MapView {
         view.marshes = marshes.iter(world).map(|(id, reeds)| MarshView { id: id.0.clone(), reeds: reeds.0.clone() }).collect();
         view.fields = fields.iter(world).map(|(id, plots)| FieldView { id: id.0.clone(), plots: plots.0.clone() }).collect();
 
-        // Entity iteration order is not meaningful; keep output stable.
         view.lands.sort_by(|a, b| a.id.cmp(&b.id));
         view.settlements.sort_by(|a, b| a.id.cmp(&b.id));
         view.roads.sort_by(|a, b| a.id.cmp(&b.id));
@@ -154,9 +146,7 @@ impl MapView {
 #[serde(rename_all = "camelCase")]
 pub struct RoadView {
     pub id: String,
-    /// The two settlements it joins.
     pub settlement_ids: [String; 2],
-    /// The line to draw: the first settlement, the hand-drawn path, then the second settlement.
     pub points: Vec<Point>,
 }
 
@@ -165,14 +155,12 @@ pub struct RoadView {
 pub struct RiverView {
     pub id: String,
     pub name: String,
-    /// Source to mouth, as `[x, y, width]` in map units.
     pub points: Vec<RiverPoint>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MountainView {
-    /// The middle of its foot, in map units; the peak is `height` above it.
     pub position: Point,
     pub width: f32,
     pub height: f32,
@@ -184,14 +172,12 @@ pub struct ForestView {
     pub id: String,
     pub name: String,
     pub kind: ForestKind,
-    /// `[x, y, size]` per tree: the foot of its trunk and its height, in map units.
     pub trees: Vec<ForestTree>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HillView {
-    /// The middle of its foot, in map units; its top is `height` above it.
     pub position: Point,
     pub width: f32,
     pub height: f32,
@@ -201,7 +187,6 @@ pub struct HillView {
 #[serde(rename_all = "camelCase")]
 pub struct MarshView {
     pub id: String,
-    /// `[x, y, size]` per reed tuft.
     pub reeds: Vec<MarshReed>,
 }
 
@@ -209,6 +194,5 @@ pub struct MarshView {
 #[serde(rename_all = "camelCase")]
 pub struct FieldView {
     pub id: String,
-    /// `[x, y, width, height, angle]` per plot (centre, size, turn in degrees).
     pub plots: Vec<FieldPlot>,
 }

@@ -3,11 +3,6 @@ import { getBuildingStats } from "@/services/sim-service";
 import type { BuildingStatsView } from "@/types";
 import { useDay } from "./useDay";
 
-/**
- * What each building of a settlement did over the last `days` days, refetched when either changes and as
- * days pass. Null while the first load for a settlement is in flight, and when none is given; after
- * changing `days` the old stats stay until the new ones arrive.
- */
 export const useBuildingStats = (settlementId: string | null, days: number): BuildingStatsView[] | null => {
 
   const day = useDay();

@@ -2,12 +2,10 @@ import type { ReactNode } from "react";
 
 interface SectionProps {
   title: string;
-  /** Shown at the right end of the title. */
   aside?: ReactNode;
   children: ReactNode;
 }
 
-/** A titled part of a panel or page, under a thin line. */
 const Section = ({ title, aside, children }: SectionProps) => {
 
   return (

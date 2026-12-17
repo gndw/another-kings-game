@@ -7,7 +7,6 @@ use std::time::{Duration, Instant};
 use sim::{ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles, TradeView};
 use tauri::{AppHandle, Emitter};
 
-/// The definitions are embedded at compile time; edit `assets/def/*.ron` and rebuild.
 const CALENDAR_RON: &str = include_str!("../../../assets/def/calendar.ron");
 const GROUNDS_RON: &str = include_str!("../../../assets/def/grounds.ron");
 const CURRENCIES_RON: &str = include_str!("../../../assets/def/currencies.ron");
@@ -15,7 +14,6 @@ const RESOURCES_RON: &str = include_str!("../../../assets/def/resources.ron");
 const POPULATIONS_RON: &str = include_str!("../../../assets/def/populations.ron");
 const BUILDINGS_RON: &str = include_str!("../../../assets/def/buildings.ron");
 const MAP_RON: &str = include_str!("../../../assets/def/map.ron");
-/// The state a game starts from unless `--state` says otherwise (`starting_state`), embedded too.
 const START_RON: &str = include_str!("../../../assets/states/default/start.ron");
 const SETTLEMENTS_RON: &str = include_str!("../../../assets/states/default/settlements.ron");
 const HOUSEHOLDS_RON: &str = include_str!("../../../assets/states/default/households.ron");
@@ -24,10 +22,8 @@ const ROADS_RON: &str = include_str!("../../../assets/states/default/roads.ron")
 
 struct GameState(Arc<Mutex<Simulation>>);
 
-/// The event the clock loop sends after each batch of ticks, with a [`ClockView`].
 const CLOCK_EVENT: &str = "clock";
 
-/// How often the clock loop wakes to check whether a day has passed.
 const CLOCK_STEP: Duration = Duration::from_millis(10);
 
 #[tauri::command]
@@ -35,7 +31,6 @@ fn get_clock(state: tauri::State<'_, GameState>) -> ClockView {
     state.0.lock().expect("simulation lock poisoned").clock_view()
 }
 
-/// Set the speed in days per second (one of `ClockView.speeds`); other values are ignored.
 #[tauri::command]
 fn set_speed(state: tauri::State<'_, GameState>, speed: u32) -> ClockView {
     let mut sim = state.0.lock().expect("simulation lock poisoned");
@@ -50,11 +45,8 @@ fn toggle_pause(state: tauri::State<'_, GameState>) -> ClockView {
     sim.clock_view()
 }
 
-/// Runs game time against the wall clock: while unpaused, `speed` ticks (days) each second.
-/// After ticking it sends the new date to the UI as a `clock` event.
 fn run_clock(sim: Arc<Mutex<Simulation>>, app: AppHandle) {
     let mut last = Instant::now();
-    // Days owed but not yet ticked; carries fractions of a day between wake-ups.
     let mut owed = 0.0_f64;
     loop {
         thread::sleep(CLOCK_STEP);
@@ -98,28 +90,21 @@ fn get_settlements(state: tauri::State<'_, GameState>) -> Vec<SettlementRowView>
     state.0.lock().expect("simulation lock poisoned").settlement_rows()
 }
 
-/// Set how many days of its needs a settlement keeps in reserve, from 1 to `ReserveView.max_days`.
 #[tauri::command]
 fn set_reserve_days(state: tauri::State<'_, GameState>, settlement_id: String, days: u32) -> bool {
     state.0.lock().expect("simulation lock poisoned").set_reserve_days(&settlement_id, days)
 }
 
-/// Every trade agreement and every wagon.
 #[tauri::command]
 fn get_trade(state: tauri::State<'_, GameState>) -> TradeView {
     state.0.lock().expect("simulation lock poisoned").trade_view()
 }
 
-/// Agree that one settlement sends another `rate` of a resource a day, or change the rate of the agreement they
-/// have for it (with `once`, send `rate` just once, as a shipment of its own); returns its id, or null if there are no
-/// such settlements and resource.
 #[tauri::command]
 fn make_agreement(state: tauri::State<'_, GameState>, from_id: String, to_id: String, resource_id: String, rate: u32, once: bool) -> Option<String> {
     state.0.lock().expect("simulation lock poisoned").make_agreement(&from_id, &to_id, &resource_id, rate, once)
 }
 
-/// Agree that one settlement exports `rate` of a resource a day through the port of another (or its own), or change
-/// the rate of the export it has for it (with `once`, export `rate` just once); returns its id, or null if there are no such settlements, resource and port.
 #[tauri::command]
 fn make_export(state: tauri::State<'_, GameState>, from_id: String, port_town_id: String, resource_id: String, rate: u32, once: bool) -> Option<String> {
     state.0.lock().expect("simulation lock poisoned").make_export(&from_id, &port_town_id, &resource_id, rate, once)
@@ -135,7 +120,6 @@ fn end_agreement(state: tauri::State<'_, GameState>, agreement_id: String) -> bo
     state.0.lock().expect("simulation lock poisoned").end_agreement(&agreement_id)
 }
 
-/// How many entries of a land's action log the UI gets, newest first.
 const ACTION_LOG_LIMIT: usize = 300;
 
 #[tauri::command]
@@ -143,13 +127,11 @@ fn get_action_log(state: tauri::State<'_, GameState>, land_id: String) -> Vec<Ac
     state.0.lock().expect("simulation lock poisoned").action_log(&land_id, ACTION_LOG_LIMIT)
 }
 
-/// What each building of a settlement did over the last `days` days, at most a year.
 #[tauri::command]
 fn get_building_stats(state: tauri::State<'_, GameState>, settlement_id: String, days: u32) -> Vec<BuildingStatsView> {
     state.0.lock().expect("simulation lock poisoned").building_stats(&settlement_id, days)
 }
 
-/// The same for every settlement, by its id.
 #[tauri::command]
 fn get_all_building_stats(state: tauri::State<'_, GameState>, days: u32) -> BTreeMap<String, Vec<BuildingStatsView>> {
     state.0.lock().expect("simulation lock poisoned").all_building_stats(days)
@@ -160,8 +142,6 @@ fn get_kingdoms(state: tauri::State<'_, GameState>) -> Vec<KingdomRowView> {
     state.0.lock().expect("simulation lock poisoned").kingdom_rows()
 }
 
-/// The state to start the game from: the files of the folder given by `--state <folder>`, read now, or
-/// the embedded default one.
 fn starting_state(mut args: impl Iterator<Item = String>) -> Result<StateFiles, String> {
     while let Some(arg) = args.next() {
         let folder = match arg.strip_prefix("--state") {
@@ -184,7 +164,6 @@ fn starting_state(mut args: impl Iterator<Item = String>) -> Result<StateFiles, 
     })
 }
 
-/// Stop before the game opens: its data can't be used.
 fn refuse(problem: impl std::fmt::Display) -> ! {
     eprintln!("{problem}");
     std::process::exit(1)

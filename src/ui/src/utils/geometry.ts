@@ -2,7 +2,6 @@ import type { Point, Polygon, RiverPoint } from "../types";
 
 const ring = (pts: Point[]) => "M" + pts.map(([x, y]) => `${x},${y}`).join("L") + "Z";
 
-/** SVG path data for a multipolygon; use with fill-rule="evenodd" so holes cut out. */
 export const territoryPath = (polys: Polygon[]) =>
   polys.map((p) => ring(p.outer) + (p.holes ?? []).map(ring).join("")).join("");
 
@@ -17,10 +16,6 @@ export function bounds(polys: Polygon[], pad: number): Box {
   return { x: minX - pad, y: minY - pad, w: maxX - minX + 2 * pad, h: maxY - minY + 2 * pad };
 }
 
-/**
- * SVG path data for a road through `pts`: straight for two points, otherwise a smooth
- * curve through every point (Catmull-Rom, drawn as cubic Béziers).
- */
 export function roadPath(pts: Point[]): string {
   if (pts.length < 2) return "";
   let d = `M${pts[0][0]},${pts[0][1]}`;
@@ -31,7 +26,6 @@ export function roadPath(pts: Point[]): string {
   return d;
 }
 
-/** Bézier controls (c1, c2) and end point of the Catmull-Rom segment from `pts[i]` to `pts[i + 1]`. */
 function curveControls(pts: Point[], i: number): [Point, Point, Point] {
   const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
   const c1: Point = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
@@ -39,11 +33,6 @@ function curveControls(pts: Point[], i: number): [Point, Point, Point] {
   return [c1, c2, p2];
 }
 
-/**
- * SVG path data for a mountain drawn as a triangle: `outline` is its two slopes (open at the
- * foot), `shade` the darker right-hand face and `base` the whole triangle, for its fill. The
- * point is the middle of its foot.
- */
 export function mountainPaths([x, y]: Point, width: number, height: number) {
   const left = x - width / 2, right = x + width / 2, top = y - height;
   return {
@@ -53,10 +42,6 @@ export function mountainPaths([x, y]: Point, width: number, height: number) {
   };
 }
 
-/**
- * SVG path data for a tree with a round crown: `trunk`, `crown` (the whole circle) and `shade`
- * (its darker right half). The point is the foot of the trunk; `size` the full height.
- */
 export function treePaths([x, y]: Point, size: number) {
   const r = size * 0.38, cy = y - size + r;
   return {
@@ -66,7 +51,6 @@ export function treePaths([x, y]: Point, size: number) {
   };
 }
 
-/** A pine: a pointed crown on a short trunk; the same parts as `treePaths`. */
 export function pinePaths([x, y]: Point, size: number) {
   const foot = y - size * 0.18, half = size * 0.3, top = y - size;
   return {
@@ -76,10 +60,8 @@ export function pinePaths([x, y]: Point, size: number) {
   };
 }
 
-/** A hill: a low rounded hump, with the same parts as `mountainPaths`. */
 export function hillPaths([x, y]: Point, width: number, height: number) {
   const left = x - width / 2, right = x + width / 2, top = y - height;
-  // A quadratic curve through the top at its middle; its control point sits twice as high.
   return {
     outline: `M${left},${y}Q${x},${y - 2 * height} ${right},${y}`,
     shade: `M${x},${top}Q${x + width / 4},${top} ${right},${y}L${x + width * 0.1},${y}Z`,
@@ -87,7 +69,6 @@ export function hillPaths([x, y]: Point, width: number, height: number) {
   };
 }
 
-/** Every reed tuft as one path (three blades from a foot), and the water dashes beneath them. */
 export function reedPaths(reeds: [number, number, number][]) {
   let blades = "", water = "";
   for (const [x, y, s] of reeds) {
@@ -97,7 +78,6 @@ export function reedPaths(reeds: [number, number, number][]) {
   return { blades, water };
 }
 
-/** Every field plot as one path of tilted rectangles, and one of the furrows across them. */
 export function fieldPaths(plots: [number, number, number, number, number][]) {
   let fields = "", furrows = "";
   for (const [x, y, w, h, angle] of plots) {
@@ -111,15 +91,10 @@ export function fieldPaths(plots: [number, number, number, number, number][]) {
 
 const RIVER_STEPS = 10;
 
-/**
- * SVG path data for a river, as a filled outline: the same smooth curve as a road, through
- * every point, but with the width given at each point (changing linearly in between).
- */
 export function riverPath(river: RiverPoint[]): string {
   if (river.length < 2) return "";
   const pts = river.map(([x, y]): Point => [x, y]);
 
-  // Sample the centre line, with the width at each sample.
   const line: { p: Point; w: number }[] = [{ p: pts[0], w: river[0][2] }];
   for (let i = 0; i < pts.length - 1; i++) {
     const p1 = pts[i], [c1, c2, p2] = curveControls(pts, i);
@@ -133,7 +108,6 @@ export function riverPath(river: RiverPoint[]): string {
     }
   }
 
-  // Offset each sample by half its width either side, across the direction of flow.
   const left: Point[] = [], right: Point[] = [];
   line.forEach(({ p, w }, i) => {
     const a = line[Math.max(0, i - 1)].p, b = line[Math.min(line.length - 1, i + 1)].p;
@@ -146,12 +120,6 @@ export function riverPath(river: RiverPoint[]): string {
   return "M" + [...left, ...right.reverse()].map(([x, y]) => `${f(x)},${f(y)}`).join("L") + "Z";
 }
 
-/**
- * The borders to draw, as SVG path data: the coast (an edge only one land has) and every edge
- * between lands of different holders. Neighbouring lands repeat the exact same border points,
- * so an edge listed by two lands is a shared border; it is left out when both lands belong to
- * the same kingdom, so the kingdom reads as one. Unclaimed lands each count as their own holder.
- */
 export function landBorders(lands: { id: string; territory: Polygon[]; kingdom: { id: string } | null }[]) {
   const key = (a: Point, b: Point) => {
     const p = `${a[0]},${a[1]}`, q = `${b[0]},${b[1]}`;
@@ -168,13 +136,12 @@ export function landBorders(lands: { id: string; territory: Polygon[]; kingdom: 
 
   const drawn = (i: number, k: string) => {
     const other = owners.get(k)!.find((x) => x !== i);
-    if (other === undefined) return true; // coast
-    if (other < i) return false; // drawn already, from the other land
+    if (other === undefined) return true;
+    if (other < i) return false;
     const a = lands[i].kingdom?.id, b = lands[other].kingdom?.id;
     return a === undefined || a !== b;
   };
 
-  // Join consecutive drawn edges into one run, so dashes flow along it.
   let d = "";
   rings.forEach((rs, i) => rs.forEach((r) => {
     let inRun = false;

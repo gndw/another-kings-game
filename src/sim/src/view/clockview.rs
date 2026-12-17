@@ -1,6 +1,3 @@
-//! The date and the time controls, for the clock bar (`get_clock`, and the `clock` event the
-//! shell sends after each tick).
-
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
@@ -10,14 +7,11 @@ use crate::resources::{Calendar, GameClock, GameDate};
 #[serde(rename_all = "camelCase")]
 pub struct ClockView {
     pub year: i32,
-    /// From 1, in the calendar's order.
     pub month: u32,
     pub month_name: String,
     pub day: u32,
-    /// Days per second; one of `speeds`.
     pub speed: u32,
     pub paused: bool,
-    /// The speeds the player can pick, slowest first.
     pub speeds: Vec<u32>,
 }
 

@@ -14,52 +14,32 @@ import WarningText from "../../level-1/WarningText/WarningText";
 
 interface BuildingPanelProps {
   building: BuildingView;
-  /** What it did over the last week; null while loading. */
   stats: BuildingStatsView | null;
-  /** The ground it stands on; null if it needs none. */
   ground: LandGroundView | null;
-  /** What its town holds and how long that lasts (`storeRows`). */
   stores: StoreRow[];
-  /** For the trading hall: its town's surplus and who is short of it (`tradeSurplus`). */
   surplus: TradeGood[];
-  /** For the trading hall: what its town is short of and who has a surplus of it (`tradeDemand`). */
   demand: TradeGood[];
-  /** For the trading hall: the agreements its town sends or gets goods by. */
   agreements: AgreementView[];
-  /** The id of its town. */
   settlementId: string;
-  /** Draw up an agreement that the town sends another a good, or gets it from it. */
   onDraftToSend: (resourceId: string, townId: string) => void;
   onDraftToGet: (resourceId: string, townId: string) => void;
-  /** Draw up an agreement that the town exports a good through the port of a town (maybe its own). */
   onDraftExport: (resourceId: string, portTownId: string) => void;
-  /** Draw up sending any good the town holds to any town, from the contract itself. */
   onSendGoods: () => void;
-  /** Open an agreement's contract, to change or end it there. */
   onOpenAgreement: (agreement: AgreementView) => void;
   onSetReserveDays: (days: number) => void;
-  /** Whether the player is typing in it. */
   onEditing: (isEditing: boolean) => void;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
 }
 
-/**
- * A building up close, beside the land panel: what it is for, who works there, what it makes, sells or holds, and the policies the player sets for it.
- * The space around the card counts as part of it, so the mouse can cross over from the land panel.
- */
 const BuildingPanel = ({ building, stats, ground, stores, surplus, demand, agreements, settlementId, onDraftToSend, onDraftToGet, onDraftExport, onSendGoods, onOpenAgreement, onSetReserveDays, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
 
   const { stockpile, reserve, demands, overflowLosses, staffNeeded, production, supplied, acres, retails, trades, wagons, port } = building;
-  // Before the first day has passed there is nothing to add up.
   const played = stats && stats.days > 0 ? stats : null;
-  // The same as on its line in the land panel: the average of the last week.
   const efficiency = building.enabled ? (stats?.efficiency ?? null) : null;
-  // A line for each class its workers come from, such as "Peasants: 4 / 4".
   const workers = building.workers.map((w): [string, string] => [`${w.name}${w.count === 1 ? "" : "s"}`, `${formatNumber(w.assigned)} / ${formatNumber(w.count)}`]);
   const full = stockpile && stockpile.capacity > 0 ? Math.floor((stockpile.used / stockpile.capacity) * 100) : 0;
 
-  /** How long the town can live on what it holds of a good, such as ": 26 days left". */
   const describeDaysLeft = (resourceId: string): string => {
     const days = stores.find((r) => r.id === resourceId)?.daysLeft ?? null;
     return days === null ? "" : `: ${formatNumber(days)} day${days === 1 ? "" : "s"} left`;

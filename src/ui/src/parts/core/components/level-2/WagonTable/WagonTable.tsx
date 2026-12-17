@@ -9,7 +9,6 @@ interface WagonTableProps {
 
 const HEAD = "text-[11px] tracking-[0.15em] text-muted-foreground uppercase";
 
-/** Every wagon: where it is, what it carries, and how full it went on its last trips, so empty ways show. */
 const WagonTable = ({ wagons }: WagonTableProps) => {
 
   return (

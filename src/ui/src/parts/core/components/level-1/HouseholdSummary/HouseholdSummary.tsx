@@ -6,10 +6,8 @@ interface HouseholdSummaryProps {
   households: HouseholdsView;
 }
 
-/** How many live in a town, how many of its households have a job, and how well they live. */
 const HouseholdSummary = ({ households }: HouseholdSummaryProps) => {
 
-  // Rounded down, so that 100% means everyone.
   const employed = households.count > 0 ? Math.floor((households.employed / households.count) * 100) : null;
 
   return (

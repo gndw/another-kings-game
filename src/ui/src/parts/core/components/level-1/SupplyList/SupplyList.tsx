@@ -11,7 +11,6 @@ interface SupplyListProps {
 
 const HEAD = "text-[10px] text-muted-foreground";
 
-/** What came in and went out of a good of late, against what was agreed, such as "In: 85 a day of 120 agreed". */
 const describeTrade = (s: SupplyView): string =>
   [
     s.imports > 0 && `In: ${formatNumber(Math.round(s.imported))} a day of ${formatNumber(s.imports)} agreed`,
@@ -20,10 +19,6 @@ const describeTrade = (s: SupplyView): string =>
     .filter(Boolean)
     .join("\n");
 
-/**
- * How a "makes" number below its full potential looks: the further below, the yellower and bolder, fully so at a
- * quarter of it (about what wretched workers get done). At its potential it looks like the other numbers.
- */
 const workStyle = (s: SupplyView): CSSProperties | undefined => {
   const work = s.potential > 0 ? s.makes / s.potential : 1;
   if (work >= 0.99) {
@@ -36,19 +31,13 @@ const workStyle = (s: SupplyView): CSSProperties | undefined => {
   };
 };
 
-/** What resting the mouse on "makes" says: what it would be with every worker there and at full health. */
 const describePotential = (s: SupplyView): string => {
   const work = s.potential > 0 ? Math.round((s.makes / s.potential) * 100) : 0;
   return `At 100%: ${formatNumber(s.potential)} a day\nNow: ${formatNumber(s.makes)} a day, ${work}% of it`;
 };
 
-/**
- * Each good a town uses: how much a day, how much of it its buildings make (yellower the further below what they would at full work, which resting the mouse on it says), what its agreements bring in less what
- * they send out (resting the mouse on it says what really came and went of late), and what that leaves over or short.
- */
 const SupplyList = ({ supply }: SupplyListProps) => {
 
-  // What it only makes is no matter of whether it has enough.
   const used = supply.filter((s) => s.uses > 0);
   if (used.length === 0) {
     return <div className="text-muted-foreground">Uses nothing</div>;

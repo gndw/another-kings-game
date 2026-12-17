@@ -11,8 +11,6 @@ interface TimeControlsProps {
 
 const TimeControls = ({ clock, onSelectSpeed, onTogglePause }: TimeControlsProps) => {
 
-  // Three columns: an empty one, the date, and the controls; the outer two share the spare width
-  // equally, so the date sits in the middle of the bar whatever the controls' width.
   return (
     <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3">
       <div />

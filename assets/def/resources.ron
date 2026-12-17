@@ -1,4 +1,3 @@
-// The wages in buildings.ron follow from these prices: change them together.
 [
     (id: "crop", name: "Crop", price: { "silver": 5 }, rots_a_year: 0.1),
     (id: "livestock", name: "Livestock", price: { "silver": 30 }, rots_a_year: 0.1),

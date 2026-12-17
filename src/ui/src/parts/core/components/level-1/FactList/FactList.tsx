@@ -1,9 +1,7 @@
 interface FactListProps {
-  /** What each line is about and what to say of it; those with null are left out. */
   facts: [label: string, value: string | null][];
 }
 
-/** A few facts, one line each: the label at the left, the value at the right. */
 const FactList = ({ facts }: FactListProps) => {
 
   return (

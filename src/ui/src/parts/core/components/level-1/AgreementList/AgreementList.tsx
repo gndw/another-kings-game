@@ -5,21 +5,12 @@ import { agreementTitle, isBehind, shortfallText } from "@/utils/trade";
 import WarningText from "../WarningText/WarningText";
 
 interface AgreementListProps {
-  /** The town's agreements, both ways. */
   agreements: AgreementView[];
-  /** The town they are seen from. */
   settlementId: string;
-  /** What to say without any; "No agreements. Add one from a town above." if left out. */
   emptyText?: string;
-  /** Open an agreement's contract, to change or end it there. */
   onOpen: (agreement: AgreementView) => void;
 }
 
-/**
- * A town's agreements, the goods coming in first: the good and the other town, how much a day (for a one-time shipment,
- * how much of it came), what came of late, and why it falls behind if it does, in yellow. Each is a button that opens
- * its contract.
- */
 const AgreementList = ({ agreements, settlementId, emptyText = "No agreements. Add one from a town above.", onOpen }: AgreementListProps) => {
 
   if (agreements.length === 0) {

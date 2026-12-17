@@ -1,4 +1,3 @@
-// Buildings get their workers in list order.
 [
     (
         id: "kingsport",

@@ -1,6 +1,4 @@
-// Map units: x grows right, y grows down, about 1000 x 700.
 (
-    // Neighbouring lands must repeat the exact same border points.
     lands: [
         (
             id: "westreach",
@@ -137,7 +135,6 @@
         ),
     ],
 
-    // path: (x, y, width), source to mouth. Rivers that join share one exact point.
     rivers: [
         (
             id: "kingsflow",
@@ -269,7 +266,6 @@
         (position: (522, 456), width: 14, height: 6),
     ],
 
-    // trees: (x, y, size)
     forests: [
         (
             id: "ashwood",
@@ -383,7 +379,6 @@
         ),
     ],
 
-    // reeds: (x, y, size)
     marshes: [
         (
             id: "westreach_marsh",
@@ -409,7 +404,6 @@
         ),
     ],
 
-    // plots: (x, y, width, height, angle)
     fields: [
         (
             id: "brightvale_fields",

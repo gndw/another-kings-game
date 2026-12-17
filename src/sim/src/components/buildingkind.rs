@@ -1,146 +1,95 @@
-//! A kind of building from `buildings.ron` (farm, storehouse…): not a building
-//! that stands somewhere (those are `Building*`). Its values are for one building; a settlement's
-//! building has a `BuildingCount` of them, and everything scales with that.
-//!
-//! Which components a kind has says what it does, so systems pick kinds by querying for them:
-//! `BuildingKindGround` + `BuildingKindAcres` if it needs ground, `BuildingKindProduces` if it
-//! produces, `BuildingKindConsumes` if it consumes, `BuildingKindWorkers` if it has workers,
-//! `BuildingKindCapacity` + `BuildingKindOverflowLoss` if it stores for the settlement,
-//! `BuildingKindMarketplace` if it sells to households, `BuildingKindTradingHall` if it is for trade between towns,
-//! `BuildingKindWagons` if it keeps wagons that carry goods between towns, `BuildingKindPort` + `BuildingKindLogistics`
-//! if it sells goods overseas.
-
 use bevy_ecs::prelude::*;
 
 use crate::resources::YearDay;
 
 use super::{BuildingOfKind, GroundBuildingKinds, ResourceAmount};
 
-/// Stable id from `buildings.ron` (e.g. `"iron_mine"`).
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct BuildingKindId(pub String);
 
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindName(pub String);
 
-/// The ground this kind of building stands on, if it needs one. Bevy mirrors it to
-/// [`GroundBuildingKinds`].
 #[derive(Component, Debug)]
 #[relationship(relationship_target = GroundBuildingKinds)]
 pub struct BuildingKindGround(pub Entity);
 
-/// Acres of its ground it takes. Only on kinds that need ground.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindAcres(pub u32);
 
-/// What it produces at a time, with all the work done: a batch every `BuildingKindPerDays` (see `BuildingCycle`), or a
-/// harvest a year if it has a `BuildingKindSeason`. Only on kinds that produce; never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindProduces(pub Vec<ResourceAmount>);
 
-/// How many days it takes one building to make a batch and bring it into town. Only on kinds that produce all
-/// year round.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindPerDays(pub u32);
 
-/// When it sows and harvests, the same dates every year. Only on kinds that produce by season.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindSeason {
     pub sow: YearDay,
-    /// The first day of the harvest.
     pub harvest: YearDay,
-    /// How many days it takes to bring the crop in.
     pub harvest_days: u32,
 }
 
-/// What it consumes each day to work. Only on kinds that consume;
-/// never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindConsumes(pub Vec<ResourceAmount>);
 
-/// Who works it: groups of a population class and how many households of it (one worker each), from
-/// its settlement. They live on their wages, not on what the building consumes. Only on kinds that
-/// have workers; never empty.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindWorkers(pub Vec<WorkerGroup>);
 
 impl BuildingKindWorkers {
-    /// What one worker of a population class is paid a day, in the smallest coin.
     pub fn wage(&self, population: Entity) -> u64 {
         self.0.iter().find(|g| g.population == population).map_or(0, |g| g.wage)
     }
 }
 
-/// Some workers of one population class, one from each household.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WorkerGroup {
-    /// What each is paid a day, in the smallest coin.
     pub wage: u64,
-    /// The population class entity.
     pub population: Entity,
     pub count: u32,
 }
 
-/// How much one can handle, with all its workers at efficiency 1: the goods a market sells a day, or a port ships.
-/// Only on `BuildingKindMarketplace` and `BuildingKindPort` kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindLogistics(pub u32);
 
-/// The share, from 0 to 1, of what doesn't fit in it that is lost each day, to weather, vermin and thieves, whatever
-/// the goods. Only next to `BuildingKindCapacity`.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindOverflowLoss(pub f32);
 
-/// Marks where a town's households buy what they need (the market), straight from the storehouses.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindMarketplace;
 
-/// Marks where a town learns what it and every other town is short of (the trading hall).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindTradingHall;
 
-/// A port, where merchants from overseas buy what towns export to it (`shipping_exports`), at `buys_at` (0 to 1)
-/// times the goods' price.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindPort {
     pub buys_at: f32,
 }
 
-/// The wagons one keeps, which carry goods between towns (`carting_goods`), and how much each carries. Only on
-/// the Carters' Yard.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindWagons {
     pub count: u32,
     pub capacity: u32,
 }
 
-/// How much it can store, all resources together. It takes in more than that, but what doesn't fit is soon lost
-/// (`BuildingKindOverflowLoss`). Only on storage kinds.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindCapacity(pub u32);
 
-/// A line or two for the player on what it is for.
 #[derive(Component, Debug, Clone)]
 pub struct BuildingKindDescription(pub String);
 
-/// What `count` buildings consume each day: their kind's `consumes`. Their workers'
-/// households buy their own food, which isn't counted here.
 pub fn daily_needs(consumes: Option<&BuildingKindConsumes>, count: u32) -> Vec<(Entity, u32)> {
     consumes.map(|c| c.0.iter().map(|a| (a.resource, a.amount * count)).collect()).unwrap_or_default()
 }
 
-/// How many workers of each class `count` buildings need.
 pub fn workers_needed(workers: Option<&BuildingKindWorkers>, count: u32) -> Vec<(Entity, u32)> {
     workers.map(|w| w.0.iter().map(|g| (g.population, g.count * count)).collect()).unwrap_or_default()
 }
 
-/// `amount` times `share`, rounded to a whole number.
 pub fn scale(amount: u32, share: f32) -> u32 {
     (amount as f32 * share).round() as u32
 }
 
-/// Back-reference to every building of this kind.
-/// Maintained automatically by bevy from [`BuildingOfKind`]; never insert it by hand.
 #[derive(Component, Debug)]
 #[relationship_target(relationship = BuildingOfKind)]
 pub struct BuildingKindBuildings(Vec<Entity>);

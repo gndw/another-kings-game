@@ -1,5 +1,3 @@
-//! What a settlement's buildings did over the last days, for the land panel (`get_building_stats`).
-
 use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
@@ -8,29 +6,20 @@ use serde::Serialize;
 use super::{CoinsView, ResourceAmountView, ResourceRefView};
 use crate::components::*;
 
-/// What a building (all of its kind in the settlement) did over a stretch of days, up to today.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildingStatsView {
-    /// The id of its kind; a settlement has one building entry of each.
     pub kind_id: String,
-    /// How many days these cover: those asked for, or fewer if its history is shorter.
     pub days: u32,
-    /// How well its workers worked, 1 being a full day's work, on average; `None` where it has none.
     pub efficiency: Option<f32>,
     pub produced: Vec<ResourceAmountView>,
     pub consumed: Vec<ResourceAmountView>,
-    /// What rotted in it or was lost for lack of room; empty if it stores nothing.
     pub rotted: Vec<ResourceAmountView>,
-    /// What wagons took out of it to other towns and brought into it; empty but where the town keeps its reserves.
     pub exported: Vec<ResourceAmountView>,
     pub imported: Vec<ResourceAmountView>,
-    /// What the market sold to households, for `earned`.
     pub sold: Vec<ResourceAmountView>,
     pub earned: Vec<CoinsView>,
-    /// For the market, the goods it sold, out of how many it could, added up over the days. `None` elsewhere.
     pub moved: Option<MovedView>,
-    /// How much more (or less) of each resource it holds than at the start; `None` if it stores nothing.
     pub stock_change: Option<Vec<ResourceChangeView>>,
 }
 
@@ -41,18 +30,15 @@ pub struct MovedView {
     pub capacity: u32,
 }
 
-/// How much more of a resource there is than before; below 0 if less.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceChangeView {
-    /// The resource's id and name.
     pub id: String,
     pub name: String,
     pub change: i64,
 }
 
 impl BuildingStatsView {
-    /// Every building of the settlement `settlement_id`, over the last `days` days (at most a year).
     pub fn of_settlement(world: &mut World, settlement_id: &str, days: u32) -> Vec<Self> {
         let mut settlements = world.query::<(&SettlementId, &SettlementBuildings)>();
         let buildings: Vec<Entity> = settlements
@@ -69,7 +55,6 @@ impl BuildingStatsView {
         let recent = b.get::<BuildingHistory>()?.last(days);
         let covered = recent.clone().count() as u32;
 
-        // Totals of each resource over the days.
         let total = |of: fn(&BuildingDay) -> &BTreeMap<Entity, u32>| {
             let mut sum: BTreeMap<Entity, u32> = BTreeMap::new();
             for (&r, &n) in recent.clone().flat_map(of) {
@@ -78,7 +63,6 @@ impl BuildingStatsView {
             ResourceAmountView::listed(world, &sum)
         };
 
-        // Without any history, how efficient it is now is all there is to show.
         let each: Vec<f32> = recent.clone().filter_map(|d| d.efficiency).collect();
         let efficiency = match each.len() {
             0 => b.get::<BuildingEfficiency>().map(|e| e.0),
@@ -105,7 +89,6 @@ impl BuildingStatsView {
     }
 }
 
-/// How a storage building's stock changed over some days, in `resources.ron` order; only what did.
 fn stock_change<'a>(world: &World, days: impl Iterator<Item = &'a BuildingDay>) -> Vec<ResourceChangeView> {
     let mut sum: BTreeMap<Entity, i64> = BTreeMap::new();
     for (&r, &n) in days.flat_map(|d| &d.stock_change) {

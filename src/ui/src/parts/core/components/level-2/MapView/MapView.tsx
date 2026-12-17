@@ -11,7 +11,6 @@ import "./MapView.css";
 
 interface MapViewProps {
   map: MapData;
-  /** What is wrong in each settlement, by its id; those with anything get a warning sign. */
   warnings: Record<string, string[]>;
   selectedLandId: string | null;
   onSelectLand: (id: string | null) => void;
@@ -27,7 +26,6 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
   const [hoveredLandId, setHoveredLandId] = useState<string | null>(null);
   const drag = useRef<{ start: DOMPoint; view: Box; ctm: DOMMatrix; moved: boolean } | null>(null);
 
-  // Land names are not drawn on the map.
   const lands = useMemo(() => map.lands.map((l) => ({ ...l, d: territoryPath(l.territory) })), [map]);
 
   const borders = useMemo(() => landBorders(map.lands), [map]);
@@ -38,7 +36,6 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
 
   const hills = useMemo(() => map.hills.map((h) => hillPaths(h.position, h.width, h.height)), [map]);
 
-  // Every forest's trees together, back to front, so nearer trees overlap those behind.
   const trees = useMemo(
     () =>
       map.forests
@@ -48,11 +45,9 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
     [map],
   );
 
-  // Flat marks, each kind as a single path: they never need to overlap in order.
   const reeds = useMemo(() => reedPaths(map.marshes.flatMap((m) => m.reeds)), [map]);
   const fields = useMemo(() => fieldPaths(map.fields.flatMap((f) => f.plots)), [map]);
 
-  // Everything but the land, for drawing sea routes: a frame round the map with the land cut out.
   const water = useMemo(() => {
     const { x, y, w, h } = home;
     return `M${x - w * 2},${y - h * 2}h${w * 5}v${h * 5}h${-w * 5}Z` + lands.map((l) => l.d).join("");
@@ -60,7 +55,6 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
 
   const roads = useMemo(() => map.roads.map((r) => ({ id: r.id, d: roadPath(r.points) })), [map]);
 
-  /** Screen (client) coordinates → map coordinates, using a given CTM. */
   const toMap = (x: number, y: number, ctm: DOMMatrix) =>
     new DOMPoint(x, y).matrixTransform(ctm.inverse());
 
@@ -72,7 +66,6 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
     setView((v) => {
       const w = Math.min(Math.max(v.w * factor, MIN_ZOOM_W), home.w * 3);
       const k = w / v.w;
-      // keep the point under the cursor fixed
       return { x: p.x - (p.x - v.x) * k, y: p.y - (p.y - v.y) * k, w, h: v.h * k };
     });
   };
@@ -99,15 +92,12 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
   const onPointerUp = (e: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
-    if (d?.moved) return; // was a pan, not a click
+    if (d?.moved) return;
     const landId = (e.target as Element).closest("[data-land-id]")?.getAttribute("data-land-id");
     onSelectLand(landId ?? null);
   };
 
-  // Settlement names and markers keep their on-screen size when zooming in (so they shrink
-  // against the map and leave the land visible), and scale with the map when zoomed out.
   const markScale = Math.min(1, view.w / home.w);
-  // The hover and selection outlines likewise keep a thin on-screen width when zoomed in.
   const HOVER_WIDTH = 1.5;
   const SELECTED_WIDTH = 2;
 
@@ -136,11 +126,9 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
           <feComposite in2="SourceGraphic" operator="in" />
           <feBlend in="SourceGraphic" mode="multiply" />
         </filter>
-        {/* the land, to cut rivers off at the coast */}
         <clipPath id="land">
           {lands.map((l) => <path key={l.id} d={l.d} clipRule="evenodd" />)}
         </clipPath>
-        {/* the water: everything but the land (lakes, as holes in the land, count as water) */}
         <clipPath id="water">
           <path d={water} clipRule="evenodd" />
         </clipPath>
@@ -148,7 +136,6 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
 
       <rect x={home.x - home.w * 2} y={home.y - home.h * 2} width={home.w * 5} height={home.h * 5} fill="url(#sea)" />
 
-      {/* shallow water: thick strokes under the land read as a coastline halo */}
       <g className="map-view-coast">
         {lands.map((l) => <path key={l.id} d={l.d} className="map-view-coast-outer" />)}
         {lands.map((l) => <path key={l.id} d={l.d} className="map-view-coast-inner" />)}
@@ -168,7 +155,6 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
         ))}
       </g>
 
-      {/* flat marks on the land: field plots and marsh reeds, under rivers and roads */}
       <g className="map-view-marks">
         <path d={fields.fields} className="map-view-field" />
         <path d={fields.furrows} className="map-view-field-furrow" />
@@ -176,27 +162,21 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
         <path d={reeds.blades} className="map-view-reed" />
       </g>
 
-      {/* rivers: filled outlines, thin at the source and wide at the mouth, under borders and roads;
-          clipped to the land so each one ends at the coast */}
       <g className="map-view-rivers" clipPath="url(#land)">
         {rivers.map((r) => <path key={r.id} d={r.d} className="map-view-river" />)}
       </g>
 
-      {/* borders: the coast and between kingdoms, none inside a kingdom so its lands read as one */}
       <path d={borders} className="map-view-border" />
 
-      {/* roads: faint dashed lines along their routed path, under outlines, names and settlements */}
       <g className="map-view-roads">
         <g clipPath="url(#land)">
           {roads.map((r) => <path key={r.id} d={r.d} className="map-view-road" />)}
         </g>
-        {/* the same roads where they cross water: sea routes, in blue */}
         <g clipPath="url(#water)">
           {roads.map((r) => <path key={r.id} d={r.d} className="map-view-road-sea" />)}
         </g>
       </g>
 
-      {/* hills: low humps, back to front, behind the trees */}
       <g className="map-view-mountains">
         {hills.map((h, i) => (
           <g key={i}>
@@ -207,7 +187,6 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
         ))}
       </g>
 
-      {/* forests: one small tree per entry (round or pine), back to front, under the mountains */}
       <g className="map-view-trees">
         {trees.map((t, i) => (
           <g key={i}>
@@ -218,7 +197,6 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
         ))}
       </g>
 
-      {/* mountains: shaded triangles, back to front, over roads and under names and settlements */}
       <g className="map-view-mountains">
         {mountains.map((m, i) => (
           <g key={i}>
@@ -234,7 +212,6 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
       )}
       {selected && <path d={selected.d} className="map-view-land-selected" strokeWidth={SELECTED_WIDTH * markScale} />}
 
-      {/* other settlements: a small dot; the name shows while the dot or its land is hovered */}
       <g>
         {map.settlements.filter((s) => !s.isCapital).map((s) => (
           <g
@@ -251,7 +228,6 @@ const MapView = ({ map, warnings, selectedLandId, onSelectLand }: MapViewProps) 
         ))}
       </g>
 
-      {/* capitals: the full marker with the name always shown */}
       <g>
         {map.settlements.filter((s) => s.isCapital).map((s) => (
           <g

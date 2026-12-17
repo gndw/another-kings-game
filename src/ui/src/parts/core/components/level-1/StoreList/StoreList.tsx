@@ -5,7 +5,6 @@ interface StoreListProps {
   rows: StoreRow[];
 }
 
-/** What a town holds: how much, how that changed, and how long it lasts. */
 const StoreList = ({ rows }: StoreListProps) => {
 
   if (rows.length === 0) {

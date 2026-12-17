@@ -6,13 +6,10 @@ import type { ResourceRefView, TownRefView } from "@/types";
 interface AgreementFormProps {
   towns: TownRefView[];
   resources: ResourceRefView[];
-  /** What there is to know about the trade picked, such as how much one town lacks and the other has to spare; null for nothing. */
   hint: (fromId: string, toId: string, resourceId: string) => string | null;
-  /** Draw up the agreement picked, to settle how much a day and agree to it. */
   onDraft: (fromId: string, toId: string, resourceId: string) => void;
 }
 
-/** One line to start an agreement: which town sends which good to which. How much a day is settled on the contract it draws up. */
 const AgreementForm = ({ towns, resources, hint, onDraft }: AgreementFormProps) => {
 
   const [fromId, setFromId] = useState("");

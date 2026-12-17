@@ -1,5 +1,3 @@
-//! One row per land, for the Lands screen (`get_lands`). No geometry.
-
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
@@ -13,9 +11,7 @@ pub struct LandRowView {
     pub name: String,
     pub settlement_id: Option<String>,
     pub settlement_name: Option<String>,
-    /// The kingdom holding this land; `None` when unclaimed.
     pub kingdom: Option<KingdomRefView>,
-    /// The grounds it holds, in acres, and what can be built on them.
     pub grounds: Vec<LandGroundView>,
 }
 

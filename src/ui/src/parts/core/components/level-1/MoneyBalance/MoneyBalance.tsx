@@ -8,7 +8,6 @@ interface MoneyBalanceProps {
 
 const HEAD = "text-[10px] text-muted-foreground";
 
-/** The icon of a coin, in its colour (`currencies.ron`). */
 const CoinIcon = ({ coin }: { coin: MoneyView }) => (
   <svg viewBox="0 0 12 12" className="size-2.5 shrink-0" role="img" aria-label={coin.name}>
     <circle cx={6} cy={6} r={5.5} fill={coin.color} stroke="currentColor" strokeOpacity={0.35} />
@@ -16,14 +15,9 @@ const CoinIcon = ({ coin }: { coin: MoneyView }) => (
   </svg>
 );
 
-/**
- * A town's money in its most valuable coin: the treasury, if its steward's office is there, and a day what its
- * buildings pay in wages, what its Market takes and what is left.
- */
 const MoneyBalance = ({ balance }: MoneyBalanceProps) => {
 
   const { wages, market, treasury } = balance;
-  // Whole coins: what is paid a day, and the treasury rounded down, so it never shows more than there is.
   const [paid, took] = [Math.round(wages.amount), Math.round(market.amount)];
   const net = took - paid;
   const held = Math.floor(treasury?.amount ?? 0);

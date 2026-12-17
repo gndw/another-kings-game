@@ -8,7 +8,6 @@ import LoadStatusContainer from "../../LoadStatusContainer";
 
 const KingdomsContainer = () => {
 
-  // Treasuries change every day.
   const { data, error } = useLoad(getKingdoms, useDay());
 
   if (!data) {

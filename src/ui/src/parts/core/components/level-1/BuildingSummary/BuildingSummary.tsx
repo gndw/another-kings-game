@@ -4,16 +4,12 @@ import { buildingStatus } from "@/utils/settlement";
 
 interface BuildingSummaryProps {
   settlement: SettlementRowView;
-  /** What each building did over the last week; null while loading. */
   stats: BuildingStatsView[] | null;
-  /** The id of the kind whose panel is open; null if none is. */
   openBuildingId: string | null;
-  /** The mouse came onto a building, which opens its panel level with its line (`top`, in pixels from the top of the window), or left it. */
   onEnterBuilding: (kindId: string, top: number) => void;
   onLeaveBuilding: () => void;
 }
 
-/** The buildings that store, make, sell, trade or carry something, one line each with what to notice about it; problems stand out. */
 const BuildingSummary = ({ settlement, stats, openBuildingId, onEnterBuilding, onLeaveBuilding }: BuildingSummaryProps) => {
 
   const shown = settlement.buildings.filter((b) => b.stockpile || b.production || b.retails || b.trades || b.wagons || b.port);

@@ -5,7 +5,6 @@ interface HouseholdCardProps {
   households: HouseholdsView;
 }
 
-/** A settlement's households: how many of each class, how they live, their jobs and goods. */
 const HouseholdCard = ({ households }: HouseholdCardProps) => {
 
   const jobless = households.count - households.employed;

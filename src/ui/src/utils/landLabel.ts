@@ -1,30 +1,26 @@
 import type { Point, Polygon } from "../types";
 
-/** Where and how big to draw a land's name so it stays inside the land. */
 export interface LandLabel {
   x: number;
   y: number;
-  /** Rotation in degrees (SVG, clockwise). */
   angle: number;
   fontSize: number;
-  /** Text width in map units; pass as `textLength` so the glyphs fill exactly this. */
   length: number;
 }
 
-const ADVANCE = 0.6; // JetBrains Mono advance width, in em
-const SPACING = 0.2; // letter spacing, in em
-const CAP = 0.72; // cap height, in em (the name is drawn uppercase)
+const ADVANCE = 0.6;
+const SPACING = 0.2;
+const CAP = 0.72;
 const MAX_FONT = 34;
 const MIN_FONT = 7;
-const MAX_TILT = 30; // degrees either way
+const MAX_TILT = 30;
 const TILT_STEP = 5;
-const LINES = 64; // scanlines across the land per angle
-const FILL = 0.86; // share of the free run the text may take, leaving a margin at the ends
-const BAND = 0.8; // share of the free band height the cap height may take
+const LINES = 64;
+const FILL = 0.86;
+const BAND = 0.8;
 
 type Interval = [number, number];
 
-/** Inside intervals of the rings along the horizontal line at `v` (even-odd, so holes cut out). */
 const scan = (rings: Point[][], v: number): Interval[] => {
   const xs: number[] = [];
   for (const r of rings) {
@@ -58,11 +54,6 @@ const subtract = (a: Interval[], [lo, hi]: Interval): Interval[] =>
     return out;
   });
 
-/**
- * Fit `name` inside the land: the largest font whose text box (rotated by at most ±30°)
- * lies wholly inside one of the land's polygons and clear of `obstacles` (rings in map
- * units, e.g. the box around a settlement and its name). Returns null if it can't fit.
- */
 export function fitLandLabel(name: string, polys: Polygon[], obstacles: Point[][] = []): LandLabel | null {
   const n = name.length;
   if (n === 0) return null;
@@ -75,7 +66,6 @@ export function fitLandLabel(name: string, polys: Polygon[], obstacles: Point[][
 
     for (let deg = -MAX_TILT; deg <= MAX_TILT; deg += TILT_STEP) {
       const a = (deg * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
-      // u runs along the text, v across it.
       const toUV = ([x, y]: Point): Point => [x * cos + y * sin, -x * sin + y * cos];
       const local = rings.map((r) => r.map(toUV));
       const blocks = obstacles.map((r) => r.map(toUV));
@@ -94,7 +84,6 @@ export function fitLandLabel(name: string, polys: Polygon[], obstacles: Point[][
         runs.push(iv);
       }
 
-      // Grow a band of consecutive scanlines; the text must fit the run they all share.
       for (let i = 0; i < runs.length; i++) {
         let shared = runs[i];
         for (let j = i + 1; j < runs.length && shared.length > 0; j++) {
@@ -103,7 +92,6 @@ export function fitLandLabel(name: string, polys: Polygon[], obstacles: Point[][
           if (!run) break;
           const height = vs[j] - vs[i];
           const fontSize = Math.min(MAX_FONT, (height * BAND) / CAP, ((run[1] - run[0]) * FILL) / widthEm);
-          // Prefer flatter text: a tilt has to buy a clearly larger font to win.
           const score = fontSize * (1 - Math.abs(deg) / 200);
           if (fontSize >= MIN_FONT && (!best || score > best.score)) {
             const u = (run[0] + run[1]) / 2, v = (vs[i] + vs[j]) / 2;
@@ -126,7 +114,6 @@ export function fitLandLabel(name: string, polys: Polygon[], obstacles: Point[][
   return label;
 }
 
-/** Box around a settlement dot (r 4 plus its ring, and a small gap), for `fitLandLabel` to avoid. */
 export const dotClearance = ([x, y]: Point): Point[] => {
   const r = 9;
   return [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]];

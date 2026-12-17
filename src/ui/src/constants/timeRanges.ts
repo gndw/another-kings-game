@@ -1,8 +1,5 @@
-/** The time ranges a settlement's page can show its buildings' stats over, shortest first. The sim keeps a year of days. */
 export interface TimeRange {
-  /** Shown on its button. */
   id: "d" | "w" | "m" | "3m" | "y";
-  /** Spelled out, for its tooltip. */
   label: string;
   days: number;
 }

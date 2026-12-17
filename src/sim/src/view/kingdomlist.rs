@@ -1,5 +1,3 @@
-//! One row per kingdom, for the Kingdoms screen (`get_kingdoms`).
-
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
@@ -15,7 +13,6 @@ pub struct KingdomRowView {
     pub capital_name: String,
     pub land_count: usize,
     pub settlement_count: usize,
-    /// The coins in its steward's office.
     pub treasury: Vec<CoinsView>,
 }
 

@@ -3,13 +3,11 @@ import { getClock, onClock, setSpeed, togglePause } from "@/services/sim-service
 import type { ClockView } from "@/types";
 
 export interface ClockState {
-  /** Null until the first `get_clock` answer arrives. */
   clock: ClockView | null;
   selectSpeed: (speed: number) => void;
   togglePause: () => void;
 }
 
-/** The game clock, kept live from the sim's `clock` events, with the controls that change it. */
 export const useClock = (): ClockState => {
 
   const [clock, setClock] = useState<ClockView | null>(null);

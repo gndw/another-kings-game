@@ -2,12 +2,10 @@ import type { ReactNode } from "react";
 
 interface GameTemplateProps {
   sidebar: ReactNode;
-  /** The bar across the full width of the window, above the sidebar and the screen. */
   top?: ReactNode;
   children?: ReactNode;
 }
 
-/** The in-game shell: a top bar across the whole width, then a fixed left sidebar and the active screen filling the rest. */
 const GameTemplate = ({ sidebar, top, children }: GameTemplateProps) => {
 
   return (

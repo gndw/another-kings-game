@@ -1,10 +1,3 @@
-//! Shapes of the records in the RON files: the definitions in `assets/def`, which never change during a
-//! game, and the state a game starts from in `assets/states/<name>` (`start.ron`,
-//! `settlements.ron`, `households.ron`, `kingdoms.ron`, `roads.ron`).
-//! Of the definitions, `map.ron` holds the lands and their scenery;
-//! `grounds.ron`, `currencies.ron`, `resources.ron`, `populations.ron` and `buildings.ron` the economy's definitions;
-//! `calendar.ron` the calendar and clock. And how they are loaded, checked and spawned.
-
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::path::Path;
@@ -55,7 +48,6 @@ impl fmt::Display for DataError {
 
 impl std::error::Error for DataError {}
 
-/// The definitions (`assets/def`) and the state the game starts from, all together.
 #[derive(Debug, Clone)]
 pub struct DataDef {
     pub calendar: CalendarDef,
@@ -67,7 +59,6 @@ pub struct DataDef {
     pub lands: Vec<LandDef>,
     pub start: StartDef,
     pub settlements: Vec<SettlementDef>,
-    /// How to make the households, when the game starts.
     pub households: HouseholdsDef,
     pub kingdoms: Vec<KingdomDef>,
     pub roads: Vec<RoadDef>,
@@ -79,7 +70,6 @@ pub struct DataDef {
     pub fields: Vec<FieldDef>,
 }
 
-/// `map.ron`: the lands and the scenery drawn on them.
 #[derive(Debug, Clone, Deserialize)]
 pub struct MapDef {
     pub lands: Vec<LandDef>,
@@ -97,15 +87,12 @@ pub struct MapDef {
     pub fields: Vec<FieldDef>,
 }
 
-/// `calendar.ron`: the months of the year and the speeds.
 #[derive(Debug, Clone, Deserialize)]
 pub struct CalendarDef {
-    /// Days per second, slowest first.
     pub speeds: Vec<u32>,
     pub months: Vec<CalendarMonth>,
 }
 
-/// `start.ron`: the first day of the game.
 #[derive(Debug, Clone, Deserialize)]
 pub struct StartDef {
     pub date: GameDate,
@@ -121,9 +108,7 @@ pub struct GroundDef {
 pub struct CurrencyDef {
     pub id: String,
     pub name: String,
-    /// The colour of its icon in the UI, as `#rrggbb`.
     pub color: String,
-    /// What one coin is worth, in the smallest coin.
     pub value: u64,
 }
 
@@ -131,55 +116,42 @@ pub struct CurrencyDef {
 pub struct ResourceDef {
     pub id: String,
     pub name: String,
-    /// What one of it is worth: how many coins of each currency, by `id`.
     pub price: BTreeMap<String, u64>,
-    /// The share of a stock that rots in a year in well-kept storehouses, from 0 (the default) to 1.
     #[serde(default)]
     pub rots_a_year: f32,
 }
 
-/// A population class: how its households live.
 #[derive(Debug, Clone, Deserialize)]
 pub struct PopulationDef {
     pub id: String,
     pub name: String,
-    /// How many days its households' health takes to fall, and to rise, towards what their lifestyle
-    /// and how fed they are allow: each day it moves that part of the way.
     pub decline_days: u32,
     pub recovery_days: u32,
     pub lifestyles: Vec<LifestyleDef>,
 }
 
-/// A way households of a population class can live.
 #[derive(Debug, Clone, Deserialize)]
 pub struct LifestyleDef {
     pub id: String,
     pub name: String,
-    /// What the UI shows it in, as `#rrggbb`.
     pub color: String,
-    /// How well a worker works when its household has all it needs: 1 is a full day's work.
     pub efficiency: f32,
-    /// Every size a household can have, with what one that size needs each day.
     pub households: Vec<HouseholdNeedsDef>,
 }
 
-/// What a household of `size` people needs each day.
 #[derive(Debug, Clone, Deserialize)]
 pub struct HouseholdNeedsDef {
     pub size: u32,
     pub needs: Vec<ResourceAmountDef>,
 }
 
-/// Some workers of a population class, by `id`, one from each household.
 #[derive(Debug, Clone, Deserialize)]
 pub struct WorkersDef {
     pub population: String,
     pub count: u32,
-    /// What each is paid a day: how many coins of each currency, by `id`.
     pub wage: BTreeMap<String, u64>,
 }
 
-/// An amount of a resource, by `id`: what a building produces, consumes or costs.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ResourceAmountDef {
     pub resource: String,
@@ -190,80 +162,58 @@ pub struct ResourceAmountDef {
 pub struct BuildingDef {
     pub id: String,
     pub name: String,
-    /// What it is for, shown to the player.
     pub description: String,
-    /// Whether it stands on a ground of its land. If so it has `ground` and `acres`; if not,
-    /// neither.
     pub is_need_ground: bool,
-    /// The `id` of the ground it stands on.
     #[serde(default)]
     pub ground: Option<String>,
-    /// Acres of its ground it takes.
     #[serde(default)]
     pub acres: Option<u32>,
-    /// How much it stores, all resources together; only storage buildings have it.
     #[serde(default)]
     pub capacity: Option<u32>,
-    /// Next to `capacity`: the share (0 to 1) of what doesn't fit that is lost each day.
     #[serde(default)]
     pub overflow_loss_a_day: Option<f32>,
-    /// Whether it is the steward's office, which holds its kingdom's treasury.
     #[serde(default)]
     pub stewards: bool,
-    /// For the market, where the town's households buy what they need.
     #[serde(default)]
     pub market: Option<MarketDef>,
-    /// Whether it is the trading hall, which shows what every town is short of.
     #[serde(default)]
     pub trades: bool,
-    /// For the Carters' Yard: the wagons one keeps, which carry goods between towns.
     #[serde(default)]
     pub wagons: Option<WagonsDef>,
-    /// For the port, where merchants from overseas buy what towns export.
     #[serde(default)]
     pub port: Option<PortDef>,
-    /// What it produces at a time: a batch every `per_days`, or a harvest a year if it has a
-    /// `season`. It has exactly one of the two if it produces, else neither.
     #[serde(default)]
     pub produces: Vec<ResourceAmountDef>,
     #[serde(default)]
     pub per_days: Option<u32>,
     #[serde(default)]
     pub season: Option<SeasonDef>,
-    /// What it consumes each day to work.
     #[serde(default)]
     pub consumes: Vec<ResourceAmountDef>,
-    /// Who works it, from the settlement's households.
     #[serde(default)]
     pub workers: Vec<WorkersDef>,
 }
 
-/// The wagons a building keeps: how many, and how much each carries, all goods together.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct WagonsDef {
     pub count: u32,
     pub capacity: u32,
 }
 
-/// A market: how many goods one can sell a day, with all its workers at efficiency 1.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct MarketDef {
     pub sales_per_day: u32,
 }
 
-/// A port: how much one ships a day with all its workers at efficiency 1, and the share (0 to 1) of the goods' price
-/// merchants pay for them.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct PortDef {
     pub cargo_per_day: u32,
     pub buys_at: f32,
 }
 
-/// When a seasonal building sows and harvests, every year.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct SeasonDef {
     pub sow: YearDay,
-    /// The first day of the harvest, which takes `harvest_days`.
     pub harvest: YearDay,
     pub harvest_days: u32,
 }
@@ -272,7 +222,6 @@ pub struct SeasonDef {
 pub struct LandDef {
     pub id: String,
     pub name: String,
-    /// Acres of each ground it holds, by ground `id`.
     #[serde(default)]
     pub grounds: BTreeMap<String, u32>,
     pub territory: Vec<Polygon>,
@@ -282,38 +231,25 @@ pub struct LandDef {
 pub struct SettlementDef {
     pub id: String,
     pub name: String,
-    /// The `id` of the land it sits in.
     pub land: String,
     pub position: Point,
-    /// What it has built.
     #[serde(default)]
     pub buildings: Vec<SettlementBuildingDef>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct SettlementBuildingDef {
-    /// The `id` of a building in `buildings.ron`.
     pub kind: String,
-    /// How many of them; 1 if left out.
     #[serde(default = "one")]
     pub count: u32,
-    /// Whether it is turned on; true if left out. Turned off, it does none of its work.
     #[serde(default = "yes")]
     pub enabled: bool,
-    /// For a seasonal building: full days of work already done on the crop growing when the game
-    /// starts. Left out, nothing was sown.
     #[serde(default)]
     pub worked_days: Option<u32>,
-    /// For the storage building that keeps its town's reserves, one in each settlement: how many days of the
-    /// town's needs it keeps.
     #[serde(default)]
     pub reserve_days: Option<u32>,
-    /// For the steward's office: the coins its kingdom starts with, how many of each currency
-    /// by `id`; none if left out.
     #[serde(default)]
     pub treasury: Option<BTreeMap<String, u64>>,
-    /// The goods it starts with, by resource `id`; only storage buildings (with `capacity`) have
-    /// one. What doesn't fit in the building is soon lost.
     #[serde(default)]
     pub stockpile: BTreeMap<String, u32>,
 }
@@ -322,20 +258,15 @@ pub struct SettlementBuildingDef {
 pub struct KingdomDef {
     pub id: String,
     pub name: String,
-    /// The `id` of its capital settlement, which must sit on one of its lands.
     pub capital: String,
-    /// The `id`s of the lands it holds. A land belongs to at most one kingdom.
     pub lands: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RoadDef {
-    /// The `id`s of the two settlements it joins.
     pub from: String,
     pub to: String,
-    /// How many days it takes from one to the other.
     pub days: u32,
-    /// The hand-drawn points between the two settlements, in order, in map units.
     #[serde(default)]
     pub path: Vec<Point>,
 }
@@ -350,17 +281,13 @@ impl RoadDef {
 pub struct RiverDef {
     pub id: String,
     pub name: String,
-    /// Source to mouth, as `(x, y, width)` in map units. All on land but the mouth and, for a river
-    /// flowing out of a lake, the source.
     pub path: Vec<RiverPoint>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct MountainDef {
-    /// The middle of its foot (base line), in map units; on land. The peak rises above it.
     pub position: Point,
     pub width: f32,
-    /// Foot to peak.
     pub height: f32,
 }
 
@@ -370,30 +297,25 @@ pub struct ForestDef {
     pub name: String,
     #[serde(default)]
     pub kind: ForestKind,
-    /// `(x, y, size)` per tree: the foot of its trunk (on land) and its height, in map units.
     pub trees: Vec<ForestTree>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct HillDef {
-    /// The middle of its foot, in map units; on land. Its top rises above it.
     pub position: Point,
     pub width: f32,
-    /// Foot to top.
     pub height: f32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct MarshDef {
     pub id: String,
-    /// `(x, y, size)` per reed tuft: its foot (on land) and its height, in map units.
     pub reeds: Vec<MarshReed>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct FieldDef {
     pub id: String,
-    /// `(x, y, width, height, angle)` per plot: its centre (on land), size and turn in degrees.
     pub plots: Vec<FieldPlot>,
 }
 
@@ -405,7 +327,6 @@ fn yes() -> bool {
     true
 }
 
-/// The files of a state: what a game starts from. The definitions are the same for every state.
 #[derive(Debug, Clone)]
 pub struct StateFiles {
     pub start: String,
@@ -416,7 +337,6 @@ pub struct StateFiles {
 }
 
 impl StateFiles {
-    /// Read them from a state's folder, which must have them all.
     pub fn read(dir: impl AsRef<Path>) -> Result<Self, DataError> {
         let read = |file: &str| read(dir.as_ref(), file);
         Ok(StateFiles {
@@ -434,7 +354,6 @@ fn read(dir: &Path, file: &str) -> Result<String, DataError> {
     std::fs::read_to_string(&path).map_err(|e| DataError::Io(path.display().to_string(), e))
 }
 
-/// The text of every file, for [`DataDef::from_ron`].
 #[derive(Debug, Clone, Copy)]
 pub struct DataSources<'a> {
     pub calendar: &'a str,
@@ -444,7 +363,6 @@ pub struct DataSources<'a> {
     pub populations: &'a str,
     pub buildings: &'a str,
     pub map: &'a str,
-    /// This and the rest are from the state (see [`StateFiles`]); those above are definitions.
     pub start: &'a str,
     pub settlements: &'a str,
     pub households: &'a str,
@@ -452,8 +370,6 @@ pub struct DataSources<'a> {
     pub roads: &'a str,
 }
 
-/// Parse a RON file. Optional fields are written as plain values (`ground: "open_land"`), not
-/// `Some(...)`.
 fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
     ron::Options::default()
         .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
@@ -462,7 +378,6 @@ fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, Da
 }
 
 impl DataDef {
-    /// Parse the files from their text content, and check that they fit together.
     pub fn from_ron(src: DataSources<'_>) -> Result<Self, DataError> {
         let land: MapDef = parse(MAP_FILE, src.map)?;
         let map = DataDef {
@@ -489,12 +404,10 @@ impl DataDef {
         Ok(map)
     }
 
-    /// Load the definitions from one folder (`assets/def`) and the state from another.
     pub fn load_dirs(def: impl AsRef<Path>, state: impl AsRef<Path>) -> Result<Self, DataError> {
         Self::load_files(def, &StateFiles::read(state)?)
     }
 
-    /// Load the definitions from a folder, and the state from files read already.
     pub fn load_files(def: impl AsRef<Path>, state: &StateFiles) -> Result<Self, DataError> {
         let read = |file: &str| read(def.as_ref(), file);
         Self::from_ron(DataSources {
@@ -513,7 +426,6 @@ impl DataDef {
         })
     }
 
-    /// Catch hand-editing mistakes early, reporting every problem at once.
     pub fn validate(&self) -> Result<(), DataError> {
         let mut problems = Vec::new();
 
@@ -549,7 +461,6 @@ impl DataDef {
             problems.push(format!("calendar speeds {:?} must go from slowest to fastest, each once", cal.speeds));
         }
 
-        // The checks on seasons below count days on the calendar, so they need a sound one.
         let calendar = Calendar { months: cal.months.clone(), speeds: cal.speeds.clone() };
         let dated = calendar.has(start.year_day());
 
@@ -640,7 +551,6 @@ impl DataDef {
                         }
                     }
                 }
-                // A household keeps its size when its lifestyle changes.
                 if class_sizes.get_or_insert_with(|| sizes.clone()) != &sizes {
                     problems.push(format!("{what} lists other household sizes than the first lifestyle"));
                 }
@@ -789,12 +699,10 @@ impl DataDef {
                     s.id, s.position, s.land
                 ));
             }
-            // Exactly one storage building keeps a settlement's reserves.
             let keepers = s.buildings.iter().filter(|sb| sb.reserve_days.is_some()).count();
             if keepers != 1 {
                 problems.push(format!("settlement `{}` has {keepers} buildings with `reserve_days` (storehouses); it needs exactly one", s.id));
             }
-            // A kingdom's capital has exactly one steward's office, and nowhere else has one.
             let stewards = s
                 .buildings
                 .iter()
@@ -807,8 +715,6 @@ impl DataDef {
             if !capital && stewards > 0 {
                 problems.push(format!("settlement `{}` has a steward's office, but only a kingdom's capital may", s.id));
             }
-            // Buildings that need ground stand on the grounds of the settlement's land, and together
-            // never take more acres of a ground than the land holds.
             let mut used: BTreeMap<&str, u32> = BTreeMap::new();
             let mut kinds = HashSet::new();
             for sb in &s.buildings {
@@ -838,7 +744,6 @@ impl DataDef {
                     match b.season {
                         None => problems.push(format!("settlement `{}` `{}` has `worked_days`, but only seasonal buildings may", s.id, sb.kind)),
                         Some(season) if dated && calendar.has(season.sow) && calendar.has(season.harvest) => {
-                            // Days of the season so far, the start date included; none between harvest and sowing.
                             let left = calendar.days_until(start.year_day(), season.harvest);
                             let so_far = (calendar.days_until(season.sow, season.harvest) + 1).saturating_sub(left);
                             if so_far == 0 || worked > so_far {
@@ -884,7 +789,6 @@ impl DataDef {
                     ));
                 }
             }
-            // One land, one settlement: they share a name.
             if land.name != s.name {
                 problems.push(format!(
                     "settlement `{}` is named `{}` but its land `{}` is named `{}`; they must match",
@@ -895,7 +799,6 @@ impl DataDef {
 
         let settlements_by_id: HashMap<_, _> = self.settlements.iter().map(|s| (s.id.as_str(), s)).collect();
 
-        // Households are made to fit their settlements; what they are made from must fit the definitions.
         let mut household_classes = HashSet::new();
         for c in &self.households.classes {
             let what = format!("households of class `{}`", c.class);
@@ -910,7 +813,6 @@ impl DataDef {
                             problems.push(format!("{what} have unknown lifestyle `{id}`"));
                         }
                     }
-                    // Every lifestyle of a class lists the same sizes.
                     for size in c.sizes.keys() {
                         if !p.lifestyles.iter().any(|l| l.households.iter().any(|h| h.size == *size)) {
                             problems.push(format!("{what} have size {size}, which their class doesn't list"));
@@ -983,12 +885,10 @@ impl DataDef {
             if r.days == 0 {
                 problems.push(format!("road `{}` takes 0 `days`; it must take at least 1", r.id()));
             }
-            // Roads are two-way, so `a~b` and `b~a` are the same road.
             let pair = if r.from < r.to { (r.from.as_str(), r.to.as_str()) } else { (r.to.as_str(), r.from.as_str()) };
             if !road_pairs.insert(pair) {
                 problems.push(format!("road between `{}` and `{}` is listed twice", r.from, r.to));
             }
-            // Path points may be on land or at sea (routes to the islands), so no land check.
         }
 
         let on_land = |p: Point| self.lands.iter().any(|l| l.territory.iter().any(|poly| polygon_contains(poly, p)));
@@ -1005,8 +905,6 @@ impl DataDef {
                 if !(width > 0.0) {
                     problems.push(format!("river `{}` point {i} has width {width}; it must be above 0", r.id));
                 }
-                // The mouth may reach into the sea or a lake, so the river meets the shore, and the
-                // source may sit in a lake the river flows out of.
                 if i > 0 && i < mouth && !on_land([x, y]) {
                     problems.push(format!("river `{}` point {i} ({x}, {y}) is not on land", r.id));
                 }
@@ -1049,7 +947,6 @@ impl DataDef {
             }
         }
 
-        // Patches of small marks (reeds, plots): unique ids, each mark on land with a size.
         let mut check_marks = |what: &str, ids: &mut HashSet<String>, id: &str, marks: Vec<(Point, f32)>| {
             if !ids.insert(id.to_string()) {
                 problems.push(format!("duplicate {what} id `{id}`"));
@@ -1078,9 +975,6 @@ impl DataDef {
         if problems.is_empty() { Ok(()) } else { Err(DataError::Invalid(problems)) }
     }
 
-    /// Insert the calendar, the start date and the clock (slowest speed, paused) as resources, and
-    /// spawn one entity per ground, currency, resource, population class, lifestyle, building kind, land, settlement, household, building, kingdom, road, river, mountain, hill, forest,
-    /// marsh and field patch.
     pub fn spawn(&self, world: &mut World) {
         world.insert_resource(Calendar { months: self.calendar.months.clone(), speeds: self.calendar.speeds.clone() });
         world.insert_resource(self.start.date);
@@ -1097,7 +991,6 @@ impl DataDef {
             .map(|c| (c.id.as_str(), world.spawn((CurrencyId(c.id.clone()), CurrencyName(c.name.clone()), CurrencyColor(c.color.clone()), CurrencyValue(c.value))).id()))
             .collect();
         let coins = |of: &BTreeMap<String, u64>| -> Coins { of.iter().map(|(id, &n)| (currency_entity[id.as_str()], n)).collect() };
-        // The most valuable coin first.
         let mut currencies: Vec<(Entity, u64)> = self.currencies.iter().map(|c| (currency_entity[c.id.as_str()], c.value)).collect();
         currencies.sort_by(|a, b| b.1.cmp(&a.1));
         let coinage = Coinage { currencies };
@@ -1136,7 +1029,6 @@ impl DataDef {
                     .id();
                 lifestyle_entity.insert((p.id.as_str(), l.id.as_str()), (lifestyle, l.efficiency));
             }
-            // The most efficient lifestyle first.
             let mut ways: Vec<(Entity, f32)> = p.lifestyles.iter().map(|l| lifestyle_entity[&(p.id.as_str(), l.id.as_str())]).collect();
             ways.sort_by(|a, b| b.1.total_cmp(&a.1));
             let population = world
@@ -1197,7 +1089,6 @@ impl DataDef {
         }
         let mut land_entities = HashMap::new();
         for land in &self.lands {
-            // In `grounds.ron` order, so every land lists its grounds the same way round.
             let grounds = ground_entities
                 .iter()
                 .filter_map(|&(id, ground)| land.grounds.get(id).map(|&acres| LandGround { ground, acres }))
@@ -1237,44 +1128,36 @@ impl DataDef {
                 ));
                 building_entities.insert((s.id.as_str(), b.kind.as_str()), building.id());
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
-                // A town's demands and reserves are worked out each day, by the building that keeps them.
                 if let Some(days) = b.reserve_days {
                     building.insert((BuildingReserveDays(days), BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
                 }
-                // The steward's office holds the kingdom's money.
                 if kind.is_some_and(|k| k.stewards) {
                     building.insert(BuildingTreasury(b.treasury.as_ref().map(&coins).unwrap_or_default()));
                 }
-                // How much the market can sell, or the port ship, is renewed each day.
                 if kind.is_some_and(|k| k.market.is_some() || k.port.is_some()) {
                     building.insert(BuildingLogistics::default());
                 }
                 if kind.is_some_and(|k| k.port.is_some()) {
                     building.insert(BuildingPortHold::default());
                 }
-                // How efficient the workers are is worked out each day, where it makes a difference.
                 if kind.is_some_and(|k| {
                     !k.produces.is_empty() || k.capacity.is_some() || k.market.is_some() || k.port.is_some() || k.trades
                 }) {
                     building.insert(BuildingEfficiency(1.0));
                 }
-                // Batches are already under way; a crop is as far along as its `worked_days` say.
                 if let Some(per_days) = kind.and_then(|k| k.per_days) {
                     building.insert(BuildingCycle::running(per_days));
                 }
                 if kind.is_some_and(|k| k.season.is_some()) {
                     building.insert(b.worked_days.map_or(BuildingCrop::Resting, |days| BuildingCrop::Growing { worked: days as f32 }));
                 }
-                // Nothing is short before the first day.
                 if kind.is_some_and(|k| !k.consumes.is_empty()) {
                     building.insert(BuildingSupplied(1.0));
                 }
-                // Storage buildings hold goods, starting from their `stockpile`.
                 let stockpile = amounts_by_id(&b.stockpile);
                 if kind.is_some_and(|k| k.capacity.is_some()) {
                     building.insert((BuildingStockpile(stockpile.clone()), BuildingRot::default()));
                 }
-                // Its wagons, all at home and empty.
                 if let Some(w) = kind.and_then(|k| k.wagons) {
                     let yard = building.id();
                     for n in 1..=w.count * b.count {
@@ -1283,7 +1166,6 @@ impl DataDef {
                     building = world.entity_mut(yard);
                 }
 
-                // Nothing is recorded of it yet.
                 building.insert(BuildingHistory { held: stockpile, ..Default::default() });
             }
         }
@@ -1315,14 +1197,12 @@ impl DataDef {
             for land in &k.lands {
                 world.entity_mut(land_entities[land.as_str()]).insert(LandKingdom(kingdom));
             }
-            // A kingdom starts out holding every settlement on its lands.
             for s in self.settlements.iter().filter(|s| k.lands.contains(&s.land)) {
                 world.entity_mut(settlement_entities[s.id.as_str()]).insert(SettlementKingdom(kingdom));
             }
         }
         let position = |id: &str| self.settlements.iter().find(|s| s.id == id).map(|s| s.position);
         for r in &self.roads {
-            // The full line: the first settlement, the hand-drawn path, then the second settlement.
             let mut line = Vec::with_capacity(r.path.len() + 2);
             line.extend(position(&r.from));
             line.extend(r.path.iter().copied());
@@ -1355,12 +1235,10 @@ impl DataDef {
     }
 }
 
-/// Whether it is a colour written as `#rrggbb`.
 fn is_color(text: &str) -> bool {
     text.strip_prefix('#').is_some_and(|hex| hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
-/// Even-odd point-in-polygon test, honouring holes.
 pub fn polygon_contains(poly: &Polygon, p: Point) -> bool {
     ring_contains(&poly.outer, p) && !poly.holes.iter().any(|h| ring_contains(h, p))
 }

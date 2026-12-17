@@ -2,10 +2,9 @@
 
 A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust on bevy_ecs, Tauri v2 is the desktop shell, and React (Vite + TS) draws the UI.
 
-This file holds only what we agreed on: conventions, decisions and workflow. How the game works (entities, data files, the daily step, views, screens) is in [`docs/architecture.md`](docs/architecture.md).
+This file holds only what we agreed on: conventions, decisions and workflow. Add to this file only a new convention or decision, never game content.
 
-- Before changing a part of the game, read its section there (find it by its heading; no need to read the whole file).
-- When a change alters how something works, update that section in the same change. Add to this file only a new convention or decision, never game content.
+- **Code comments only in `src/sim/src/systems/`.** Write none anywhere else: not in other Rust files, the UI, CSS or the RON files in `assets/`.
 
 ## Layout
 
@@ -14,7 +13,6 @@ This file holds only what we agreed on: conventions, decisions and workflow. How
 - `src/ui`: React app (npm workspace). It renders the map as SVG.
 - `assets/def`: the definitions, which never change during a game, as RON files.
 - `assets/states/<name>`: what a game starts from, one folder per state.
-- `docs/architecture.md`: how all of it works.
 
 ## Simulation conventions
 
@@ -22,7 +20,7 @@ This file holds only what we agreed on: conventions, decisions and workflow. How
 - **One file each:** one entity per file in `components/`, one system per file in `systems/` named for what it does, one view per file in `view/`.
 - **Where systems go:** one that handles one kind of building in `buildings/<kind>/`, one for buildings of any kind straight in `buildings/`, one for households in `households/`, and what several systems share (`SystemParam`s) in `helper/`; only what concerns the whole simulation stays in `systems/` itself. Every `mod.rs` re-exports its files, so use them all as `crate::systems::…`, whatever their folder.
 - **Daily systems** are added to `OnDay` in `Simulation::new`. What is worked out daily but needed (or shown) on day 1 also runs once there before the first tick, if it moves no goods.
-- **Comments in systems** go inside the function, not above it: 1 or 2 lines on each code block saying what it does, with a blank line between blocks.
+- **Comments in systems** (the only place for comments) go inside the function, not above it: 1 or 2 lines on each code block saying what it does, with a blank line between blocks.
 - **Ids:** stable string ids (`KingdomId`, `LandId`, `SettlementId`, `GroundId`, `ResourceId`, `BuildingKindId`) are what the UI and the map files use. Never expose `Entity` to the UI.
 - **Money** is never a fraction: a sum is a whole number of the smallest coin. Use `Coinage` for anything that moves it.
 - **Goods** in storehouses are looked into and moved through `KingdomStores`.
@@ -32,7 +30,7 @@ This file holds only what we agreed on: conventions, decisions and workflow. How
 
 - **Data, not code:** grounds, currencies, resources, population classes, lifestyles, buildings and the calendar are added or changed in their RON files, never as `match`es on an id in code. Systems pick building kinds by the components they have.
 - **States hold their data as is:** nothing is made up or rolled when loading, except the households: `households.ron` says how to make them, always the same for its `seed`. Elsewhere, add random variety by writing it into the files with a throwaway script.
-- **Realistic scale:** 1 crop ≈ 1 kg of grain and 1 wood ≈ 1 kg of firewood. Keep new numbers on the scale described in the architecture doc.
+- **Realistic scale:** 1 crop ≈ 1 kg of grain and 1 wood ≈ 1 kg of firewood. Keep new numbers on that scale.
 - **Kingdoms need each other**, on purpose: each lacks something another has.
 - **No building levels or upgrades:** a settlement grows by having more of a building, so everything about a building scales with its count.
 - **The map is hand-made:** never generate or route roads in code; edit the coordinates. Neighbouring lands in `map.ron` must repeat the exact same border points. Edit scenery marks (trees, reeds, plots) by hand too, keeping them off rivers, roads, lakes and settlements.

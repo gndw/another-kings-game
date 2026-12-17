@@ -5,7 +5,6 @@ interface PageTemplateProps {
   children?: ReactNode;
 }
 
-/** A plain, scrollable page for list and table screens: a header above the content. */
 const PageTemplate = ({ top, children }: PageTemplateProps) => {
 
   return (

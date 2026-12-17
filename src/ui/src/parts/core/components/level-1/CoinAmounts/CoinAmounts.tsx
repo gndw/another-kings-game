@@ -4,11 +4,9 @@ import HoverInfo from "@/parts/core/components/level-1/HoverInfo/HoverInfo";
 
 interface CoinAmountsProps {
   coins: CoinsView[];
-  /** Whether to shorten amounts, e.g. `1.23m`. Hovering still tells them in full. */
   isShort?: boolean;
 }
 
-/** Coins with a small icon for each currency, in its colour (`currencies.ron`), instead of its name. */
 const CoinAmounts = ({ coins, isShort = false }: CoinAmountsProps) => {
 
   if (coins.length === 0) {

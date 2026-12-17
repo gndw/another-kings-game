@@ -11,11 +11,9 @@ import SettlementContainer from "./main/settlements/SettlementContainer";
 import SettlementsContainer from "./main/settlements/SettlementsContainer";
 import TradeContainer from "./main/trade/TradeContainer";
 
-/** The game shell. Each screen's container loads its own data through its own sim call. */
 const MainContainer = () => {
 
   const [screen, setScreen] = useState<ScreenId>(DEFAULT_SCREEN);
-  // The settlement whose page the settlements screen shows; null for the list.
   const [settlementId, setSettlementId] = useState<string | null>(null);
 
   const selectScreen = (screen: ScreenId) => {

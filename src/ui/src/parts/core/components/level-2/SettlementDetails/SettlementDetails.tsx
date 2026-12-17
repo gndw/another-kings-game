@@ -12,21 +12,15 @@ import WarningList from "../../level-1/WarningList/WarningList";
 
 interface SettlementDetailsProps {
   settlement: SettlementRowView;
-  /** The grounds of its land; null while loading. */
   grounds: LandGroundView[] | null;
-  /** What its buildings did over the chosen time range; null while loading. */
   buildingStats: BuildingStatsView[] | null;
-  /** What happened there, newest first; null while loading. */
   actionLog: ActionLogEntryView[] | null;
 }
 
-/** Where a building goes in the list: the steward's office and storehouses first, then the rest in the settlement's order. */
 const rank = (b: BuildingView) => (b.treasury !== null ? 0 : b.capacity !== null ? 1 : 2);
 
-/** One column of the page, on a card; its first section needs no line above it. */
 const COLUMN = "flex min-w-0 flex-col gap-4 rounded-sm border bg-card p-4 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0";
 
-/** Everything about a settlement, in three columns: the town, its buildings, and what happened. */
 const SettlementDetails = ({ settlement, grounds, buildingStats, actionLog }: SettlementDetailsProps) => {
 
   const period = formatPeriod(buildingStats);

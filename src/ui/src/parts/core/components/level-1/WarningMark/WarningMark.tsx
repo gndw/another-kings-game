@@ -1,11 +1,9 @@
 import "./WarningMark.css";
 
 interface WarningMarkProps {
-  /** What is wrong, shown while hovered. */
   warnings: string[];
 }
 
-/** A small warning sign centred on the origin, for the SVG map. */
 const WarningMark = ({ warnings }: WarningMarkProps) => {
   return (
     <g className="warning-mark">

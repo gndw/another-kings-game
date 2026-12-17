@@ -4,7 +4,6 @@ interface WarningListProps {
   warnings: string[];
 }
 
-/** What is wrong, one line each; nothing at all when all is well. */
 const WarningList = ({ warnings }: WarningListProps) => {
 
   if (warnings.length === 0) return null;

@@ -6,7 +6,6 @@ interface TimeRangeFilterProps {
   onChange: (range: TimeRange) => void;
 }
 
-/** A small row of buttons to pick the time range stats are shown over. */
 const TimeRangeFilter = ({ value, onChange }: TimeRangeFilterProps) => {
 
   return (

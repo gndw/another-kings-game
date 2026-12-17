@@ -1,5 +1,3 @@
-//! The action log as the UI sees it (`get_action_log`): what happened on one land, newest first.
-
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
@@ -16,16 +14,12 @@ pub struct ActionLogEntryView {
     pub month_name: String,
     pub day: u32,
     pub land_id: String,
-    /// The kingdom holding the settlement then; `None` if unclaimed.
     pub kingdom: Option<KingdomRefView>,
     pub settlement_id: String,
-    /// The name of the building's kind (e.g. "Farm").
     pub building: String,
     pub kind: ActionKindView,
     pub goods: Vec<ResourceAmountView>,
-    /// The money paid, for wages, what the market sold and goods bought from another kingdom.
     pub money: Option<Vec<CoinsView>>,
-    /// The name of the other town, for goods sent to it or brought from it.
     pub town: Option<String>,
 }
 
@@ -43,7 +37,6 @@ pub enum ActionKindView {
 }
 
 impl ActionLogEntryView {
-    /// What happened on the land with id `land_id`, newest first, at most `limit` entries.
     pub fn of_land(world: &mut World, land_id: &str, limit: usize) -> Vec<Self> {
         let mut lands = world.query::<(Entity, &LandId)>();
         let Some(land) = lands.iter(world).find(|(_, id)| id.0 == land_id).map(|(e, _)| e) else { return Vec::new() };

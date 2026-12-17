@@ -12,7 +12,6 @@ interface SettlementsContainerProps {
 
 const SettlementsContainer = ({ onOpenSettlement }: SettlementsContainerProps) => {
 
-  // Stockpiles and households change every day.
   const { data, error } = useLoad(getSettlements, useDay());
 
   if (!data) {

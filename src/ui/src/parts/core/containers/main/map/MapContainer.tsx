@@ -14,18 +14,14 @@ import LandPanel from "../../../components/level-2/LandPanel/LandPanel";
 import ControlsHint from "../../../components/level-1/ControlsHint/ControlsHint";
 import LoadStatusContainer from "../../LoadStatusContainer";
 
-/** The most a day an agreement can be set to. */
 const MAX_RATE = 100000;
 
-/** The agreement being drawn up: between two towns, or an export through the port of `toId`. */
 interface Drafting {
   fromId: string;
   toId: string;
   resourceId: string;
   isExport?: boolean;
-  /** The one-time shipment opened, if it is one. */
   shipmentId?: string;
-  /** Drawn up from "Send goods…": a one-time shipment to start with, with the town and good picked on the contract. */
   isChoosing?: boolean;
 }
 
@@ -36,22 +32,16 @@ interface MapContainerProps {
 const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
 
   const { data: map, error } = useLoad(getMap);
-  // The map is loaded once; what changes as buildings work (stockpiles, staff) comes
-  // from the small settlements call, reloaded as days pass.
   const day = useDay();
-  // Counts the policies changed, to reload them at once, also while the game is paused.
   const [policyChanges, setPolicyChanges] = useState(0);
   const { data: settlementRows } = useLoad(getSettlements, `${day}/${policyChanges}`);
   const { data: trade } = useLoad(getTrade, `${day}/${policyChanges}`);
   const [selectedLandId, setSelectedLandId] = useState<string | null>(null);
   const buildingPanel = useHoverPanel();
-  // The agreement being drawn up on a contract from a Trading Hall, if any; its numbers follow the days while it is open.
   const [drafting, setDrafting] = useState<Drafting | null>(null);
   const selectedSettlementId = map?.lands.find((l) => l.id === selectedLandId)?.settlementId ?? null;
-  // Towns are judged by their last week; other time ranges are on the settlement's page.
   const { data: weekStats } = useLoad(getWeekStats, day);
   const warnings = useMemo<Record<string, string[]>>(() => {
-    // Without the stats, towns would seem worse off than they are.
     if (!settlementRows || !weekStats) return {};
     return Object.fromEntries(settlementRows.map((s) => [s.id, settlementWarnings(s, weekStats[s.id] ?? null, trade?.agreements)]));
   }, [settlementRows, weekStats, trade]);
@@ -73,7 +63,6 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
     change.then(() => setPolicyChanges((n) => n + 1));
   };
 
-  // The building panel stays open behind the contract.
   const draft = (id: Drafting | null) => {
     setDrafting(id);
     buildingPanel.setEditing(id !== null);

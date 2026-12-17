@@ -1,5 +1,3 @@
-//! Serializable snapshots of the world, sent to the UI.
-
 pub mod actionlogview;
 pub mod balanceview;
 pub mod buildingstatsview;

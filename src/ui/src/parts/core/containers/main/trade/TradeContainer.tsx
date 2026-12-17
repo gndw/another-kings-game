@@ -14,16 +14,12 @@ import AgreementTable from "../../../components/level-2/AgreementTable/Agreement
 import WagonTable from "../../../components/level-2/WagonTable/WagonTable";
 import LoadStatusContainer from "../../LoadStatusContainer";
 
-/** The most a day an agreement can be set to. */
 const MAX_RATE = 100000;
 
-/** Trade between towns: make agreements, follow how they go, and see where every wagon is. */
 const TradeContainer = () => {
 
-  // Wagons move every day; agreements change when the player changes them, also while paused.
   const day = useDay();
   const [changes, setChanges] = useState(0);
-  // The agreement being drawn up on a contract, if any; its numbers follow the days while it is open.
   const [drafting, setDrafting] = useState<{ fromId: string; toId: string; resourceId: string } | null>(null);
   const { data: trade, error } = useLoad(getTrade, `${day}/${changes}`);
   const { data: settlements } = useLoad(getSettlements, `${day}/${changes}`);
@@ -36,12 +32,10 @@ const TradeContainer = () => {
     change.then(() => setChanges((n) => n + 1));
   };
 
-  // Every town, and every good any town uses or makes, for the form.
   const towns = settlements.map((s) => ({ id: s.id, name: s.name })).sort((a, b) => a.name.localeCompare(b.name));
   const resources = new Map<string, ResourceRefView>();
   for (const s of settlements) for (const g of s.supply) resources.set(g.id, { id: g.id, name: g.name });
 
-  // What the receiving town lacks and the sending one has to spare, with the agreements they already have.
   const hint = (fromId: string, toId: string, resourceId: string) => {
     const draft = draftAgreement(fromId, toId, resourceId, settlements, trade);
     if (!draft) return null;

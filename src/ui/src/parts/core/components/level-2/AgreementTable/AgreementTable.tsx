@@ -9,7 +9,6 @@ import WarningText from "../../level-1/WarningText/WarningText";
 
 interface AgreementTableProps {
   agreements: AgreementView[];
-  /** The most a day can be set to. */
   maxRate: number;
   onSetRate: (agreementId: string, rate: number) => void;
   onEnd: (agreementId: string) => void;
@@ -17,10 +16,6 @@ interface AgreementTableProps {
 
 const HEAD = "text-[11px] tracking-[0.15em] text-muted-foreground uppercase";
 
-/**
- * Every agreement: which town sends which good to which, how much a day (to change), what came of late, what wagons
- * carry and what is still owed, what it costs between two kingdoms, and how it is doing.
- */
 const AgreementTable = ({ agreements, maxRate, onSetRate, onEnd }: AgreementTableProps) => {
 
   return (

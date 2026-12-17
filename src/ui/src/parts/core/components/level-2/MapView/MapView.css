@@ -19,8 +19,6 @@
 .map-view-coast-outer { stroke: var(--map-coast-outer); stroke-width: 28; opacity: 0.35; }
 .map-view-coast-inner { stroke: var(--map-coast-inner); stroke-width: 10; opacity: 0.55; }
 
-/* Every land has the same fill. The stroke is the fill
-   colour, so neighbouring lands meet without a seam. */
 .map-view-land {
   fill: var(--map-land);
   stroke: var(--map-land);
@@ -29,7 +27,6 @@
   cursor: pointer;
 }
 
-/* Borders, from `landBorders`: the coast and every border between different holders, one dashed style. */
 .map-view-border {
   fill: none;
   stroke-linejoin: round;
@@ -47,11 +44,9 @@
   stroke-linejoin: round;
 }
 
-/* stroke-width is set inline from the zoom (MapView), so the outline thins as you zoom in. */
 .map-view-land-hover { fill: rgba(0, 0, 0, 0.06); stroke: var(--map-hover); }
 .map-view-land-selected { fill: rgba(0, 0, 0, 0.1); stroke: var(--map-selected); }
 
-/* Overlaid land names: size and spacing come from `fitLandLabel` (font-size, textLength). */
 .map-view-land-label {
   font-family: var(--mono);
   font-weight: 600;
@@ -83,7 +78,6 @@
   stroke-width: 3;
 }
 
-/* Settlements that are not capitals: a small dot, named only while hovered. */
 .map-view-settlement-minor {
   cursor: pointer;
 }
@@ -112,7 +106,6 @@
   opacity: 1;
 }
 
-/* Roads: faint and dashed, so they read as tracks on the land rather than lines on top of it. */
 .map-view-roads path {
   fill: none;
   stroke-linecap: round;
@@ -122,10 +115,8 @@
 
 .map-view-road { stroke: var(--map-road); stroke-width: 1.8; stroke-dasharray: 7 5; }
 
-/* Where a route crosses water it is a sea lane: the same dashes, in blue. */
 .map-view-road-sea { stroke: var(--map-sea-route); stroke-width: 1.8; stroke-dasharray: 7 5; }
 
-/* Rivers: a filled outline from `riverPath`, so each one can widen towards the sea. */
 .map-view-river {
   fill: var(--map-river);
   stroke: var(--map-river);
@@ -134,7 +125,6 @@
   pointer-events: none;
 }
 
-/* Mountains: a light triangle with a shaded right face and its two slopes outlined. */
 .map-view-mountains path {
   pointer-events: none;
   stroke-linejoin: round;
@@ -145,7 +135,6 @@
 .map-view-mountain-shade { fill: var(--map-mountain-shade); }
 .map-view-mountain-line { fill: none; stroke: var(--map-mountain-line); stroke-width: 0.9; }
 
-/* Trees: a round crown with a shaded right half, outlined, on a short trunk. */
 .map-view-trees path {
   pointer-events: none;
 }
@@ -154,10 +143,8 @@
 .map-view-tree-shade { fill: var(--map-tree-shade); }
 .map-view-tree-trunk { stroke: var(--map-tree-line); stroke-width: 0.9; stroke-linecap: round; }
 
-/* Hills share the mountains' shade and outline, on a paler fill. */
 .map-view-hill { fill: var(--map-mountain); opacity: 0.85; }
 
-/* Flat marks: field plots with furrows, marsh reeds over short water dashes. */
 .map-view-marks path {
   pointer-events: none;
   stroke-linecap: round;

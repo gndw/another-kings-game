@@ -1,5 +1,3 @@
-//! One row per settlement, for the Settlements screen (`get_settlements`).
-
 use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
@@ -16,62 +14,42 @@ pub struct SettlementRowView {
     pub name: String,
     pub land_id: String,
     pub land_name: String,
-    /// The kingdom holding this settlement; `None` when unclaimed.
     pub kingdom: Option<KingdomRefView>,
-    /// Whether it is the capital of a kingdom.
     pub is_capital: bool,
-    /// How many households live there, how many people they are, how they live and what they own.
     pub households: HouseholdsView,
-    /// What it has built, in the order `settlements.ron` lists them.
     pub buildings: Vec<BuildingView>,
     pub stockpile: StockpileView,
-    /// What the town uses and makes, good by good.
     pub supply: Vec<SupplyView>,
-    /// What money it takes in and pays out a day; `None` where no kingdom rules.
     pub balance: Option<BalanceView>,
-    /// How many days away every other settlement is along the roads, by id; without those no roads lead to.
     pub days_to: BTreeMap<String, u32>,
 }
 
-/// A settlement's households, all together.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HouseholdsView {
     pub count: u32,
-    /// How many of each population class, by name.
     pub classes: Vec<HouseholdClassView>,
-    /// How many live each lifestyle, the most efficient first.
     pub lifestyles: Vec<HouseholdLifestyleView>,
-    /// Everyone in them, working or not.
     pub people: u32,
-    /// How many have a job.
     pub employed: u32,
-    /// What they own, all together, in `resources.ron` order.
     pub goods: Vec<ResourceAmountView>,
-    /// The coins they have, all together.
     pub coins: Vec<CoinsView>,
 }
 
-/// How many households of one population class live in a settlement.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HouseholdClassView {
-    /// The class's id and name.
     pub id: String,
     pub name: String,
     pub count: u32,
 }
 
-/// How many of a settlement's households live one lifestyle.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HouseholdLifestyleView {
-    /// The lifestyle's id and name.
     pub id: String,
     pub name: String,
-    /// The colour to show it in, as `#rrggbb`.
     pub color: String,
-    /// How well it lets one work, 1 being a full day's work.
     pub efficiency: f32,
     pub count: u32,
 }
@@ -122,7 +100,6 @@ impl HouseholdsView {
                 })
             })
             .fold(Vec::<HouseholdLifestyleView>::new(), |mut all, l| {
-                // Each class has its own lifestyles; those of the same id are counted together.
                 match all.iter_mut().find(|a| a.id == l.id) {
                     Some(a) => a.count += l.count,
                     None => all.push(l),

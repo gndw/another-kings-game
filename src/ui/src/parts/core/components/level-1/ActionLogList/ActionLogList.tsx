@@ -2,11 +2,9 @@ import type { ActionLogEntryView } from "@/types";
 import { formatCoins, formatDate, formatNumber } from "@/utils/format";
 
 interface ActionLogListProps {
-  /** Newest first. */
   entries: ActionLogEntryView[];
 }
 
-/** A short tag for what happened, and what (or whom) it happened to. */
 const describe = (e: ActionLogEntryView): { tag: string; subject: string } => {
   switch (e.kind) {
     case "consumed":
@@ -28,17 +26,12 @@ const describe = (e: ActionLogEntryView): { tag: string; subject: string } => {
   }
 };
 
-/**
- * A land's action log, grouped by day, newest first. Each entry is one row: a tag for what
- * happened, what it happened to, and the goods, aligned on the right so amounts read down a column.
- */
 const ActionLogList = ({ entries }: ActionLogListProps) => {
 
   if (entries.length === 0) {
     return <div className="text-muted-foreground">Nothing has happened yet</div>;
   }
 
-  // Entries come newest first; group the runs that share a date.
   const days: { key: string; label: string; entries: ActionLogEntryView[] }[] = [];
   for (const e of entries) {
     const key = `${e.year}-${e.month}-${e.day}`;
@@ -69,7 +62,6 @@ const ActionLogList = ({ entries }: ActionLogListProps) => {
                       </span>
                     ))}
                   </span>
-                  {/* Sums are long: below the goods they span both columns, leaving room for names. */}
                   {e.money !== null && (
                     <span className={`col-span-2 col-start-2 text-right ${e.goods.length > 0 ? "row-start-2" : "row-start-1"}`}>
                       {e.goods.length > 0 && "for "}

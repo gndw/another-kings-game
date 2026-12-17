@@ -4,8 +4,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Grayscale placeholder palette: no hue anywhere until the art direction is decided.
-   shadcn's semantic tokens drive the UI; the --map-* tokens drive the SVG map. */
 :root {
   --mono: "JetBrains Mono", ui-monospace, monospace;
 
@@ -28,9 +26,7 @@
   --input: #d4d4d4;
   --ring: #737373;
   --warning: #f2c230;
-  /* The same yellow, dark enough to read as text. */
   --warning-text: #a07000;
-  /* What a town gains or loses a day: its balances, in money and in goods. */
   --gain: #3f7d45;
   --loss: #b3412f;
   --radius: 0.125rem;

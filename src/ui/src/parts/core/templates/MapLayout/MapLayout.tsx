@@ -1,20 +1,16 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-/** How far floating panels keep from the edges of the map, in pixels (Tailwind's `5`). */
 const EDGE = 20;
 
 interface MapLayoutProps {
   map: ReactNode;
   top?: ReactNode;
   right?: ReactNode;
-  /** Details of what is in `right`, shown to its left. */
   rightDetail?: ReactNode;
-  /** Where the top of `rightDetail` goes, in pixels from the top of the window; it moves up only as far as it must to fit. Null puts it level with `right`. */
   rightDetailTop?: number | null;
   bottom?: ReactNode;
 }
 
-/** Full-screen map with HUD slots floating over it. */
 const MapLayout = ({ map, top, right, rightDetail, rightDetailTop = null, bottom }: MapLayoutProps) => {
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -22,8 +18,6 @@ const MapLayout = ({ map, top, right, rightDetail, rightDetailTop = null, bottom
   const detailRef = useRef<HTMLDivElement>(null);
   const [detailOffset, setDetailOffset] = useState(0);
 
-  // Before it is painted, put the detail at the asked height, measured from the top of `right`,
-  // kept inside the map at the bottom and at the top. Its height changes with its content, so this runs on every render.
   useLayoutEffect(() => {
     const root = rootRef.current?.getBoundingClientRect();
     const box = rightRef.current?.getBoundingClientRect();
