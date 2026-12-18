@@ -4,12 +4,14 @@
         name: "Kingdom of Varrow",
         capital: "kingsport",
         lands: ["brightvale", "greyspire", "kingsmouth", "ashwood", "fennmoor"],
+        pacts: ["westreach_kingdom", "thornmark_kingdom"],
     ),
     (
         id: "westreach_kingdom",
         name: "Kingdom of Westreach",
         capital: "westhold",
         lands: ["westreach", "emberfell"],
+        pacts: ["thornmark_kingdom"],
     ),
     (
         id: "thornmark_kingdom",

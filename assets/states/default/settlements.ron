@@ -13,7 +13,7 @@
             (kind: "manor", sub_buildings: [(kind: "farm", count: 280, worked_days: 93)]),
             (kind: "foresters_lodge", sub_buildings: [(kind: "logging_camp", count: 2)]),
             (kind: "drovers_yard", sub_buildings: [(kind: "pasture", count: 10)]),
-            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 34, reserve_days: 30, stockpile: { "crop": 1289000, "wood": 63000, "stone": 15000 })]),
+            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 34, stockpile: { "crop": 1289000, "wood": 63000, "stone": 15000 })]),
         ],
     ),
     (
@@ -28,7 +28,7 @@
             (kind: "carters_yard", sub_buildings: [(kind: "ox_wagon", count: 5)]),
             (kind: "manor", sub_buildings: [(kind: "farm", count: 7, worked_days: 93)]),
             (kind: "drovers_yard", sub_buildings: [(kind: "pasture", count: 50)]),
-            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 4, reserve_days: 30, stockpile: { "crop": 115000, "wood": 6000, "stone": 1000 })]),
+            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 4, stockpile: { "crop": 115000, "wood": 6000, "stone": 1000 })]),
         ],
     ),
     (
@@ -45,7 +45,7 @@
             (kind: "foresters_lodge", sub_buildings: [(kind: "logging_camp", count: 1)]),
             (kind: "drovers_yard", sub_buildings: [(kind: "pasture", count: 60)]),
             (kind: "masons_lodge", sub_buildings: [(kind: "quarry", count: 16)]),
-            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 6, reserve_days: 30, stockpile: { "crop": 200000, "wood": 10000, "stone": 1000 })]),
+            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 6, stockpile: { "crop": 200000, "wood": 10000, "stone": 1000 })]),
         ],
     ),
     (
@@ -60,7 +60,7 @@
             (kind: "manor", sub_buildings: [(kind: "farm", count: 230, worked_days: 93)]),
             (kind: "foresters_lodge", sub_buildings: [(kind: "logging_camp", count: 2)]),
             (kind: "drovers_yard", sub_buildings: [(kind: "pasture", count: 40)]),
-            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 26, reserve_days: 30, stockpile: { "crop": 1064000, "wood": 52000, "stone": 1000 })]),
+            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 26, stockpile: { "crop": 1064000, "wood": 52000, "stone": 1000 })]),
         ],
     ),
     (
@@ -74,7 +74,7 @@
             (kind: "carters_yard", sub_buildings: [(kind: "ox_wagon", count: 10)]),
             (kind: "manor", sub_buildings: [(kind: "farm", count: 55, worked_days: 93)]),
             (kind: "foresters_lodge", sub_buildings: [(kind: "logging_camp", count: 8)]),
-            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 7, reserve_days: 30, stockpile: { "crop": 272000, "wood": 13000, "stone": 1000 })]),
+            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 7, stockpile: { "crop": 272000, "wood": 13000, "stone": 1000 })]),
         ],
     ),
     (
@@ -88,7 +88,7 @@
             (kind: "carters_yard", sub_buildings: [(kind: "ox_wagon", count: 10)]),
             (kind: "manor", sub_buildings: [(kind: "farm", count: 3, worked_days: 93)]),
             (kind: "foresters_lodge", sub_buildings: [(kind: "logging_camp", count: 20)]),
-            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 2, reserve_days: 30, stockpile: { "crop": 75000, "wood": 4000, "stone": 1000 })]),
+            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 2, stockpile: { "crop": 75000, "wood": 4000, "stone": 1000 })]),
         ],
     ),
     (
@@ -103,7 +103,7 @@
             (kind: "manor", sub_buildings: [(kind: "farm", count: 15, worked_days: 93)]),
             (kind: "foresters_lodge", sub_buildings: [(kind: "logging_camp", count: 1)]),
             (kind: "miners_lodge", sub_buildings: [(kind: "iron_mine", count: 13)]),
-            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 4, reserve_days: 30, stockpile: { "crop": 146000, "wood": 7000, "stone": 1000 })]),
+            (kind: "storehouse", sub_buildings: [(kind: "storeroom", count: 4, stockpile: { "crop": 146000, "wood": 7000, "stone": 1000 })]),
         ],
     ),
 ]

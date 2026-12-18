@@ -1,3 +1,3 @@
-mod shipping_exports;
+mod shipping_goods;
 
-pub use shipping_exports::*;
+pub use shipping_goods::*;

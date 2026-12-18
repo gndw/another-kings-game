@@ -2,6 +2,8 @@ use std::collections::VecDeque;
 
 use bevy_ecs::prelude::*;
 
+use crate::resources::Order;
+
 #[derive(Component, Debug, Clone, Copy)]
 pub struct WagonYard(pub Entity);
 
@@ -25,10 +27,7 @@ impl WagonCargo {
 
 #[derive(Debug, Clone, Copy)]
 pub struct WagonLoad {
-    pub agreement: Entity,
-    pub from: Entity,
-    pub to: Entity,
-    pub resource: Entity,
+    pub order: Order,
     pub amount: u32,
 }
 
@@ -36,7 +35,7 @@ pub struct WagonLoad {
 pub enum WagonTrip {
     #[default]
     Home,
-    Out { to: Entity, day: u32, days: u32, loaded: u32, fetch: Vec<(Entity, u32)> },
+    Out { to: Entity, day: u32, days: u32, loaded: u32, fetch: Vec<(Order, u32)> },
     Back { from: Entity, day: u32, days: u32, loaded: u32 },
 }
 

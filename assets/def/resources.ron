@@ -1,7 +1,7 @@
 [
-    (id: "crop", name: "Crop", price: { "silver": 5 }, rots_a_year: 0.1),
-    (id: "livestock", name: "Livestock", price: { "silver": 30 }, rots_a_year: 0.1),
-    (id: "wood", name: "Wood", price: { "silver": 1, "copper": 5 }, rots_a_year: 0.02),
-    (id: "stone", name: "Stone", price: { "silver": 2 }),
-    (id: "iron_ore", name: "Iron ore", price: { "silver": 10 }),
+    (id: "crop", name: "Crop", price: { "silver": 5 }, rots_a_year: 0.1, rules: [Reserve(days: 30, import: true), SupplyKingdom, SellToPartners]),
+    (id: "livestock", name: "Livestock", price: { "silver": 30 }, rots_a_year: 0.1, rules: [Reserve(days: 30, import: true), SupplyKingdom, SellToPartners]),
+    (id: "wood", name: "Wood", price: { "silver": 1, "copper": 5 }, rots_a_year: 0.02, rules: [Reserve(days: 30, import: true), SupplyKingdom, SellToPartners]),
+    (id: "stone", name: "Stone", price: { "silver": 2 }, rules: [Reserve(days: 30, import: true), SupplyKingdom, SellToPartners]),
+    (id: "iron_ore", name: "Iron ore", price: { "silver": 10 }, rules: [Reserve(days: 30, import: true), SupplyKingdom, SellToPartners]),
 ]

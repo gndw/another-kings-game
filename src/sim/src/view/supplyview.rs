@@ -17,18 +17,16 @@ pub struct SupplyView {
     pub makes: u32,
     pub potential: u32,
     pub imports: u32,
-    pub imported: f32,
     pub exports: u32,
-    pub exported: f32,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
 struct Traded {
     imports: u32,
-    imported: f32,
     exports: u32,
-    exported: f32,
 }
+
+const TRADE_DAYS: usize = 30;
 
 impl SupplyView {
     pub fn of_settlement(world: &World, settlement: Entity) -> Vec<Self> {
@@ -51,19 +49,20 @@ impl SupplyView {
         }
 
         let mut traded: BTreeMap<Entity, Traded> = BTreeMap::new();
-        let agreements = world.try_query::<(&AgreementFrom, &AgreementTo, &AgreementGood, &AgreementRate, &AgreementDeliveries, Has<AgreementExport>, Has<AgreementOnce>)>();
-        for (from, to, good, rate, deliveries, export, once) in agreements.iter().flat_map(|q| q.iter_manual(world)) {
-            if once || (from.0 != settlement && (export || to.0 != settlement)) {
-                continue;
+        if let Some(trades) = world.get::<SettlementTrades>(settlement) {
+            let days = trades.last(TRADE_DAYS).count().max(1) as u32;
+            let mut totals: BTreeMap<Entity, Traded> = BTreeMap::new();
+            for day in trades.last(TRADE_DAYS) {
+                for (&(r, flow), amount) in day {
+                    let t = totals.entry(r).or_default();
+                    match flow {
+                        TradeFlow::Sent { .. } => t.exports += amount.goods,
+                        TradeFlow::Received { .. } => t.imports += amount.goods,
+                    }
+                }
             }
-            let t = traded.entry(good.0).or_default();
-            if to.0 == settlement && !export {
-                t.imports += rate.0;
-                t.imported += deliveries.a_day();
-            }
-            if from.0 == settlement {
-                t.exports += rate.0;
-                t.exported += deliveries.a_day();
+            for (r, t) in totals.into_iter().filter(|(_, t)| t.imports > 0 || t.exports > 0) {
+                traded.insert(r, Traded { imports: (t.imports as f32 / days as f32).round() as u32, exports: (t.exports as f32 / days as f32).round() as u32 });
             }
         }
 
@@ -89,9 +88,7 @@ impl SupplyView {
                     makes,
                     potential: potential.get(&resource).map_or(0, |p| p.round() as u32),
                     imports: t.imports,
-                    imported: t.imported,
                     exports: t.exports,
-                    exported: t.exported,
                 })
             })
             .collect()

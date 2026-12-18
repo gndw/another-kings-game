@@ -11,7 +11,7 @@ use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources, StateFiles};
 pub use resources::{ActionLog, Calendar, GameClock, GameDate};
-pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView, TradeView};
+pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, ResourceRulesView, RuleView, SettlementRowView, TradeView};
 
 pub struct Simulation {
     world: World,
@@ -25,6 +25,7 @@ impl Simulation {
         let routes = resources::Routes::find(&mut world);
         world.insert_resource(routes);
         world.init_resource::<ActionLog>();
+        world.init_resource::<resources::Orders>();
         world.init_resource::<Messages<messages::ActionMessage>>();
         let mut on_day = Schedule::new(systems::OnDay);
         on_day.add_systems(
@@ -37,9 +38,9 @@ impl Simulation {
                 systems::rotting_stockpiles,
                 systems::consuming_resources,
                 systems::producing_resources,
+                systems::allocating_goods,
                 systems::carting_goods,
-                systems::shipping_exports,
-                systems::completing_shipments,
+                systems::shipping_goods,
                 systems::assessing_demands,
                 systems::paying_wages,
                 systems::shopping_households,
@@ -55,13 +56,14 @@ impl Simulation {
                 systems::measuring_efficiency,
                 systems::renewing_logistics,
                 systems::assessing_demands,
+                systems::allocating_goods,
             )
                 .chain(),
         );
         on_start.run(&mut world);
 
         let mut tick = Schedule::default();
-        tick.add_systems((systems::advancing_date, systems::recording_actions, systems::recording_history).chain());
+        tick.add_systems((systems::advancing_date, systems::recording_actions, systems::recording_history, systems::recording_trades).chain());
         Self { world, tick }
     }
 
@@ -86,75 +88,67 @@ impl Simulation {
         clock.paused = !clock.paused;
     }
 
-    pub fn set_reserve_days(&mut self, settlement_id: &str, days: u32) -> bool {
-        let max = self.world.resource::<Calendar>().year_days();
-        let Some(keeper) = self.keeper(settlement_id) else { return false };
-        self.world.entity_mut(keeper).insert(components::BuildingReserveDays(days.clamp(1, max)));
-
-        self.world.run_system_cached(systems::assessing_demands).expect("assessing demands needs only what every world has");
+    pub fn set_rules(&mut self, kingdom_id: &str, resource_id: &str, rules: &[RuleView]) -> bool {
+        let (Some(kingdom), Some(resource)) = (self.kingdom(kingdom_id), self.resource(resource_id)) else { return false };
+        let Some(rules) = self.stock_rules(rules) else { return false };
+        let Some(mut all) = self.world.get_mut::<components::KingdomRules>(kingdom) else { return false };
+        all.0.insert(resource, rules);
+        self.rethink();
         true
     }
 
-    pub fn make_agreement(&mut self, from_id: &str, to_id: &str, resource_id: &str, rate: u32, once: bool) -> Option<String> {
-        let (from, to) = (self.settlement(from_id)?, self.settlement(to_id)?);
-        if from == to {
-            return None;
-        }
-        self.agree(format!("{from_id}>{to_id}:{resource_id}"), from, to, None, resource_id, rate, once)
+    pub fn set_town_rules(&mut self, settlement_id: &str, resource_id: &str, rules: Option<&[RuleView]>) -> bool {
+        let (Some(settlement), Some(resource)) = (self.settlement(settlement_id), self.resource(resource_id)) else { return false };
+        let rules = match rules {
+            Some(r) => match self.stock_rules(r) {
+                Some(r) => Some(r),
+                None => return false,
+            },
+            None => None,
+        };
+        let mut own = self.world.get::<components::SettlementRules>(settlement).cloned().unwrap_or_default();
+        match rules {
+            Some(r) => own.0.insert(resource, r),
+            None => own.0.remove(&resource),
+        };
+        self.world.entity_mut(settlement).insert(own);
+        self.rethink();
+        true
     }
 
-    pub fn make_export(&mut self, from_id: &str, port_town_id: &str, resource_id: &str, rate: u32, once: bool) -> Option<String> {
-        let (from, to) = (self.settlement(from_id)?, self.settlement(port_town_id)?);
-        let buildings = self.world.get::<components::SettlementBuildings>(to)?;
-        let port = buildings.iter().find(|&b| self.world.get::<components::BuildingPortHold>(b).is_some())?;
-        self.agree(format!("{from_id}>{port_town_id}.port:{resource_id}"), from, to, Some(port), resource_id, rate, once)
-    }
-
-    fn agree(&mut self, id: String, from: Entity, to: Entity, port: Option<Entity>, resource_id: &str, rate: u32, once: bool) -> Option<String> {
-        let mut resources = self.world.query::<(Entity, &components::ResourceId)>();
-        let resource = resources.iter(&self.world).find(|(_, id)| id.0 == resource_id).map(|(r, _)| r)?;
-        let rate = rate.max(1);
-        if !once && self.set_agreement_rate(&id, rate) {
-            return Some(id);
-        }
-        let id = if once { (1..).map(|n| format!("{id}:once{n}")).find(|i| self.agreement(i).is_none())? } else { id };
-
-        let mut agreement = self.world.spawn((
-            components::AgreementId(id.clone()),
-            components::AgreementFrom(from),
-            components::AgreementTo(to),
-            components::AgreementGood(resource),
-            components::AgreementRate(rate),
-            components::AgreementOwed(if once { rate } else { 0 }),
-            components::AgreementDeliveries::default(),
-            components::AgreementShortfall::default(),
-        ));
-        if let Some(port) = port {
-            agreement.insert(components::AgreementExport(port));
-        }
-        if once {
-            agreement.insert(components::AgreementOnce { amount: rate, delivered: 0 });
-        }
-        Some(id)
-    }
-
-    pub fn set_agreement_rate(&mut self, agreement_id: &str, rate: u32) -> bool {
-        let Some(agreement) = self.agreement(agreement_id) else { return false };
-        if self.world.get::<components::AgreementOnce>(agreement).is_some() {
+    pub fn set_pact(&mut self, kingdom_id: &str, other_id: &str, on: bool) -> bool {
+        let (Some(a), Some(b)) = (self.kingdom(kingdom_id), self.kingdom(other_id)) else { return false };
+        if a == b {
             return false;
         }
-        self.world.entity_mut(agreement).insert(components::AgreementRate(rate.max(1)));
+        for (one, other) in [(a, b), (b, a)] {
+            let mut pacts = self.world.get::<components::KingdomPacts>(one).cloned().unwrap_or_default();
+            if on { pacts.0.insert(other) } else { pacts.0.remove(&other) };
+            self.world.entity_mut(one).insert(pacts);
+        }
+        self.rethink();
         true
     }
 
-    pub fn end_agreement(&mut self, agreement_id: &str) -> bool {
-        let Some(agreement) = self.agreement(agreement_id) else { return false };
-        self.world.despawn(agreement)
+    fn rethink(&mut self) {
+        self.world.run_system_cached(systems::assessing_demands).expect("assessing demands needs only what every world has");
+        self.world.run_system_cached(systems::allocating_goods).expect("allocating goods needs only what every world has");
     }
 
-    fn agreement(&mut self, agreement_id: &str) -> Option<Entity> {
-        let mut agreements = self.world.query::<(Entity, &components::AgreementId)>();
-        agreements.iter(&self.world).find(|(_, id)| id.0 == agreement_id).map(|(a, _)| a)
+    fn stock_rules(&mut self, rules: &[RuleView]) -> Option<Vec<components::StockRule>> {
+        let max = self.world.resource::<Calendar>().year_days();
+        rules
+            .iter()
+            .map(|r| {
+                Some(match r {
+                    RuleView::Reserve { days, import } => components::StockRule::Reserve { days: (*days).clamp(1, max), import: *import },
+                    RuleView::SupplyTown { town } => components::StockRule::SupplyTown(self.settlement(town)?),
+                    RuleView::SupplyKingdom => components::StockRule::SupplyKingdom,
+                    RuleView::SellToPartners => components::StockRule::SellToPartners,
+                    RuleView::Export => components::StockRule::Export,
+                })
+            })
+            .collect()
     }
 
     fn settlement(&mut self, settlement_id: &str) -> Option<Entity> {
@@ -162,10 +156,18 @@ impl Simulation {
         settlements.iter(&self.world).find(|(_, id)| id.0 == settlement_id).map(|(s, _)| s)
     }
 
-    fn keeper(&mut self, settlement_id: &str) -> Option<Entity> {
-        let mut settlements = self.world.query::<(&components::SettlementId, &components::SettlementBuildings)>();
-        let (_, buildings) = settlements.iter(&self.world).find(|(id, _)| id.0 == settlement_id)?;
-        buildings.iter().find(|&b| self.world.get::<components::BuildingReserveDays>(b).is_some())
+    fn kingdom(&mut self, kingdom_id: &str) -> Option<Entity> {
+        let mut kingdoms = self.world.query::<(Entity, &components::KingdomId)>();
+        kingdoms.iter(&self.world).find(|(_, id)| id.0 == kingdom_id).map(|(k, _)| k)
+    }
+
+    fn resource(&mut self, resource_id: &str) -> Option<Entity> {
+        let mut resources = self.world.query::<(Entity, &components::ResourceId)>();
+        resources.iter(&self.world).find(|(_, id)| id.0 == resource_id).map(|(r, _)| r)
+    }
+
+    pub fn resource_rules(&mut self, kingdom_id: &str, resource_id: &str, days: u32) -> Option<ResourceRulesView> {
+        ResourceRulesView::of(&mut self.world, kingdom_id, resource_id, days)
     }
 
     pub fn clock_view(&self) -> ClockView {
@@ -201,8 +203,8 @@ impl Simulation {
         ids.into_iter().map(|id| (id.clone(), self.building_stats(&id, days))).collect()
     }
 
-    pub fn trade_view(&mut self) -> TradeView {
-        TradeView::of_world(&mut self.world)
+    pub fn trade_view(&mut self, kingdom_id: &str, days: u32) -> Option<TradeView> {
+        TradeView::of_kingdom(&mut self.world, kingdom_id, days)
     }
 
     pub fn settlement_rows(&mut self) -> Vec<SettlementRowView> {

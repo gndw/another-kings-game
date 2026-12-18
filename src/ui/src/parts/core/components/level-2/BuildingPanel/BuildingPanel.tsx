@@ -1,15 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
-import { Button } from "@/parts/core/components/ui/button";
-import type { AgreementView, BuildingStatsView, BuildingView, LandGroundView } from "@/types";
+import type { BuildingStatsView, BuildingView, LandGroundView, SupplyView } from "@/types";
 import { formatAmounts, formatCoins, formatNextBatch, formatNumber, formatPace, formatPeriod } from "@/utils/format";
-import { efficiencyOf, staffOf, statsOf, type StoreRow, type TradeGood } from "@/utils/settlement";
-import AgreementList from "../../level-1/AgreementList/AgreementList";
+import { efficiencyOf, staffOf, statsOf, type StoreRow } from "@/utils/settlement";
 import FactList from "../../level-1/FactList/FactList";
-import NumberStepper from "../../level-1/NumberStepper/NumberStepper";
 import PolicyCard from "../../level-1/PolicyCard/PolicyCard";
 import Section from "../../level-1/Section/Section";
 import StockpileCard from "../../level-1/StockpileCard/StockpileCard";
-import TradeList from "../../level-1/TradeList/TradeList";
 import WarningText from "../../level-1/WarningText/WarningText";
 
 interface BuildingPanelProps {
@@ -18,31 +14,22 @@ interface BuildingPanelProps {
   stats: BuildingStatsView[] | null;
   ground: LandGroundView | null;
   stores: StoreRow[];
-  surplus: TradeGood[];
-  demand: TradeGood[];
-  agreements: AgreementView[];
-  settlementId: string;
-  onDraftToSend: (resourceId: string, townId: string) => void;
-  onDraftToGet: (resourceId: string, townId: string) => void;
-  onDraftExport: (resourceId: string, portTownId: string) => void;
-  onSendGoods: () => void;
-  onOpenAgreement: (agreement: AgreementView) => void;
-  onSetReserveDays: (days: number) => void;
-  onEditing: (isEditing: boolean) => void;
+  supply: SupplyView[];
   onMouseEnter: () => void;
   onMouseLeave: () => void;
 }
 
-const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores, surplus, demand, agreements, settlementId, onDraftToSend, onDraftToGet, onDraftExport, onSendGoods, onOpenAgreement, onSetReserveDays, onEditing, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
+const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores, supply, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
 
   const work = subBuildings[0] ?? building;
   const stats = statsOf(work, allStats);
-  const { stockpile, reserve, demands, overflowLosses, production, supplied, acres, retails, trades, wagons, port } = work;
+  const { stockpile, demands, overflowLosses, production, supplied, acres, retails, trades, wagons, port } = work;
   const played = stats && stats.days > 0 ? stats : null;
   const parts = [building, ...subBuildings];
   const efficiency = efficiencyOf(building, parts, allStats);
   const staff = staffOf(building, parts);
   const workers = staff.workers.map((w): [string, string] => [`${w.name}${w.count === 1 ? "" : "s"}`, `${formatNumber(w.assigned)} / ${formatNumber(w.count)}`]);
+  const traded = supply.filter((s) => s.imports > 0 || s.exports > 0);
   const full = stockpile && stockpile.capacity > 0 ? Math.floor((stockpile.used / stockpile.capacity) * 100) : 0;
 
   const describeDaysLeft = (resourceId: string): string => {
@@ -120,55 +107,26 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
                     ["Earned", played ? formatCoins(played.earned) : "–"],
                     ["Quays", played?.moved && played.moved.capacity > 0 ? `${Math.floor((played.moved.used / played.moved.capacity) * 100)}% busy` : "–"],
                     ["Ships", `up to ${formatNumber(port.shipsADay)} a day, of ${formatNumber(port.fullShipsADay)} fully staffed`],
-                    ["Pays", `${Math.round(port.buysAt * 100)}% of the price, to the exporter's kingdom`],
+                    ["Pays", `${Math.round(port.buysAt * 100)}% of the price for exports, to the exporter's kingdom`],
+                    ["Sells", `what towns lack at ${Math.round(port.sellsAt * 100)}% of its price`],
                   ]}
                 />
               </Section>
               <Section title="Hold" aside={`${formatNumber(port.hold.reduce((n, g) => n + g.amount, 0))} / ${formatNumber(port.holdLimit)}`}>
                 <p className="text-muted-foreground">{port.hold.length > 0 ? formatAmounts(port.hold) : "Empty"}. When it holds a week of shipping, exports wait.</p>
-              </Section>
-              <Section title="Exports" aside="a day">
-                <AgreementList
-                  agreements={agreements.filter((a) => a.export && a.to.id === settlementId)}
-                  settlementId={settlementId}
-                  emptyText="No town exports through it. Export a surplus from a Trading Hall."
-                  onOpen={onOpenAgreement}
-                />
+                {port.landed.length > 0 && <p className="mt-1 text-muted-foreground">Landed for other towns, waiting for wagons: {formatAmounts(port.landed)}</p>}
               </Section>
             </>
           )}
           {trades && (
-            <>
-              <Section title="Surplus" aside="a day">
-                <TradeList
-                  goods={surplus}
-                  emptyText="No surplus"
-                  noTownsText="No other town is short of it"
-                  draftLabel={(good, town) => `Draw up sending ${good} to ${town}, every day or once`}
-                  onDraft={onDraftToSend}
-                  onDraftExport={onDraftExport}
-                />
-              </Section>
-              <Section title="Demand" aside="a day">
-                <TradeList
-                  goods={demand}
-                  emptyText="Short of nothing"
-                  noTownsText="No other town has a surplus"
-                  draftLabel={(good, town) => `Draw up getting ${good} from ${town}, every day or once`}
-                  onDraft={onDraftToGet}
-                />
-              </Section>
-              <Section title="Agreements" aside="a day">
-                <AgreementList
-                  agreements={agreements.filter((a) => !a.export || a.from.id === settlementId)}
-                  settlementId={settlementId}
-                  onOpen={onOpenAgreement}
-                />
-                <Button variant="outline" size="xs" className="mt-2 text-xs" onClick={onSendGoods}>
-                  Send goods…
-                </Button>
-              </Section>
-            </>
+            <Section title="Trade" aside="a day, last 30 days">
+              {traded.length === 0 ? (
+                <p className="text-muted-foreground">Nothing moved to or from other towns.</p>
+              ) : (
+                <FactList facts={traded.map((s): [string, string] => [s.name, [s.imports > 0 && `in ${formatNumber(s.imports)}`, s.exports > 0 && `out ${formatNumber(s.exports)}`].filter(Boolean).join(" · ")])} />
+              )}
+              <p className="mt-1 text-muted-foreground">What the town keeps, gives away and imports follows its kingdom's rules on the Resources screen.</p>
+            </Section>
           )}
           {wagons && (
             <Section title="Wagons">
@@ -192,20 +150,14 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
               )}
             </Section>
           )}
-          {reserve && (
-            <Section title="Policy">
-              <div className="flex flex-col gap-2">
-                <PolicyCard
-                  title="Reserve days"
-                  description="How many days of what the town uses to keep in store. For grain, the days until the next harvest are added."
-                  control={<NumberStepper label="Reserve days" value={reserve.days} min={1} max={reserve.maxDays} onChange={onSetReserveDays} onEditing={onEditing} />}
-                >
-                  {demands.length === 0 && <p>The reserve is full</p>}
-                  {demands.map((d) => (
-                    <WarningText key={d.id}>Short of it by {formatAmounts([d])}{describeDaysLeft(d.id)}</WarningText>
-                  ))}
-                </PolicyCard>
-              </div>
+          {stockpile && (
+            <Section title="Reserve">
+              <PolicyCard title="Reserves" description="How much it keeps of each good is set by the reserve rules on the Resources screen. For a seasonal good, what lasts until the next harvest is added.">
+                {demands.length === 0 && <p>The reserve is full</p>}
+                {demands.map((d) => (
+                  <WarningText key={d.id}>Short of it by {formatAmounts([d])}{describeDaysLeft(d.id)}</WarningText>
+                ))}
+              </PolicyCard>
             </Section>
           )}
         </CardContent>

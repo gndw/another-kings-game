@@ -63,7 +63,7 @@
         id: "port",
         type: Port,
         name: "Port",
-        description: "Quays where merchant ships from overseas buy what the kingdom's towns export, at well below its price. The money goes to the treasury of the kingdom that sent the goods.",
+        description: "Quays where merchant ships from overseas buy what towns export, at well below its price, and sell what towns lack, at above it. The money goes to or comes from the treasury of the kingdom whose town trades.",
         workers: [
             (population: "clerk", count: 2, wage: {"gold": 3}),
             (population: "peasant", count: 2, wage: {"silver": 12}),
@@ -74,7 +74,7 @@
                 type: Port,
                 name: "Quay",
                 description: "A quay and its dockers, who load the ships.",
-                port: (cargo_per_day: 2500, buys_at: 0.6),
+                port: (cargo_per_day: 2500, buys_at: 0.6, sells_at: 1.2),
                 workers: [(population: "peasant", count: 2, wage: {"silver": 12})],
             ),
         ],

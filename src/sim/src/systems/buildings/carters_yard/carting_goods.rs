@@ -1,61 +1,34 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
-use crate::resources::{Coinage, Routes};
-use crate::systems::{KingdomStores, KingdomTreasuries, Town};
-
-type Agreements<'w, 's> = Query<
-    'w,
-    's,
-    (
-        Entity,
-        &'static AgreementFrom,
-        &'static AgreementTo,
-        &'static AgreementGood,
-        &'static AgreementRate,
-        &'static mut AgreementOwed,
-        &'static mut AgreementDeliveries,
-        &'static mut AgreementShortfall,
-    ),
->;
+use crate::resources::{Coinage, Give, Order, Orders, Routes};
+use crate::systems::{KingdomStores, KingdomTreasuries};
 
 type Exports = BTreeMap<(Entity, Entity), BTreeMap<Entity, u32>>;
 
 type Imports = BTreeMap<(Entity, Entity), (BTreeMap<Entity, u32>, u64)>;
 
+type Ports<'w, 's> = Query<'w, 's, (&'static mut BuildingPortHold, &'static mut BuildingPortLanded)>;
+
 pub fn carting_goods(
     routes: Res<Routes>,
     coinage: Res<Coinage>,
-    mut agreements: Agreements,
+    mut orders: ResMut<Orders>,
     mut wagons: Query<(&WagonYard, &WagonHome, &WagonCapacity, &mut WagonCargo, &mut WagonTrip, &mut WagonLegs)>,
     yards: Query<(&BuildingStaff, &BuildingEnabled)>,
     kingdoms: Query<&SettlementKingdom>,
     prices: Query<&ResourcePrice>,
-    exports_to: Query<&AgreementExport>,
-    mut onces: Query<&mut AgreementOnce>,
-    mut ports: Query<(&BuildingLogistics, &mut BuildingPortHold)>,
+    mut ports: Ports,
+    mut trades: Query<&mut SettlementTrades>,
     mut stores: KingdomStores,
     mut treasuries: KingdomTreasuries,
     mut log: MessageWriter<ActionMessage>,
 ) {
     let mut exports = Exports::new();
     let mut imports = Imports::new();
-    let mut delivered: BTreeMap<Entity, u32> = BTreeMap::new();
-    let mut unpaid: BTreeSet<Entity> = BTreeSet::new();
-
-    let port_full = |ports: &Query<(&BuildingLogistics, &mut BuildingPortHold)>, agreement: Entity| {
-        exports_to.get(agreement).is_ok_and(|e| ports.get(e.0).is_ok_and(|(logistics, hold)| hold.is_full(logistics.capacity)))
-    };
-
-    for (agreement, from, to, _, rate, mut owed, ..) in &mut agreements {
-        if from.0 == to.0 || port_full(&ports, agreement) || onces.contains(agreement) {
-            continue;
-        }
-        owed.0 = routes.days(from.0, to.0).map_or(0, |days| (owed.0 + rate.0).min(AgreementOwed::cap(rate.0, days)));
-    }
 
     for (_, home, capacity, mut cargo, mut trip, mut legs) in &mut wagons {
         let arrived = match &mut *trip {
@@ -71,24 +44,35 @@ pub fn carting_goods(
         let mut deliver = |town: Entity, cargo: &mut WagonCargo| {
             let Some(at) = stores.town(town) else { return };
             for load in std::mem::take(&mut cargo.0) {
-                let hold = exports_to.get(load.agreement).ok().and_then(|e| ports.get_mut(e.0).ok());
-                if let (true, Some((_, mut hold))) = (load.to == town, hold) {
-                    *hold.0.entry((load.from, load.resource)).or_default() += load.amount;
-                    *delivered.entry(load.agreement).or_default() += load.amount;
-                } else if load.to == town {
-                    let money = pay(&coinage, &kingdoms, &prices, &mut treasuries, &load);
-                    if money.is_none() {
-                        unpaid.insert(load.agreement);
+                let Order { from, to, resource, give } = load.order;
+                if to != town {
+                    if town == home.0 {
+                        stores.store(&at, resource, load.amount);
+                    } else {
+                        cargo.0.push(load);
                     }
-                    stores.store(&at, load.resource, load.amount);
-                    *delivered.entry(load.agreement).or_default() += load.amount;
-                    let (goods, paid) = imports.entry((at.keeper, load.from)).or_default();
-                    *goods.entry(load.resource).or_default() += load.amount;
-                    *paid += money.unwrap_or(0);
-                } else if town == home.0 {
-                    stores.store(&at, load.resource, load.amount);
-                } else {
-                    cargo.0.push(load);
+                    continue;
+                }
+                match give {
+                    Give::Export(port) => {
+                        if let Ok((mut hold, _)) = ports.get_mut(port) {
+                            *hold.0.entry((from, resource)).or_default() += load.amount;
+                        }
+                        record(&mut trades, from, resource, TradeFlow::Sent { to, give }, load.amount, 0);
+                    }
+                    Give::Landed(_) => {
+                        stores.store(&at, resource, load.amount);
+                        imports.entry((at.keeper, from)).or_default().0.entry(resource).and_modify(|n| *n += load.amount).or_insert(load.amount);
+                    }
+                    _ => {
+                        let money = pay(&coinage, &kingdoms, &prices, &mut treasuries, &load);
+                        stores.store(&at, resource, load.amount);
+                        record(&mut trades, from, resource, TradeFlow::Sent { to, give }, load.amount, money);
+                        record(&mut trades, to, resource, TradeFlow::Received { from, give }, load.amount, money);
+                        let (goods, paid) = imports.entry((at.keeper, from)).or_default();
+                        *goods.entry(resource).or_default() += load.amount;
+                        *paid += money;
+                    }
                 }
             }
         };
@@ -96,9 +80,7 @@ pub fn carting_goods(
             WagonTrip::Out { to, days, loaded, fetch, .. } => {
                 deliver(to, &mut cargo);
                 legs.push(WagonLeg { from: home.0, to, loaded });
-                if let Some(there) = stores.town(to) {
-                    load(&mut stores, &mut agreements, &mut exports, &there, home.0, &mut cargo, capacity.0, &fetch);
-                }
+                load(&mut stores, &mut ports, &mut orders, &mut exports, to, home.0, &mut cargo, capacity.0, &fetch);
                 *trip = WagonTrip::Back { from: to, day: 0, days, loaded: cargo.total() };
             }
             WagonTrip::Back { from, loaded, .. } => {
@@ -125,43 +107,11 @@ pub fn carting_goods(
         if !matches!(*trip, WagonTrip::Home) || free.get(&yard.0).is_none_or(|&n| n == 0) {
             continue;
         }
-        let Some(town) = stores.town(home.0) else { continue };
-        let Some((to, days)) = best_trip(&routes, &stores, &agreements, &onces, &town, capacity.0) else { continue };
-        let Some(there) = stores.town(to) else { continue };
-        let loaded = load(&mut stores, &mut agreements, &mut exports, &town, to, &mut cargo, capacity.0, &[]);
-        let fetch = plan_fetch(&stores, &mut agreements, &there, home.0, capacity.0);
+        let Some((to, days)) = best_trip(&routes, &stores, &ports, &orders, home.0, capacity.0) else { continue };
+        let loaded = load(&mut stores, &mut ports, &mut orders, &mut exports, home.0, to, &mut cargo, capacity.0, &[]);
+        let fetch = plan_fetch(&stores, &ports, &mut orders, to, home.0, capacity.0);
         *trip = WagonTrip::Out { to, day: 0, days, loaded, fetch };
         *free.get_mut(&yard.0).expect("checked above") -= 1;
-    }
-
-    for (&agreement, &came) in &delivered {
-        if let Ok(mut once) = onces.get_mut(agreement) {
-            once.delivered += came;
-        }
-    }
-
-    for (agreement, from, to, good, rate, owed, mut deliveries, mut shortfall) in &mut agreements {
-        if from.0 == to.0 {
-            continue;
-        }
-        let came = delivered.get(&agreement).copied().unwrap_or(0);
-        deliveries.push(came);
-        *shortfall = match routes.days(from.0, to.0) {
-            None => AgreementShortfall::NoRoad,
-            Some(_) if port_full(&ports, agreement) => AgreementShortfall::PortFull,
-            Some(_) if unpaid.contains(&agreement) => AgreementShortfall::Unpaid,
-            Some(_) if *shortfall == AgreementShortfall::Unpaid && came == 0 => AgreementShortfall::Unpaid,
-            Some(_) if onces.contains(agreement) => match owed.0 {
-                0 => AgreementShortfall::None,
-                n if stores.town(from.0).map_or(0, |t| stores.spare(&t, good.0)) < n => AgreementShortfall::SourceShort,
-                _ => AgreementShortfall::NoWagons,
-            },
-            Some(days) if owed.0 > rate.0 * (2 * days + 1) => {
-                let spare = stores.town(from.0).map_or(0, |t| stores.spare(&t, good.0));
-                if spare < owed.0 { AgreementShortfall::SourceShort } else { AgreementShortfall::NoWagons }
-            }
-            Some(_) => AgreementShortfall::None,
-        };
     }
 
     for ((keeper, to), goods) in exports {
@@ -176,41 +126,43 @@ pub fn carting_goods(
     }
 }
 
-fn best_trip(routes: &Routes, stores: &KingdomStores, agreements: &Agreements, onces: &Query<&mut AgreementOnce>, home: &Town, capacity: u32) -> Option<(Entity, u32)> {
+fn available(stores: &KingdomStores, ports: &Ports, order: &Order) -> u32 {
+    match order.give {
+        Give::Landed(port) => ports.get(port).map_or(0, |(_, landed)| landed.get(order.to, order.resource)),
+        _ => stores.town(order.from).map_or(0, |t| stores.held(&t, order.resource)),
+    }
+}
+
+fn best_trip(routes: &Routes, stores: &KingdomStores, ports: &Ports, orders: &Orders, home: Entity, capacity: u32) -> Option<(Entity, u32)> {
     #[derive(Default)]
     struct Trip {
         there: u32,
         back: u32,
-        owed: u32,
-        rate: u32,
+        needed: u32,
+        ordered: u32,
     }
     let mut trips: BTreeMap<Entity, Trip> = BTreeMap::new();
-    for (agreement, from, to, good, rate, owed, ..) in agreements {
-        let (other, leaving) = match (from.0 == home.settlement, to.0 == home.settlement) {
-            (true, _) => (to.0, true),
-            (_, true) => (from.0, false),
+    for (order, &amount) in orders.0.iter().filter(|(o, n)| o.is_carted() && **n > 0) {
+        let (other, leaving) = match (order.from == home, order.to == home) {
+            (true, _) => (order.to, true),
+            (_, true) => (order.from, false),
             _ => continue,
         };
         let trip = trips.entry(other).or_default();
-        trip.owed += owed.0;
-        if !onces.contains(agreement) {
-            trip.rate += rate.0;
-        }
-        let source = if leaving { Some(home) } else { None };
-        let spare = match source {
-            Some(town) => stores.spare(town, good.0),
-            None => stores.town(from.0).map_or(0, |t| stores.spare(&t, good.0)),
-        };
-        let can = owed.0.min(spare);
+        let can = amount.min(available(stores, ports, order));
         if leaving { trip.there += can } else { trip.back += can }
+        if !matches!(order.give, Give::Export(_)) {
+            trip.needed += can;
+            trip.ordered += amount;
+        }
     }
 
     trips
         .into_iter()
         .filter_map(|(other, t)| {
-            let days = routes.days(home.settlement, other)?.max(1);
+            let days = routes.days(home, other)?.max(1);
             let carried = t.there.min(capacity) + t.back.min(capacity);
-            let worth = carried >= capacity || (carried > 0 && t.owed >= t.rate * 2 * days);
+            let worth = carried * 2 >= capacity || (t.needed > 0 && t.needed >= t.ordered);
             worth.then_some((carried, other, days))
         })
         .max_by_key(|&(carried, ..)| carried)
@@ -219,82 +171,91 @@ fn best_trip(routes: &Routes, stores: &KingdomStores, agreements: &Agreements, o
 
 fn load(
     stores: &mut KingdomStores,
-    agreements: &mut Agreements,
+    ports: &mut Ports,
+    orders: &mut Orders,
     exports: &mut Exports,
-    town: &Town,
+    town: Entity,
     to: Entity,
     cargo: &mut WagonCargo,
     capacity: u32,
-    fetch: &[(Entity, u32)],
+    fetch: &[(Order, u32)],
 ) -> u32 {
-    let mut take = |stores: &mut KingdomStores, agreement: Entity, good: Entity, wanted: u32, cargo: &mut WagonCargo| -> u32 {
+    let Some(at) = stores.town(town) else { return cargo.total() };
+    let mut take = |stores: &mut KingdomStores, ports: &mut Ports, order: Order, wanted: u32, cargo: &mut WagonCargo| -> u32 {
         let room = capacity.saturating_sub(cargo.total());
-        let took = stores.withdraw(town, good, wanted.min(room).min(stores.spare(town, good)));
+        let amount = wanted.min(room);
+        let took = match order.give {
+            Give::Landed(port) => ports.get_mut(port).map_or(0, |(_, mut landed)| landed.take(order.to, order.resource, amount)),
+            _ => stores.withdraw(&at, order.resource, amount),
+        };
         if took > 0 {
-            cargo.0.push(WagonLoad { agreement, from: town.settlement, to, resource: good, amount: took });
-            *exports.entry((town.keeper, to)).or_default().entry(good).or_default() += took;
+            cargo.0.push(WagonLoad { order, amount: took });
+            if !matches!(order.give, Give::Landed(_)) {
+                *exports.entry((at.keeper, to)).or_default().entry(order.resource).or_default() += took;
+            }
         }
         took
     };
 
-    for &(agreement, amount) in fetch {
-        let Ok((_, _, _, good, _, mut owed, ..)) = agreements.get_mut(agreement) else { continue };
-        let took = take(stores, agreement, good.0, amount, cargo);
-        owed.0 += amount - took;
+    for &(order, amount) in fetch {
+        take(stores, ports, order, amount, cargo);
     }
 
-    let mut owing: Vec<(Entity, Entity, u32)> = agreements
-        .iter()
-        .filter(|(_, from, t, _, _, owed, ..)| from.0 == town.settlement && t.0 == to && owed.0 > 0)
-        .map(|(a, _, _, good, _, owed, ..)| (a, good.0, owed.0))
-        .collect();
-    owing.sort_by_key(|&(.., owed)| std::cmp::Reverse(owed));
-    for (agreement, good, wanted) in owing {
-        let took = take(stores, agreement, good, wanted, cargo);
-        if let Ok((.., mut owed, _, _)) = agreements.get_mut(agreement) {
-            owed.0 -= took;
+    let mut owing: Vec<(Order, u32)> = orders.0.iter().filter(|(o, n)| o.is_carted() && o.from == town && o.to == to && **n > 0).map(|(o, n)| (*o, *n)).collect();
+    owing.sort_by_key(|&(_, n)| std::cmp::Reverse(n));
+    for (order, wanted) in owing {
+        let took = take(stores, ports, order, wanted, cargo);
+        if let Some(n) = orders.0.get_mut(&order) {
+            *n -= took;
         }
     }
     cargo.total()
 }
 
-fn plan_fetch(stores: &KingdomStores, agreements: &mut Agreements, there: &Town, to: Entity, capacity: u32) -> Vec<(Entity, u32)> {
-    let mut owing: Vec<(Entity, Entity, u32)> = agreements
-        .iter()
-        .filter(|(_, from, t, _, _, owed, ..)| from.0 == there.settlement && t.0 == to && owed.0 > 0)
-        .map(|(a, _, _, good, _, owed, ..)| (a, good.0, owed.0))
-        .collect();
-    owing.sort_by_key(|&(.., owed)| std::cmp::Reverse(owed));
+fn plan_fetch(stores: &KingdomStores, ports: &Ports, orders: &mut Orders, there: Entity, to: Entity, capacity: u32) -> Vec<(Order, u32)> {
+    let mut owing: Vec<(Order, u32)> = orders.0.iter().filter(|(o, n)| o.is_carted() && o.from == there && o.to == to && **n > 0).map(|(o, n)| (*o, *n)).collect();
+    owing.sort_by_key(|&(_, n)| std::cmp::Reverse(n));
 
     let mut room = capacity;
-    let mut spare: BTreeMap<Entity, u32> = BTreeMap::new();
+    let mut left: BTreeMap<(Give, Entity), u32> = BTreeMap::new();
     let mut fetch = Vec::new();
-    for (agreement, good, owed) in owing {
-        let left = spare.entry(good).or_insert_with(|| stores.spare(there, good));
-        let amount = owed.min(room).min(*left);
+    for (order, wanted) in owing {
+        let pile = match order.give {
+            Give::Landed(port) => (Give::Landed(port), order.resource),
+            _ => (Give::Kingdom, order.resource),
+        };
+        let left = left.entry(pile).or_insert_with(|| available(stores, ports, &order));
+        let amount = wanted.min(room).min(*left);
         if amount == 0 {
             continue;
         }
         *left -= amount;
         room -= amount;
-        if let Ok((.., mut o, _, _)) = agreements.get_mut(agreement) {
-            o.0 -= amount;
+        if let Some(n) = orders.0.get_mut(&order) {
+            *n -= amount;
         }
-        fetch.push((agreement, amount));
+        fetch.push((order, amount));
     }
     fetch
 }
 
-fn pay(coinage: &Coinage, kingdoms: &Query<&SettlementKingdom>, prices: &Query<&ResourcePrice>, treasuries: &mut KingdomTreasuries, load: &WagonLoad) -> Option<u64> {
-    let (Ok(buyer), Ok(seller)) = (kingdoms.get(load.to), kingdoms.get(load.from)) else { return Some(0) };
-    if buyer.0 == seller.0 || treasuries.of(load.from).is_none() {
-        return Some(0);
+fn record(trades: &mut Query<&mut SettlementTrades>, town: Entity, resource: Entity, flow: TradeFlow, goods: u32, money: u64) {
+    if let Ok(mut t) = trades.get_mut(town) {
+        t.add(resource, flow, goods, money);
+    }
+}
+
+fn pay(coinage: &Coinage, kingdoms: &Query<&SettlementKingdom>, prices: &Query<&ResourcePrice>, treasuries: &mut KingdomTreasuries, load: &WagonLoad) -> u64 {
+    let Order { from, to, resource, .. } = load.order;
+    let (Ok(buyer), Ok(seller)) = (kingdoms.get(to), kingdoms.get(from)) else { return 0 };
+    if buyer.0 == seller.0 || treasuries.of(from).is_none() {
+        return 0;
     }
 
-    let sum = prices.get(load.resource).map_or(0, |p| p.0) * load.amount as u64;
-    let coins = coinage.pay(&mut treasuries.of(load.to)?.0, sum)?;
-    if let Some(mut treasury) = treasuries.of(load.from) {
+    let sum = prices.get(resource).map_or(0, |p| p.0) * load.amount as u64;
+    let Some(coins) = treasuries.of(to).and_then(|mut t| coinage.pay(&mut t.0, sum)) else { return 0 };
+    if let Some(mut treasury) = treasuries.of(from) {
         coinage.put(&mut treasury.0, coins);
     }
-    Some(sum)
+    sum
 }

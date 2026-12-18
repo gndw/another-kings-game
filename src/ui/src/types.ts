@@ -68,11 +68,6 @@ export interface ProductionView {
   pace: ResourceRateView[];
 }
 
-export interface ReserveView {
-  days: number;
-  maxDays: number;
-}
-
 export type BuildingType = "Treasury" | "Market" | "Trade" | "Transport" | "Port" | "Storage" | "Management" | "Production";
 
 export interface BuildingView {
@@ -89,7 +84,6 @@ export interface BuildingView {
   rotSpeed: number | null;
   overflowLosses: ResourceAmountView[];
   demands: ResourceAmountView[];
-  reserve: ReserveView | null;
   retails: boolean;
   trades: boolean;
   wagons: WagonsView | null;
@@ -241,9 +235,7 @@ export interface SupplyView {
   makes: number;
   potential: number;
   imports: number;
-  imported: number;
   exports: number;
-  exported: number;
 }
 
 export interface HouseholdsView {
@@ -309,10 +301,12 @@ export interface ActionLogEntryView {
 
 export interface PortView {
   buysAt: number;
+  sellsAt: number;
   shipsADay: number;
   fullShipsADay: number;
   hold: ResourceAmountView[];
   holdLimit: number;
+  landed: ResourceAmountView[];
 }
 
 export interface WagonsView {
@@ -326,25 +320,6 @@ export interface WagonsView {
 export interface TownRefView {
   id: string;
   name: string;
-}
-
-export type AgreementShortfall = "none" | "sourceShort" | "noWagons" | "noRoad" | "unpaid" | "portFull";
-
-export interface AgreementView {
-  id: string;
-  from: TownRefView;
-  to: TownRefView;
-  resource: ResourceRefView;
-  export: boolean;
-  once: { amount: number; delivered: number } | null;
-  rate: number;
-  deliveredADay: number;
-  days: number;
-  daysAway: number | null;
-  owed: number;
-  inTransit: number;
-  shortfall: AgreementShortfall;
-  costADay: CoinsView[] | null;
 }
 
 export interface WagonLegView {
@@ -366,13 +341,85 @@ export interface WagonView {
   legs: WagonLegView[];
 }
 
-export interface TradeView {
-  agreements: AgreementView[];
-  wagons: WagonView[];
-  prices: ResourcePriceView[];
+export interface PartnerView {
+  id: string;
+  name: string;
+  pact: boolean;
+  bought: MoneyView | null;
+  sold: MoneyView | null;
 }
 
-export interface ResourcePriceView {
+export type FlowKind = "supply" | "sale" | "export" | "overseas";
+
+export interface FlowView {
+  from: TownRefView;
+  to: TownRefView;
+  resource: ResourceRefView;
+  how: FlowKind;
+  goods: number;
+  money: MoneyView | null;
+}
+
+export interface TradeView {
+  kingdom: KingdomRefView;
+  kingdoms: KingdomRefView[];
+  partners: PartnerView[];
+  flows: FlowView[];
+  wagons: WagonView[];
+  days: number;
+}
+
+export type RuleView =
+  | { kind: "reserve"; days: number; import: boolean }
+  | { kind: "supplyTown"; town: string }
+  | { kind: "supplyKingdom" }
+  | { kind: "sellToPartners" }
+  | { kind: "export" };
+
+export type RuleKind = RuleView["kind"];
+
+export type TradeShortfall = "none" | "noTradingHall" | "importOff" | "noSource" | "cantPay" | "noSurplus" | "nobodyShort" | "noPort" | "portFull";
+
+export interface RuleOutcomeView {
+  wanted: number;
+  met: number;
+  ordered: number;
+  incoming: number;
+  short: TradeShortfall;
+  moved: number;
+  money: MoneyView | null;
+}
+
+export interface TownRulesView {
   id: string;
-  price: MoneyView;
+  name: string;
+  made: number;
+  used: number;
+  held: number;
+  needADay: number;
+  reserve: number;
+  trades: boolean;
+  overridden: boolean;
+  rules: RuleView[];
+  outcomes: RuleOutcomeView[];
+}
+
+export interface ResourceSummaryView {
+  id: string;
+  name: string;
+  held: number;
+  needADay: number;
+  short: boolean;
+}
+
+export interface ResourceRulesView {
+  kingdom: KingdomRefView;
+  resource: ResourceRefView;
+  kingdoms: KingdomRefView[];
+  resources: ResourceSummaryView[];
+  days: number;
+  maxDays: number;
+  rules: RuleView[];
+  towns: TownRulesView[];
+  supplyTargets: TownRefView[];
 }

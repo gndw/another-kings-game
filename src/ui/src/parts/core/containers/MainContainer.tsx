@@ -9,6 +9,7 @@ import KingdomsContainer from "./main/kingdoms/KingdomsContainer";
 import LandsContainer from "./main/lands/LandsContainer";
 import SettlementContainer from "./main/settlements/SettlementContainer";
 import SettlementsContainer from "./main/settlements/SettlementsContainer";
+import ResourcesContainer from "./main/resources/ResourcesContainer";
 import TradeContainer from "./main/trade/TradeContainer";
 
 const MainContainer = () => {
@@ -40,6 +41,8 @@ const MainContainer = () => {
         ) : (
           <SettlementsContainer onOpenSettlement={openSettlement} />
         );
+      case "resources":
+        return <ResourcesContainer />;
       case "trade":
         return <TradeContainer />;
     }

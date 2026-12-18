@@ -2,16 +2,14 @@ use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 
-use crate::systems::{Wages, basket_cost};
+use crate::systems::{HarvestDays, TownRules, Wages, basket_cost};
 use crate::components::*;
-use crate::resources::{Calendar, GameDate};
 
 pub fn assessing_demands(
-    date: Res<GameDate>,
-    calendar: Res<Calendar>,
-    seasonal: Query<(&BuildingKindProduces, &BuildingKindSeason)>,
-    settlements: Query<(&SettlementBuildings, Option<&SettlementHouseholds>)>,
-    buildings: Query<(&BuildingOfKind, &BuildingCount, &BuildingEnabled, Option<&BuildingReserveDays>)>,
+    harvests: HarvestDays,
+    rules: TownRules,
+    settlements: Query<(Entity, &SettlementBuildings, Option<&SettlementHouseholds>)>,
+    buildings: Query<(&BuildingOfKind, &BuildingCount, &BuildingEnabled, Has<BuildingKeeper>)>,
     kinds: Query<Option<&BuildingKindConsumes>>,
     prices: Query<&ResourcePrice>,
     populations: Query<&PopulationLifestyles>,
@@ -21,20 +19,7 @@ pub fn assessing_demands(
     stockpiles: Query<&BuildingStockpile>,
     mut keepers: Query<(&mut BuildingNeeds, &mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
 ) {
-    let mut until_harvest: BTreeMap<Entity, u32> = BTreeMap::new();
-    let mut until_next_harvest: BTreeMap<Entity, u32> = BTreeMap::new();
-    for (produces, season) in &seasonal {
-        let until_next = calendar.days_until(date.year_day(), season.harvest);
-        let since_last = calendar.days_until(season.harvest, season.harvest) - until_next;
-        let days = match season.harvest_days.saturating_sub(since_last + 1) {
-            0 => until_next,
-            still_to_come => still_to_come,
-        };
-        for a in &produces.0 {
-            until_harvest.entry(a.resource).and_modify(|d| *d = days.min(*d)).or_insert(days);
-            until_next_harvest.entry(a.resource).and_modify(|d| *d = until_next.min(*d)).or_insert(until_next);
-        }
-    }
+    let (until_harvest, until_next_harvest) = harvests.until();
 
     let mut bought: BTreeMap<(Entity, u32, u64), Vec<(Entity, u32)>> = BTreeMap::new();
     let buys = |class: Entity, size: u32, wage: u64| -> Vec<(Entity, u32)> {
@@ -47,7 +32,7 @@ pub fn assessing_demands(
             .unwrap_or_default()
     };
 
-    for (settlement_buildings, households) in &settlements {
+    for (settlement, settlement_buildings, households) in &settlements {
         let mut needs = BuildingNeeds::default();
         for household in households.into_iter().flat_map(|h| h.iter()) {
             let Ok((class, size, job)) = shoppers.get(household) else { continue };
@@ -60,7 +45,7 @@ pub fn assessing_demands(
         let mut held: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut keeper = None;
         for building in settlement_buildings.iter() {
-            let Ok((of_kind, count, enabled, reserve_days)) = buildings.get(building) else { continue };
+            let Ok((of_kind, count, enabled, keeps)) = buildings.get(building) else { continue };
             let Ok(consumes) = kinds.get(of_kind.0) else { continue };
             for (r, n) in daily_needs(consumes.filter(|_| enabled.0), count.0) {
                 *needs.buildings.entry(r).or_default() += n;
@@ -70,17 +55,23 @@ pub fn assessing_demands(
                     *held.entry(r).or_default() += n;
                 }
             }
-            if let Some(days) = reserve_days {
-                keeper.get_or_insert((building, days.0));
+            if keeps {
+                keeper.get_or_insert(building);
             }
         }
 
-        let Some((keeper, days)) = keeper else { continue };
+        let Some(keeper) = keeper else { continue };
         let Ok((mut daily, mut demands, mut reserves, mut provisions)) = keepers.get_mut(keeper) else { continue };
 
         let total = needs.total();
         let lasting = |until: &BTreeMap<Entity, u32>| -> BTreeMap<Entity, u32> {
-            total.iter().map(|(&r, &n)| (r, n * (days + until.get(&r).copied().unwrap_or(0)))).collect()
+            total
+                .iter()
+                .map(|(&r, &n)| {
+                    let days = StockRule::reserve_days(rules.of(settlement, r));
+                    (r, days.map_or(0, |d| n * (d + until.get(&r).copied().unwrap_or(0))))
+                })
+                .collect()
         };
         reserves.0 = lasting(&until_harvest);
 

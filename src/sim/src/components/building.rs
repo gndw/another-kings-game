@@ -74,8 +74,27 @@ impl BuildingPortHold {
         self.0.values().sum()
     }
 
-    pub fn is_full(&self, a_day: u32) -> bool {
-        self.total() >= a_day.saturating_mul(Self::DAYS)
+    pub fn room(&self, a_day: u32) -> u32 {
+        a_day.saturating_mul(Self::DAYS).saturating_sub(self.total())
+    }
+}
+
+#[derive(Component, Debug, Clone, Default)]
+pub struct BuildingPortLanded(pub BTreeMap<(Entity, Entity), u32>);
+
+impl BuildingPortLanded {
+    pub fn get(&self, buyer: Entity, resource: Entity) -> u32 {
+        self.0.get(&(buyer, resource)).copied().unwrap_or(0)
+    }
+
+    pub fn take(&mut self, buyer: Entity, resource: Entity, amount: u32) -> u32 {
+        let Some(have) = self.0.get_mut(&(buyer, resource)) else { return 0 };
+        let took = amount.min(*have);
+        *have -= took;
+        if *have == 0 {
+            self.0.remove(&(buyer, resource));
+        }
+        took
     }
 }
 
@@ -170,8 +189,8 @@ impl BuildingNeeds {
     }
 }
 
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BuildingReserveDays(pub u32);
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BuildingKeeper;
 
 #[derive(Component, Debug, Clone, Default)]
 pub struct BuildingReserves(pub BTreeMap<Entity, u32>);

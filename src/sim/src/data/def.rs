@@ -118,7 +118,20 @@ pub struct ResourceDef {
     pub price: BTreeMap<String, u64>,
     #[serde(default)]
     pub rots_a_year: f32,
+    #[serde(default)]
+    pub rules: Vec<RuleDef>,
 }
+
+#[derive(Debug, Clone, Deserialize)]
+pub enum RuleDef {
+    Reserve { days: u32, import: bool },
+    SupplyTown(String),
+    SupplyKingdom,
+    SellToPartners,
+    Export,
+}
+
+pub type RulesDef = BTreeMap<String, Vec<RuleDef>>;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct PopulationDef {
@@ -233,6 +246,7 @@ pub struct MarketDef {
 pub struct PortDef {
     pub cargo_per_day: u32,
     pub buys_at: f32,
+    pub sells_at: f32,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -259,6 +273,8 @@ pub struct SettlementDef {
     pub position: Point,
     #[serde(default)]
     pub buildings: Vec<SettlementBuildingDef>,
+    #[serde(default)]
+    pub rules: RulesDef,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -270,8 +286,6 @@ pub struct SettlementBuildingDef {
     pub enabled: bool,
     #[serde(default)]
     pub worked_days: Option<u32>,
-    #[serde(default)]
-    pub reserve_days: Option<u32>,
     #[serde(default)]
     pub treasury: Option<BTreeMap<String, u64>>,
     #[serde(default)]
@@ -304,6 +318,10 @@ pub struct KingdomDef {
     pub name: String,
     pub capital: String,
     pub lands: Vec<String>,
+    #[serde(default)]
+    pub rules: RulesDef,
+    #[serde(default)]
+    pub pacts: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -697,8 +715,8 @@ impl DataDef {
             if b.wagons.is_some_and(|w| w.count == 0 || w.capacity == 0) {
                 problems.push(format!("building `{}` has `wagons` with a `count` or `capacity` of 0; both must be above 0", b.id));
             }
-            if b.port.is_some_and(|p| p.cargo_per_day == 0 || !(p.buys_at > 0.0 && p.buys_at <= 1.0)) {
-                problems.push(format!("building `{}` is a `port` with a `cargo_per_day` of 0 or a `buys_at` outside 0 to 1", b.id));
+            if b.port.is_some_and(|p| p.cargo_per_day == 0 || !(p.buys_at > 0.0 && p.buys_at <= 1.0) || p.sells_at < 1.0) {
+                problems.push(format!("building `{}` is a `port` with a `cargo_per_day` of 0, a `buys_at` outside 0 to 1 or a `sells_at` below 1", b.id));
             }
             match (b.produces.is_empty(), b.per_days, b.season) {
                 (true, None, None) => {}
@@ -782,9 +800,9 @@ impl DataDef {
                     s.id, s.position, s.land
                 ));
             }
-            let keepers = s.buildings.iter().filter(|sb| sb.reserve_days.is_some()).count();
+            let keepers = s.buildings.iter().filter(|sb| buildings_by_id.get(sb.kind.as_str()).is_some_and(|b| b.capacity.is_some())).count();
             if keepers != 1 {
-                problems.push(format!("settlement `{}` has {keepers} buildings with `reserve_days` (storehouses); it needs exactly one", s.id));
+                problems.push(format!("settlement `{}` has {keepers} storage buildings (with `capacity`); it needs exactly one, which keeps its reserves", s.id));
             }
             let stewards = s
                 .buildings
@@ -826,12 +844,6 @@ impl DataDef {
                 }
                 if parents.contains(sb.kind.as_str()) && sb.count != 1 {
                     problems.push(format!("settlement `{}` has {} `{}`; a town has only one, so leave `count` out", s.id, sb.count, sb.kind));
-                }
-                if sb.reserve_days == Some(0) {
-                    problems.push(format!("settlement `{}` `{}` has 0 `reserve_days`; it must be above 0", s.id, sb.kind));
-                }
-                if sb.reserve_days.is_some() && b.capacity.is_none() {
-                    problems.push(format!("settlement `{}` `{}` has `reserve_days`, but only a storage building (with `capacity`) keeps reserves", s.id, sb.kind));
                 }
                 if sb.treasury.is_some() && b.kind != BuildingType::Treasury {
                     problems.push(format!("settlement `{}` `{}` has a `treasury`, but only a steward's office may", s.id, sb.kind));
@@ -969,6 +981,43 @@ impl DataDef {
                 )),
                 Some(_) => {}
             }
+        }
+
+        let year = calendar.year_days();
+        let check_rules = |problems: &mut Vec<String>, what: &str, rules: &[RuleDef]| {
+            for rule in rules {
+                match rule {
+                    RuleDef::Reserve { days, .. } if *days == 0 || *days > year => {
+                        problems.push(format!("{what} has a reserve of {days} days; it must be from 1 to {year}"))
+                    }
+                    RuleDef::SupplyTown(town) if !settlements_by_id.contains_key(town.as_str()) => {
+                        problems.push(format!("{what} supplies unknown settlement `{town}`"))
+                    }
+                    _ => {}
+                }
+            }
+        };
+        for r in &self.resources {
+            check_rules(&mut problems, &format!("resource `{}`", r.id), &r.rules);
+        }
+        let check_rule_map = |problems: &mut Vec<String>, what: &str, rules: &RulesDef| {
+            for (resource, list) in rules {
+                if !resource_ids.contains(resource.as_str()) {
+                    problems.push(format!("{what} has rules for unknown resource `{resource}`"));
+                }
+                check_rules(problems, &format!("{what} `{resource}`"), list);
+            }
+        };
+        for k in &self.kingdoms {
+            check_rule_map(&mut problems, &format!("kingdom `{}`", k.id), &k.rules);
+            for other in &k.pacts {
+                if !kingdom_ids.contains(other.as_str()) || *other == k.id {
+                    problems.push(format!("kingdom `{}` has a pact with `{other}`, which is not another kingdom", k.id));
+                }
+            }
+        }
+        for s in &self.settlements {
+            check_rule_map(&mut problems, &format!("settlement `{}`", s.id), &s.rules);
         }
 
         let mut road_pairs = HashSet::new();
@@ -1174,7 +1223,7 @@ impl DataDef {
                 kind.insert(BuildingKindTradingHall);
             }
             if let Some(p) = b.port {
-                kind.insert((BuildingKindPort { buys_at: p.buys_at }, BuildingKindLogistics(p.cargo_per_day)));
+                kind.insert((BuildingKindPort { buys_at: p.buys_at, sells_at: p.sells_at }, BuildingKindLogistics(p.cargo_per_day)));
             }
             if let Some(w) = b.wagons {
                 kind.insert(BuildingKindWagons { count: w.count, capacity: w.capacity });
@@ -1215,6 +1264,8 @@ impl DataDef {
                     SettlementName(s.name.clone()),
                     SettlementPosition(s.position),
                     SettlementLocatedIn(land_entities[s.land.as_str()]),
+                    SettlementRuleOutcomes::default(),
+                    SettlementTrades::default(),
                 ))
                 .id();
             settlement_entities.insert(s.id.as_str(), entity);
@@ -1231,8 +1282,8 @@ impl DataDef {
                 }
                 building_entities.insert((s.id.as_str(), b.kind.as_str()), building.id());
                 let kind = self.buildings.iter().find(|k| k.id == b.kind);
-                if let Some(days) = b.reserve_days {
-                    building.insert((BuildingReserveDays(days), BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
+                if kind.is_some_and(|k| k.capacity.is_some()) {
+                    building.insert((BuildingKeeper, BuildingNeeds::default(), BuildingDemands::default(), BuildingReserves::default(), BuildingProvisions::default()));
                 }
                 if kind.is_some_and(|k| k.kind == BuildingType::Treasury) {
                     building.insert(BuildingTreasury(b.treasury.as_ref().map(&coins).unwrap_or_default()));
@@ -1241,7 +1292,7 @@ impl DataDef {
                     building.insert(BuildingLogistics::default());
                 }
                 if kind.is_some_and(|k| k.port.is_some()) {
-                    building.insert(BuildingPortHold::default());
+                    building.insert((BuildingPortHold::default(), BuildingPortLanded::default()));
                 }
                 if kind.is_some_and(|k| {
                     !k.produces.is_empty() || k.capacity.is_some() || k.market.is_some() || k.port.is_some() || k.kind == BuildingType::Trade
@@ -1289,6 +1340,7 @@ impl DataDef {
                 household.insert(HouseholdJob(building_entities[&(h.settlement, job)]));
             }
         }
+        let mut kingdom_entities = HashMap::new();
         for k in &self.kingdoms {
             let kingdom = world
                 .spawn((
@@ -1297,12 +1349,35 @@ impl DataDef {
                     KingdomCapital(settlement_entities[k.capital.as_str()]),
                 ))
                 .id();
+            kingdom_entities.insert(k.id.as_str(), kingdom);
             for land in &k.lands {
                 world.entity_mut(land_entities[land.as_str()]).insert(LandKingdom(kingdom));
             }
             for s in self.settlements.iter().filter(|s| k.lands.contains(&s.land)) {
                 world.entity_mut(settlement_entities[s.id.as_str()]).insert(SettlementKingdom(kingdom));
             }
+        }
+        let rule = |r: &RuleDef| match r {
+            RuleDef::Reserve { days, import } => StockRule::Reserve { days: *days, import: *import },
+            RuleDef::SupplyTown(town) => StockRule::SupplyTown(settlement_entities[town.as_str()]),
+            RuleDef::SupplyKingdom => StockRule::SupplyKingdom,
+            RuleDef::SellToPartners => StockRule::SellToPartners,
+            RuleDef::Export => StockRule::Export,
+        };
+        let rule_map = |rules: &RulesDef| -> BTreeMap<Entity, Vec<StockRule>> {
+            rules.iter().map(|(id, list)| (resource_entity[id.as_str()], list.iter().map(rule).collect())).collect()
+        };
+        for k in &self.kingdoms {
+            let mut rules = rule_map(&k.rules);
+            for r in &self.resources {
+                rules.entry(resource_entity[r.id.as_str()]).or_insert_with(|| r.rules.iter().map(rule).collect());
+            }
+            let mut pacts: BTreeSet<Entity> = k.pacts.iter().map(|p| kingdom_entities[p.as_str()]).collect();
+            pacts.extend(self.kingdoms.iter().filter(|o| o.pacts.contains(&k.id)).map(|o| kingdom_entities[o.id.as_str()]));
+            world.entity_mut(kingdom_entities[k.id.as_str()]).insert((KingdomRules(rules), KingdomPacts(pacts)));
+        }
+        for s in self.settlements.iter().filter(|s| !s.rules.is_empty()) {
+            world.entity_mut(settlement_entities[s.id.as_str()]).insert(SettlementRules(rule_map(&s.rules)));
         }
         let position = |id: &str| self.settlements.iter().find(|s| s.id == id).map(|s| s.position);
         for r in &self.roads {

@@ -14,7 +14,7 @@ pub struct Town {
 #[derive(SystemParam)]
 pub struct KingdomStores<'w, 's> {
     settlements: Query<'w, 's, &'static SettlementBuildings>,
-    buildings: Query<'w, 's, (&'static BuildingOfKind, &'static BuildingCount, Has<BuildingReserveDays>)>,
+    buildings: Query<'w, 's, (&'static BuildingOfKind, &'static BuildingCount, Has<BuildingKeeper>)>,
     kinds: Query<'w, 's, &'static BuildingKindCapacity>,
     stockpiles: Query<'w, 's, &'static mut BuildingStockpile>,
     keepers: Query<'w, 's, &'static BuildingNeeds>,

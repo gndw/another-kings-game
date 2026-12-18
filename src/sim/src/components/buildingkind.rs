@@ -80,6 +80,7 @@ pub struct BuildingKindTradingHall;
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BuildingKindPort {
     pub buys_at: f32,
+    pub sells_at: f32,
 }
 
 #[derive(Component, Debug, Clone, Copy)]

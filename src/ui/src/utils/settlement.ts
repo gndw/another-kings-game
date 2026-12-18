@@ -1,6 +1,5 @@
-import type { AgreementView, BuildingStatsView, BuildingView, ResourceAmountView, SettlementRowView, SupplyView, WorkersView } from "@/types";
+import type { BuildingStatsView, BuildingView, ResourceAmountView, SettlementRowView, SupplyView, WorkersView } from "@/types";
 import { formatNumber } from "./format";
-import { isBehind, shortfallText } from "./trade";
 
 const NEARLY_ALL = 0.95;
 const FEW_DAYS = 15;
@@ -37,50 +36,6 @@ export const storeRows = (settlement: SettlementRowView, stats: BuildingStatsVie
 
 export const townDemands = (settlement: SettlementRowView): ResourceAmountView[] =>
   settlement.supply.filter((s) => supplyVerdict(s) === "short").map((s) => ({ id: s.id, name: s.name, amount: s.uses - supplyHas(s) }));
-
-export const townSurplus = (settlement: SettlementRowView): ResourceAmountView[] =>
-  settlement.supply.filter((s) => supplyHas(s) > s.uses).map((s) => ({ id: s.id, name: s.name, amount: supplyHas(s) - s.uses }));
-
-export interface TradeGood extends ResourceAmountView {
-  towns: { id: string; name: string; amount: number; daysAway: number | null; foreignKingdom: string | null }[];
-  port: TradePort | null;
-}
-
-export interface TradePort {
-  townId: string;
-  townName: string;
-  daysAway: number | null;
-  buysAt: number;
-}
-
-export const nearestPort = (home: SettlementRowView, settlements: SettlementRowView[]): TradePort | null => {
-  const ports = settlements.flatMap((s) => s.buildings.flatMap((b) => (b.port ? [{ townId: s.id, townName: s.name, daysAway: s.id === home.id ? 0 : (home.daysTo[s.id] ?? null), buysAt: b.port.buysAt }] : [])));
-  return ports.sort((x, y) => (x.daysAway ?? Infinity) - (y.daysAway ?? Infinity))[0] ?? null;
-};
-
-const withTowns = (goods: ResourceAmountView[], home: SettlementRowView, settlements: SettlementRowView[], goodsOf: (s: SettlementRowView) => ResourceAmountView[]): TradeGood[] => {
-  const others = settlements.filter((s) => s.id !== home.id).map((s) => ({
-    id: s.id,
-    name: s.name,
-    daysAway: home.daysTo[s.id] ?? null,
-    foreignKingdom: s.kingdom?.id === home.kingdom?.id ? null : (s.kingdom?.name ?? "Unclaimed"),
-    goods: goodsOf(s),
-  }));
-  return goods.map((g) => ({
-    ...g,
-    port: null,
-    towns: others
-      .flatMap(({ goods, ...town }) => goods.filter((o) => o.id === g.id).map((o) => ({ ...town, amount: o.amount })))
-      .sort((x, y) => (x.daysAway ?? Infinity) - (y.daysAway ?? Infinity) || y.amount - x.amount),
-  }));
-};
-
-export const tradeSurplus = (home: SettlementRowView, settlements: SettlementRowView[]): TradeGood[] => {
-  const port = nearestPort(home, settlements);
-  return withTowns(townSurplus(home), home, settlements, townDemands).map((g) => ({ ...g, port }));
-};
-
-export const tradeDemand = (home: SettlementRowView, settlements: SettlementRowView[]): TradeGood[] => withTowns(townDemands(home), home, settlements, townSurplus);
 
 const FAST_ROT = 1.5;
 const shareUsed = (s: BuildingStatsView | null): number => (s?.moved && s.moved.capacity > 0 ? s.moved.used / s.moved.capacity : 0);
@@ -201,7 +156,7 @@ export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, a
   return made ? fine(`${made} a week`) : problem("nothing made");
 };
 
-export const settlementWarnings = (settlement: SettlementRowView, stats: BuildingStatsView[] | null, agreements: AgreementView[] = []): string[] => {
+export const settlementWarnings = (settlement: SettlementRowView, stats: BuildingStatsView[] | null): string[] => {
   const { buildings, stockpile } = settlement;
   const warnings: string[] = [];
 
@@ -213,12 +168,8 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
   const isAtLimit = (b: BuildingView) => b.retails && shareUsed(statsOf(b, stats)) >= NEARLY_ALL;
   const nameOf = (b: BuildingView) => buildings.find((p) => p.kind.id === b.managedBy)?.kind.name ?? b.kind.name;
   for (const s of settlement.supply.filter((s) => supplyVerdict(s) === "short")) {
-    const trade = s.imports > 0 || s.exports > 0 ? " with its agreements" : "";
+    const trade = s.imports > 0 || s.exports > 0 ? " with what it trades" : "";
     warnings.push(`Short of ${s.name.toLowerCase()}: has only ${Math.floor((Math.max(0, supplyHas(s)) / s.uses) * 100)}% of what it uses${trade}`);
-  }
-
-  for (const a of agreements.filter((a) => a.to.id === settlement.id && !a.export && isBehind(a))) {
-    warnings.push(`${a.resource.name} from ${a.from.name} behind: ${shortfallText(a)}`);
   }
 
   for (const b of buildings.filter((b) => b.enabled)) {

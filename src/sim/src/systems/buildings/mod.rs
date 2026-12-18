@@ -9,6 +9,7 @@ mod producing_resources;
 mod renewing_logistics;
 mod staffing_buildings;
 mod storehouse;
+mod trading_hall;
 
 pub use carters_yard::*;
 pub use consuming_resources::*;
@@ -21,3 +22,4 @@ pub use producing_resources::*;
 pub use renewing_logistics::*;
 pub use staffing_buildings::*;
 pub use storehouse::*;
+pub use trading_hall::*;

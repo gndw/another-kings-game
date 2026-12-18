@@ -13,8 +13,8 @@ const HEAD = "text-[10px] text-muted-foreground";
 
 const describeTrade = (s: SupplyView): string =>
   [
-    s.imports > 0 && `In: ${formatNumber(Math.round(s.imported))} a day of ${formatNumber(s.imports)} agreed`,
-    s.exports > 0 && `Out: ${formatNumber(Math.round(s.exported))} a day of ${formatNumber(s.exports)} agreed`,
+    s.imports > 0 && `In: ${formatNumber(s.imports)} a day over the last 30 days`,
+    s.exports > 0 && `Out: ${formatNumber(s.exports)} a day over the last 30 days`,
   ]
     .filter(Boolean)
     .join("\n");

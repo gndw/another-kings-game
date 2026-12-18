@@ -23,6 +23,7 @@ This file holds only what we agreed on: conventions, decisions and workflow. Add
 - **Ids:** stable string ids (`KingdomId`, `LandId`, `SettlementId`, `GroundId`, `ResourceId`, `BuildingKindId`) are what the UI and the map files use. Never expose `Entity` to the UI.
 - **Money** is never a fraction: a sum is a whole number of the smallest coin. Use `Coinage` for anything that moves it.
 - **Goods** in storehouses are looked into and moved through `KingdomStores`.
+- **Trade runs on rules, not agreements:** each kingdom has an ordered list of stock rules per resource (`KingdomRules`), which a town may replace with its own (`SettlementRules`); each rule takes from what the rules above it left. `allocating_goods` turns them into the day's `Orders`, which the wagons and ports carry out. Only a town with a working Trading Hall sends or gets goods.
 - **Logging:** log anything new that happens by writing an `ActionMessage`, and add what it does to a building to its `BuildingHistory` too.
 
 ## Data conventions

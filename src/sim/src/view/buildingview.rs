@@ -32,7 +32,6 @@ pub struct BuildingView {
     pub rot_speed: Option<f32>,
     pub overflow_losses: Vec<ResourceAmountView>,
     pub demands: Vec<ResourceAmountView>,
-    pub reserve: Option<ReserveView>,
     pub retails: bool,
     pub trades: bool,
     pub wagons: Option<WagonsView>,
@@ -50,10 +49,12 @@ pub struct BuildingView {
 #[serde(rename_all = "camelCase")]
 pub struct PortView {
     pub buys_at: f32,
+    pub sells_at: f32,
     pub ships_a_day: u32,
     pub full_ships_a_day: u32,
     pub hold: Vec<ResourceAmountView>,
     pub hold_limit: u32,
+    pub landed: Vec<ResourceAmountView>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -87,13 +88,6 @@ impl WagonsView {
             filled: (legs > 0).then(|| loaded as f32 / (legs * capacity as u64) as f32),
         }
     }
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ReserveView {
-    pub days: u32,
-    pub max_days: u32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -222,9 +216,6 @@ impl BuildingView {
                 })
                 .unwrap_or_default(),
             demands: b.get::<BuildingDemands>().map(|d| ResourceAmountView::listed(world, &d.0)).unwrap_or_default(),
-            reserve: b
-                .get::<BuildingReserveDays>()
-                .map(|d| ReserveView { days: d.0, max_days: world.resource::<Calendar>().year_days() }),
             retails: kind.contains::<BuildingKindMarketplace>(),
             trades: kind.contains::<BuildingKindTradingHall>(),
             wagons: kind.get::<BuildingKindWagons>().map(|w| WagonsView::of(world, b.id(), w.capacity)),
@@ -234,8 +225,14 @@ impl BuildingView {
                 for (&(_, r), &n) in &hold.0 {
                     *goods.entry(r).or_default() += n;
                 }
+                let mut waiting: BTreeMap<Entity, u32> = BTreeMap::new();
+                for (&(_, r), &n) in b.get::<BuildingPortLanded>().into_iter().flat_map(|l| l.0.iter()) {
+                    *waiting.entry(r).or_default() += n;
+                }
                 PortView {
                     buys_at: port.buys_at,
+                    sells_at: port.sells_at,
+                    landed: ResourceAmountView::listed(world, &waiting),
                     ships_a_day: ships,
                     full_ships_a_day: kind.get::<BuildingKindLogistics>().map_or(0, |l| l.0 * count),
                     hold: ResourceAmountView::listed(world, &goods),
