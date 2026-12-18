@@ -11,7 +11,7 @@ use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources, StateFiles};
 pub use resources::{ActionLog, Calendar, GameClock, GameDate};
-pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, ResourceRulesView, RuleView, SettlementRowView, TradeView};
+pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, ResourceRulesView, RuleView, SettlementRowView, TownTradeView, TradeView};
 
 pub struct Simulation {
     world: World,
@@ -86,29 +86,11 @@ impl Simulation {
         clock.paused = !clock.paused;
     }
 
-    pub fn set_rules(&mut self, kingdom_id: &str, resource_id: &str, rules: &[RuleView]) -> bool {
-        let (Some(kingdom), Some(resource)) = (self.kingdom(kingdom_id), self.resource(resource_id)) else { return false };
-        let Some(rules) = self.stock_rules(rules) else { return false };
-        let Some(mut all) = self.world.get_mut::<components::KingdomRules>(kingdom) else { return false };
-        all.0.insert(resource, rules);
-        self.rethink();
-        true
-    }
-
-    pub fn set_town_rules(&mut self, settlement_id: &str, resource_id: &str, rules: Option<&[RuleView]>) -> bool {
+    pub fn set_town_rules(&mut self, settlement_id: &str, resource_id: &str, rules: &[RuleView]) -> bool {
         let (Some(settlement), Some(resource)) = (self.settlement(settlement_id), self.resource(resource_id)) else { return false };
-        let rules = match rules {
-            Some(r) => match self.stock_rules(r) {
-                Some(r) => Some(r),
-                None => return false,
-            },
-            None => None,
-        };
+        let Some(rules) = self.stock_rules(rules) else { return false };
         let mut own = self.world.get::<components::SettlementRules>(settlement).cloned().unwrap_or_default();
-        match rules {
-            Some(r) => own.0.insert(resource, r),
-            None => own.0.remove(&resource),
-        };
+        own.0.insert(resource, rules);
         self.world.entity_mut(settlement).insert(own);
         self.rethink();
         true
@@ -162,6 +144,10 @@ impl Simulation {
     fn resource(&mut self, resource_id: &str) -> Option<Entity> {
         let mut resources = self.world.query::<(Entity, &components::ResourceId)>();
         resources.iter(&self.world).find(|(_, id)| id.0 == resource_id).map(|(r, _)| r)
+    }
+
+    pub fn town_trade(&mut self, settlement_id: &str, days: u32) -> Option<TownTradeView> {
+        TownTradeView::of(&mut self.world, settlement_id, days)
     }
 
     pub fn resource_rules(&mut self, kingdom_id: &str, resource_id: &str, days: u32) -> Option<ResourceRulesView> {

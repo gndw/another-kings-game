@@ -319,8 +319,6 @@ pub struct KingdomDef {
     pub capital: String,
     pub lands: Vec<String>,
     #[serde(default)]
-    pub rules: RulesDef,
-    #[serde(default)]
     pub pacts: Vec<String>,
 }
 
@@ -1009,7 +1007,6 @@ impl DataDef {
             }
         };
         for k in &self.kingdoms {
-            check_rule_map(&mut problems, &format!("kingdom `{}`", k.id), &k.rules);
             for other in &k.pacts {
                 if !kingdom_ids.contains(other.as_str()) || *other == k.id {
                     problems.push(format!("kingdom `{}` has a pact with `{other}`, which is not another kingdom", k.id));
@@ -1363,16 +1360,16 @@ impl DataDef {
             rules.iter().map(|(id, list)| (resource_entity[id.as_str()], list.iter().map(rule).collect())).collect()
         };
         for k in &self.kingdoms {
-            let mut rules = rule_map(&k.rules);
+            let mut pacts: BTreeSet<Entity> = k.pacts.iter().map(|p| kingdom_entities[p.as_str()]).collect();
+            pacts.extend(self.kingdoms.iter().filter(|o| o.pacts.contains(&k.id)).map(|o| kingdom_entities[o.id.as_str()]));
+            world.entity_mut(kingdom_entities[k.id.as_str()]).insert(KingdomPacts(pacts));
+        }
+        for s in &self.settlements {
+            let mut rules = rule_map(&s.rules);
             for r in &self.resources {
                 rules.entry(resource_entity[r.id.as_str()]).or_insert_with(|| r.rules.iter().map(rule).collect());
             }
-            let mut pacts: BTreeSet<Entity> = k.pacts.iter().map(|p| kingdom_entities[p.as_str()]).collect();
-            pacts.extend(self.kingdoms.iter().filter(|o| o.pacts.contains(&k.id)).map(|o| kingdom_entities[o.id.as_str()]));
-            world.entity_mut(kingdom_entities[k.id.as_str()]).insert((KingdomRules(rules), KingdomPacts(pacts)));
-        }
-        for s in self.settlements.iter().filter(|s| !s.rules.is_empty()) {
-            world.entity_mut(settlement_entities[s.id.as_str()]).insert(SettlementRules(rule_map(&s.rules)));
+            world.entity_mut(settlement_entities[s.id.as_str()]).insert(SettlementRules(rules));
         }
         let position = |id: &str| self.settlements.iter().find(|s| s.id == id).map(|s| s.position);
         for r in &self.roads {

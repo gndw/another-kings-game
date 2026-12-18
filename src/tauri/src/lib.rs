@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use sim::{ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, ResourceRulesView, RuleView, SettlementRowView, Simulation, StateFiles, TradeView};
+use sim::{ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, ResourceRulesView, RuleView, SettlementRowView, Simulation, StateFiles, TownTradeView, TradeView};
 use tauri::{AppHandle, Emitter};
 
 const CALENDAR_RON: &str = include_str!("../../../assets/def/calendar.ron");
@@ -101,13 +101,13 @@ fn get_resource_rules(state: tauri::State<'_, GameState>, kingdom_id: String, re
 }
 
 #[tauri::command]
-fn set_rules(state: tauri::State<'_, GameState>, kingdom_id: String, resource_id: String, rules: Vec<RuleView>) -> bool {
-    state.0.lock().expect("simulation lock poisoned").set_rules(&kingdom_id, &resource_id, &rules)
+fn get_town_trade(state: tauri::State<'_, GameState>, settlement_id: String, days: u32) -> Option<TownTradeView> {
+    state.0.lock().expect("simulation lock poisoned").town_trade(&settlement_id, days)
 }
 
 #[tauri::command]
-fn set_town_rules(state: tauri::State<'_, GameState>, settlement_id: String, resource_id: String, rules: Option<Vec<RuleView>>) -> bool {
-    state.0.lock().expect("simulation lock poisoned").set_town_rules(&settlement_id, &resource_id, rules.as_deref())
+fn set_town_rules(state: tauri::State<'_, GameState>, settlement_id: String, resource_id: String, rules: Vec<RuleView>) -> bool {
+    state.0.lock().expect("simulation lock poisoned").set_town_rules(&settlement_id, &resource_id, &rules)
 }
 
 #[tauri::command]
@@ -197,7 +197,7 @@ pub fn run() {
             get_settlements,
             get_trade,
             get_resource_rules,
-            set_rules,
+            get_town_trade,
             set_town_rules,
             set_pact,
             get_kingdoms,

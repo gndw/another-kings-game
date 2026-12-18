@@ -26,9 +26,17 @@ pub struct ResourceRulesView {
     pub resources: Vec<ResourceSummaryView>,
     pub days: u32,
     pub max_days: u32,
-    pub rules: Vec<RuleView>,
     pub towns: Vec<TownRulesView>,
-    pub supply_targets: Vec<TownRefView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TownTradeView {
+    pub id: String,
+    pub name: String,
+    pub days: u32,
+    pub max_days: u32,
+    pub goods: Vec<TownRulesView>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -46,13 +54,15 @@ pub struct ResourceSummaryView {
 pub struct TownRulesView {
     pub id: String,
     pub name: String,
+    pub resource: ResourceRefView,
     pub made: u32,
     pub used: u32,
     pub held: u32,
     pub need_a_day: u32,
     pub reserve: u32,
     pub trades: bool,
-    pub overridden: bool,
+    pub short: bool,
+    pub supply_targets: Vec<TownRefView>,
     pub rules: Vec<RuleView>,
     pub outcomes: Vec<RuleOutcomeView>,
 }
@@ -155,115 +165,139 @@ fn made_and_used(world: &World, settlement: Entity, resource: Entity, days: usiz
     (made, used)
 }
 
+fn town_short(world: &World, town: Entity, resource: Entity) -> bool {
+    world
+        .get::<SettlementRuleOutcomes>(town)
+        .and_then(|o| o.0.get(&resource))
+        .is_some_and(|list| list.iter().any(|o| o.short != TradeShortfall::None && o.wanted > o.met))
+}
+
+fn covered_days(world: &World, towns: &[Entity], range: usize) -> u32 {
+    towns.iter().filter_map(|&t| world.get::<SettlementTrades>(t)).map(|t| t.last(range).count() as u32).max().unwrap_or(0)
+}
+
+impl TownRulesView {
+    pub fn of(world: &World, town: Entity, resource: Entity, range: usize) -> Option<Self> {
+        let tref = TownRefView::of(world, town)?;
+        let rules = world.get::<SettlementRules>(town).and_then(|r| r.0.get(&resource)).cloned().unwrap_or_default();
+        let (made, used) = made_and_used(world, town, resource, range);
+        let results = world.get::<SettlementRuleOutcomes>(town).and_then(|o| o.0.get(&resource)).cloned().unwrap_or_default();
+        let mut received = (0u32, 0u64);
+        let mut sent: BTreeMap<usize, (u32, u64)> = BTreeMap::new();
+        for day in world.get::<SettlementTrades>(town).into_iter().flat_map(|t| t.last(range)) {
+            for (&(_, flow), amount) in day.iter().filter(|((r, _), _)| *r == resource) {
+                match flow {
+                    TradeFlow::Received { .. } => {
+                        received.0 += amount.goods;
+                        received.1 += amount.money;
+                    }
+                    TradeFlow::Sent { give, .. } => {
+                        if let Some(i) = rules.iter().position(|rule| gives(rule, &give)) {
+                            let s = sent.entry(i).or_default();
+                            s.0 += amount.goods;
+                            s.1 += amount.money;
+                        }
+                    }
+                }
+            }
+        }
+        let outcomes = rules
+            .iter()
+            .enumerate()
+            .map(|(i, rule)| {
+                let o = results.get(i).copied().unwrap_or_default();
+                let (moved, money) = match rule {
+                    StockRule::Reserve { .. } => received,
+                    _ => sent.get(&i).copied().unwrap_or_default(),
+                };
+                RuleOutcomeView {
+                    wanted: o.wanted,
+                    met: o.met,
+                    ordered: o.ordered,
+                    incoming: o.incoming,
+                    short: shortfall_name(o.short),
+                    moved,
+                    money: (money > 0).then(|| MoneyView::of_sum(world, money as f64)).flatten(),
+                }
+            })
+            .collect();
+        let kingdom = world.get::<SettlementKingdom>(town).map(|k| k.0);
+        let mut supply_targets: Vec<TownRefView> = kingdom
+            .and_then(|k| world.get::<KingdomSettlements>(k))
+            .into_iter()
+            .flat_map(|s| s.settlements().iter().copied())
+            .filter(|&t| t != town)
+            .filter_map(|t| TownRefView::of(world, t))
+            .collect();
+        supply_targets.sort_by(|a, b| a.name.cmp(&b.name));
+        Some(TownRulesView {
+            id: tref.id,
+            name: tref.name,
+            resource: ResourceRefView::of(world, resource)?,
+            made,
+            used,
+            held: town_held(world, town, resource),
+            need_a_day: town_need(world, town, resource),
+            reserve: keeper(world, town).and_then(|k| world.get::<BuildingReserves>(k)).and_then(|r| r.0.get(&resource).copied()).unwrap_or(0),
+            trades: town_trades(world, town),
+            short: town_short(world, town, resource),
+            supply_targets,
+            rules: RuleView::list(world, &rules),
+            outcomes,
+        })
+    }
+}
+
+fn sorted_resources(world: &mut World) -> Vec<Entity> {
+    let mut all = world.query::<(Entity, &ResourceOrder)>();
+    let mut list: Vec<(Entity, ResourceOrder)> = all.iter(world).map(|(e, o)| (e, *o)).collect();
+    list.sort_by_key(|&(_, o)| o);
+    list.into_iter().map(|(e, _)| e).collect()
+}
+
+impl TownTradeView {
+    pub fn of(world: &mut World, settlement_id: &str, days: u32) -> Option<Self> {
+        let town = find::<SettlementId>(world, settlement_id, |s| &s.0)?;
+        let resources = sorted_resources(world);
+        let world = &*world;
+        let tref = TownRefView::of(world, town)?;
+        Some(TownTradeView {
+            id: tref.id,
+            name: tref.name,
+            days: covered_days(world, &[town], days as usize),
+            max_days: world.resource::<crate::resources::Calendar>().year_days(),
+            goods: resources.iter().filter_map(|&r| TownRulesView::of(world, town, r, days as usize)).collect(),
+        })
+    }
+}
+
 impl ResourceRulesView {
     pub fn of(world: &mut World, kingdom_id: &str, resource_id: &str, days: u32) -> Option<Self> {
         let mut all_kingdoms = world.query_filtered::<Entity, With<KingdomId>>();
         let kingdom_list: Vec<Entity> = all_kingdoms.iter(world).collect();
-        let mut all_resources = world.query::<(Entity, &ResourceOrder)>();
-        let mut resource_list: Vec<(Entity, ResourceOrder)> = all_resources.iter(world).map(|(e, o)| (e, *o)).collect();
-        resource_list.sort_by_key(|&(_, o)| o);
+        let resource_list = sorted_resources(world);
         let kingdom = match find::<KingdomId>(world, kingdom_id, |k| &k.0) {
             Some(k) => k,
             None => first_kingdom(world)?,
         };
         let resource = match find::<ResourceId>(world, resource_id, |r| &r.0) {
             Some(r) => r,
-            None => resource_list.first()?.0,
+            None => *resource_list.first()?,
         };
         let world = &*world;
 
         let mut towns: Vec<Entity> = world.get::<KingdomSettlements>(kingdom).map(|s| s.settlements().to_vec()).unwrap_or_default();
         towns.sort_by_key(|&t| world.get::<SettlementName>(t).map(|n| n.0.clone()));
-        let kingdom_rules = world.get::<KingdomRules>(kingdom)?;
-        let rules_of = |town: Entity, r: Entity| -> (bool, Vec<StockRule>) {
-            match world.get::<SettlementRules>(town).and_then(|o| o.0.get(&r)) {
-                Some(own) => (true, own.clone()),
-                None => (false, kingdom_rules.0.get(&r).cloned().unwrap_or_default()),
-            }
-        };
-
         let resources = resource_list
             .iter()
-            .filter_map(|&(r, _)| {
+            .filter_map(|&r| {
                 let rref = ResourceRefView::of(world, r)?;
-                let held = towns.iter().map(|&t| town_held(world, t, r)).sum();
-                let need_a_day = towns.iter().map(|&t| town_need(world, t, r)).sum();
-                let short = towns.iter().any(|&t| {
-                    world
-                        .get::<SettlementRuleOutcomes>(t)
-                        .and_then(|o| o.0.get(&r))
-                        .is_some_and(|list| list.iter().any(|o| o.short != TradeShortfall::None && o.wanted > o.met))
-                });
-                Some(ResourceSummaryView { id: rref.id, name: rref.name, held, need_a_day, short })
-            })
-            .collect();
-
-        let range = days as usize;
-        let covered = towns
-            .iter()
-            .filter_map(|&t| world.get::<SettlementTrades>(t))
-            .map(|t| t.last(range).count() as u32)
-            .max()
-            .unwrap_or(0);
-        let town_views = towns
-            .iter()
-            .filter_map(|&town| {
-                let tref = TownRefView::of(world, town)?;
-                let (overridden, rules) = rules_of(town, resource);
-                let (made, used) = made_and_used(world, town, resource, range);
-                let results = world.get::<SettlementRuleOutcomes>(town).and_then(|o| o.0.get(&resource)).cloned().unwrap_or_default();
-                let trades = world.get::<SettlementTrades>(town);
-                let mut received = (0u32, 0u64);
-                let mut sent: BTreeMap<usize, (u32, u64)> = BTreeMap::new();
-                for day in trades.into_iter().flat_map(|t| t.last(range)) {
-                    for (&(_, flow), amount) in day.iter().filter(|((r, _), _)| *r == resource) {
-                        match flow {
-                            TradeFlow::Received { .. } => {
-                                received.0 += amount.goods;
-                                received.1 += amount.money;
-                            }
-                            TradeFlow::Sent { give, .. } => {
-                                if let Some(i) = rules.iter().position(|rule| gives(rule, &give)) {
-                                    let s = sent.entry(i).or_default();
-                                    s.0 += amount.goods;
-                                    s.1 += amount.money;
-                                }
-                            }
-                        }
-                    }
-                }
-                let outcomes = rules
-                    .iter()
-                    .enumerate()
-                    .map(|(i, rule)| {
-                        let o = results.get(i).copied().unwrap_or_default();
-                        let (moved, money) = match rule {
-                            StockRule::Reserve { .. } => received,
-                            _ => sent.get(&i).copied().unwrap_or_default(),
-                        };
-                        RuleOutcomeView {
-                            wanted: o.wanted,
-                            met: o.met,
-                            ordered: o.ordered,
-                            incoming: o.incoming,
-                            short: shortfall_name(o.short),
-                            moved,
-                            money: (money > 0).then(|| MoneyView::of_sum(world, money as f64)).flatten(),
-                        }
-                    })
-                    .collect();
-                Some(TownRulesView {
-                    id: tref.id,
-                    name: tref.name,
-                    made,
-                    used,
-                    held: town_held(world, town, resource),
-                    need_a_day: town_need(world, town, resource),
-                    reserve: keeper(world, town).and_then(|k| world.get::<BuildingReserves>(k)).and_then(|r| r.0.get(&resource).copied()).unwrap_or(0),
-                    trades: town_trades(world, town),
-                    overridden,
-                    rules: RuleView::list(world, &rules),
-                    outcomes,
+                Some(ResourceSummaryView {
+                    id: rref.id,
+                    name: rref.name,
+                    held: towns.iter().map(|&t| town_held(world, t, r)).sum(),
+                    need_a_day: towns.iter().map(|&t| town_need(world, t, r)).sum(),
+                    short: towns.iter().any(|&t| town_short(world, t, r)),
                 })
             })
             .collect();
@@ -275,11 +309,9 @@ impl ResourceRulesView {
             resource: ResourceRefView::of(world, resource)?,
             kingdoms,
             resources,
-            days: covered,
+            days: covered_days(world, &towns, days as usize),
             max_days: world.resource::<crate::resources::Calendar>().year_days(),
-            rules: RuleView::list(world, kingdom_rules.0.get(&resource).map_or(&[], |r| r.as_slice())),
-            towns: town_views,
-            supply_targets: towns.iter().filter_map(|&t| TownRefView::of(world, t)).collect(),
+            towns: towns.iter().filter_map(|&t| TownRulesView::of(world, t, resource, days as usize)).collect(),
         })
     }
 }

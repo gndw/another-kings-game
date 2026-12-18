@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
+import type { ReactNode } from "react";
 import type { BuildingStatsView, BuildingView, LandGroundView, SupplyView } from "@/types";
 import { formatAmounts, formatCoins, formatNextBatch, formatNumber, formatPace, formatPeriod } from "@/utils/format";
 import { staffOf, statsOf, type StoreRow } from "@/utils/settlement";
@@ -15,11 +16,12 @@ interface BuildingPanelProps {
   ground: LandGroundView | null;
   stores: StoreRow[];
   supply: SupplyView[];
+  tradeRules?: ReactNode;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
 }
 
-const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores, supply, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
+const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores, supply, tradeRules, onMouseEnter, onMouseLeave }: BuildingPanelProps) => {
 
   const work = subBuildings[0] ?? building;
   const stats = statsOf(work, allStats);
@@ -37,8 +39,8 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
   };
 
   return (
-    <div className="shrink-0 pr-3" onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-      <Card className="max-h-[calc(100vh-7rem)] w-[440px] gap-2 overflow-y-auto rounded-sm border bg-card py-3 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-0">
+    <div className="flex min-h-0 flex-col pr-3" onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
+      <Card className="min-h-0 w-[440px] gap-2 overflow-y-auto rounded-sm border bg-card py-3 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-0">
         <CardHeader className="px-3">
           <CardTitle className="text-sm font-semibold tracking-wider uppercase">
             {building.kind.name}
@@ -116,14 +118,20 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
             </>
           )}
           {trades && (
+            <>
             <Section title="Trade" aside="a day, last 30 days">
               {traded.length === 0 ? (
                 <p className="text-muted-foreground">Nothing moved to or from other towns.</p>
               ) : (
                 <FactList facts={traded.map((s): [string, string] => [s.name, [s.imports > 0 && `in ${formatNumber(s.imports)}`, s.exports > 0 && `out ${formatNumber(s.exports)}`].filter(Boolean).join(" · ")])} />
               )}
-              <p className="mt-1 text-muted-foreground">What the town keeps, gives away and imports follows its kingdom's rules on the Resources screen.</p>
             </Section>
+            {tradeRules && (
+              <Section title="Rules" aside="each takes from what the rules above it left">
+                <div className="flex flex-col gap-2">{tradeRules}</div>
+              </Section>
+            )}
+            </>
           )}
           {wagons && (
             <Section title="Wagons">

@@ -11,9 +11,10 @@ interface RuleListProps {
   period: string;
   editable: boolean;
   onChange: (rules: RuleView[]) => void;
+  onEditing?: (isEditing: boolean) => void;
 }
 
-const RuleList = ({ rules, summaries, towns, maxDays, period, editable, onChange }: RuleListProps) => {
+const RuleList = ({ rules, summaries, towns, maxDays, period, editable, onChange, onEditing }: RuleListProps) => {
 
   const swap = (i: number, j: number) => {
     const next = [...rules];
@@ -45,11 +46,12 @@ const RuleList = ({ rules, summaries, towns, maxDays, period, editable, onChange
           onMoveUp={() => swap(i, i - 1)}
           onMoveDown={() => swap(i, i + 1)}
           onRemove={() => onChange(rules.filter((_, k) => k !== i))}
+          onEditing={onEditing}
         />
       ))}
       <p className="text-muted-foreground">What is left after the last rule stays in store, and rots if there is no room for it.</p>
       {editable && (
-        <Select value="" onValueChange={(kind) => add(kind as RuleKind)}>
+        <Select value="" onValueChange={(kind) => add(kind as RuleKind)} onOpenChange={onEditing}>
           <SelectTrigger size="sm" className="w-56 text-xs" aria-label="Add a rule">
             <SelectValue placeholder="Add a rule…" />
           </SelectTrigger>

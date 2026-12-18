@@ -393,13 +393,15 @@ export interface RuleOutcomeView {
 export interface TownRulesView {
   id: string;
   name: string;
+  resource: ResourceRefView;
   made: number;
   used: number;
   held: number;
   needADay: number;
   reserve: number;
   trades: boolean;
-  overridden: boolean;
+  short: boolean;
+  supplyTargets: TownRefView[];
   rules: RuleView[];
   outcomes: RuleOutcomeView[];
 }
@@ -419,7 +421,13 @@ export interface ResourceRulesView {
   resources: ResourceSummaryView[];
   days: number;
   maxDays: number;
-  rules: RuleView[];
   towns: TownRulesView[];
-  supplyTargets: TownRefView[];
+}
+
+export interface TownTradeView {
+  id: string;
+  name: string;
+  days: number;
+  maxDays: number;
+  goods: TownRulesView[];
 }

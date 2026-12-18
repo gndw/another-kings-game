@@ -21,6 +21,7 @@ interface RuleCardProps {
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRemove: () => void;
+  onEditing?: (isEditing: boolean) => void;
 }
 
 const describe = (rule: RuleView, s: RuleSummary, period: string): string[] => {
@@ -36,11 +37,11 @@ const describe = (rule: RuleView, s: RuleSummary, period: string): string[] => {
   return lines;
 };
 
-const RuleCard = ({ position, rule, summary, towns, maxDays, period, editable, isFirst, isLast, onChange, onMoveUp, onMoveDown, onRemove }: RuleCardProps) => {
+const RuleCard = ({ position, rule, summary, towns, maxDays, period, editable, isFirst, isLast, onChange, onMoveUp, onMoveDown, onRemove, onEditing }: RuleCardProps) => {
 
   return (
     <div className={`flex flex-col gap-1.5 rounded-sm border p-2 ${editable ? "" : "opacity-60"}`}>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h4 className="font-semibold">
           <span className="mr-2 text-muted-foreground tabular-nums">{position}</span>
           {ruleTitle(rule, towns)}
@@ -49,7 +50,7 @@ const RuleCard = ({ position, rule, summary, towns, maxDays, period, editable, i
           <div className="flex items-center gap-1">
             {rule.kind === "reserve" && (
               <>
-                <NumberStepper label="Reserve days" value={rule.days} min={1} max={maxDays} unit="days" onChange={(days) => onChange({ ...rule, days })} />
+                <NumberStepper label="Reserve days" value={rule.days} min={1} max={maxDays} unit="days" onChange={(days) => onChange({ ...rule, days })} onEditing={onEditing} />
                 <Button
                   variant={rule.import ? "secondary" : "outline"}
                   size="xs"
@@ -63,7 +64,7 @@ const RuleCard = ({ position, rule, summary, towns, maxDays, period, editable, i
               </>
             )}
             {rule.kind === "supplyTown" && (
-              <Select value={rule.town} onValueChange={(town) => onChange({ ...rule, town })}>
+              <Select value={rule.town} onValueChange={(town) => onChange({ ...rule, town })} onOpenChange={onEditing}>
                 <SelectTrigger size="sm" className="w-36 text-xs" aria-label="Town to supply">
                   <SelectValue />
                 </SelectTrigger>

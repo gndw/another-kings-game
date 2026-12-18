@@ -44,7 +44,7 @@ const TownStockTable = ({ towns }: TownStockTableProps) => {
               <TableCell className="text-right tabular-nums">{formatNumber(t.reserve)}</TableCell>
               <TableCell className="text-right tabular-nums">{days(t.held, t.needADay)}</TableCell>
               <TableCell className="text-muted-foreground">
-                {[t.trades ? null : "no Trading Hall", t.overridden ? "own rules" : null].filter(Boolean).join(" · ") || "–"}
+                {t.trades ? "–" : "no Trading Hall"}
               </TableCell>
             </TableRow>
           ))}

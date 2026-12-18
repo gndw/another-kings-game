@@ -10,6 +10,7 @@ import BuildingPanel from "../../../components/level-2/BuildingPanel/BuildingPan
 import LandPanel from "../../../components/level-2/LandPanel/LandPanel";
 import ControlsHint from "../../../components/level-1/ControlsHint/ControlsHint";
 import LoadStatusContainer from "../../LoadStatusContainer";
+import TradeRulesContainer from "./TradeRulesContainer";
 
 interface MapContainerProps {
   onOpenSettlement: (settlementId: string) => void;
@@ -71,6 +72,7 @@ const MapContainer = ({ onOpenSettlement }: MapContainerProps) => {
             ground={land?.grounds.find((g) => g.id === (subBuildingsOf(building, settlement.buildings)[0] ?? building).groundId) ?? null}
             stores={storeRows(settlement, null)}
             supply={settlement.supply}
+            tradeRules={(subBuildingsOf(building, settlement.buildings)[0] ?? building).trades && <TradeRulesContainer settlementId={settlement.id} onEditing={buildingPanel.setEditing} />}
             onMouseEnter={buildingPanel.enterPanel}
             onMouseLeave={buildingPanel.leave}
           />

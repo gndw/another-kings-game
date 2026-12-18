@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use bevy_ecs::prelude::*;
 
@@ -52,9 +52,6 @@ impl StockRule {
         rules.iter().filter_map(|r| if let StockRule::Reserve { days, .. } = r { Some(*days) } else { None }).max()
     }
 }
-
-#[derive(Component, Debug, Clone, Default)]
-pub struct KingdomRules(pub BTreeMap<Entity, Vec<StockRule>>);
 
 #[derive(Component, Debug, Clone, Default)]
 pub struct KingdomPacts(pub BTreeSet<Entity>);

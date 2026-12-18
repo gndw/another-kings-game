@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { DEFAULT_TIME_RANGE } from "@/constants/timeRanges";
 import { useResourceRules } from "@/hooks/useResourceRules";
-import { setRules, setTownRules } from "@/services/sim-service";
+import { setTownRules } from "@/services/sim-service";
 import { Button } from "@/parts/core/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/parts/core/components/ui/select";
-import type { RuleView } from "@/types";
 import { formatDays } from "@/utils/format";
 import { summarize } from "@/utils/rules";
 import PageTemplate from "../../../templates/PageTemplate/PageTemplate";
@@ -33,13 +32,8 @@ const ResourcesContainer = () => {
     change.then(() => setChanges((n) => n + 1));
   };
 
-  const town = view.towns.find((t) => t.id === scope) ?? null;
-  const rules = town ? town.rules : view.rules;
-  const summaries = rules.map((_, i) => summarize(town ? [town] : view.towns.filter((t) => !t.overridden), i));
-  const editable = !town || town.overridden;
+  const town = view.towns.find((t) => t.id === scope) ?? view.towns[0] ?? null;
   const period = view.days === 0 ? "so far" : `in the last ${formatDays(view.days)}`;
-  const change = (next: RuleView[]) =>
-    reloadAfter(town ? setTownRules(town.id, view.resource.id, next) : setRules(view.kingdom.id, view.resource.id, next));
 
   return (
     <PageTemplate
@@ -72,32 +66,25 @@ const ResourcesContainer = () => {
           <Section title="Production" aside={period}>
             <TownStockTable towns={view.towns} />
           </Section>
-          <Section title="Rules" aside="each takes from what the rules above it left">
+          <Section title="Rules" aside="each town's own · each rule takes from what the rules above it left">
             <div className="mb-2 flex flex-wrap gap-1">
-              <Button variant={town ? "ghost" : "secondary"} size="xs" className="text-xs" aria-pressed={!town} onClick={() => setScope(null)}>
-                Kingdom
-              </Button>
               {view.towns.map((t) => (
-                <Button key={t.id} variant={t.id === scope ? "secondary" : "ghost"} size="xs" className="text-xs" aria-pressed={t.id === scope} onClick={() => setScope(t.id)}>
+                <Button key={t.id} variant={t.id === town?.id ? "secondary" : "ghost"} size="xs" className="text-xs" aria-pressed={t.id === town?.id} onClick={() => setScope(t.id)}>
                   {t.name}
-                  {t.overridden ? " *" : ""}
                 </Button>
               ))}
             </div>
             {town && (
-              <div className="mb-2 flex items-center gap-3">
-                <p className="text-muted-foreground">{town.overridden ? `${town.name} follows its own rules.` : `${town.name} follows the kingdom's rules.`}</p>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  className="text-xs"
-                  onClick={() => reloadAfter(setTownRules(town.id, view.resource.id, town.overridden ? null : view.rules))}
-                >
-                  {town.overridden ? "Use the kingdom's rules" : "Give it its own rules"}
-                </Button>
-              </div>
+              <RuleList
+                rules={town.rules}
+                summaries={town.rules.map((_, i) => summarize([town], i))}
+                towns={town.supplyTargets}
+                maxDays={view.maxDays}
+                period={period}
+                editable
+                onChange={(next) => reloadAfter(setTownRules(town.id, view.resource.id, next))}
+              />
             )}
-            <RuleList rules={rules} summaries={summaries} towns={view.supplyTargets} maxDays={view.maxDays} period={period} editable={editable} onChange={change} />
           </Section>
         </div>
       </div>
