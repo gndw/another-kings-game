@@ -26,7 +26,7 @@ const ResourceTabs = ({ resources, selectedId, onSelect }: ResourceTabsProps) =>
           aria-pressed={r.id === selectedId}
           onClick={() => onSelect(r.id)}
         >
-          {r.short && <TriangleAlertIcon className="size-3 fill-warning text-warning-text" aria-label="short" />}
+          <TriangleAlertIcon className={`size-3 fill-warning text-warning-text ${r.short ? "" : "invisible"}`} aria-hidden={!r.short} aria-label={r.short ? "short" : undefined} />
           {r.name}
         </Button>
       ))}

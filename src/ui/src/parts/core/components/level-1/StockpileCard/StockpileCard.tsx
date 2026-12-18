@@ -1,9 +1,10 @@
 import HoverInfo from "@/parts/core/components/level-1/HoverInfo/HoverInfo";
-import type { StockpileView } from "@/types";
+import type { ResourceAmountView, StockpileView } from "@/types";
 import { formatNumber } from "@/utils/format";
 
 interface StockpileCardProps {
   stockpile: StockpileView;
+  goods?: ResourceAmountView[];
 }
 
 const describeReserve = (stockpile: StockpileView) => {
@@ -16,7 +17,7 @@ const describeReserve = (stockpile: StockpileView) => {
   return lines.join("\n");
 };
 
-const StockpileCard = ({ stockpile }: StockpileCardProps) => {
+const StockpileCard = ({ stockpile, goods = stockpile.goods }: StockpileCardProps) => {
 
   const share = (n: number) => (stockpile.capacity > 0 ? Math.max(0, n / stockpile.capacity) : 0);
   const room = Math.min(1, share(stockpile.reserveRoom));
@@ -44,9 +45,9 @@ const StockpileCard = ({ stockpile }: StockpileCardProps) => {
           {formatNumber(stockpile.used)} / {formatNumber(stockpile.capacity)}
         </span>
       </div>
-      {stockpile.goods.length > 0 ? (
+      {goods.length > 0 ? (
         <ul className="flex flex-col tabular-nums">
-          {stockpile.goods.map((g) => (
+          {goods.map((g) => (
             <li key={g.id} className="flex justify-between gap-2">
               <span>{g.name}</span>
               <span>{formatNumber(g.amount)}</span>

@@ -15,7 +15,7 @@ const PolicyCard = ({ title, description, control, children }: PolicyCardProps) 
         <h4 className="font-semibold">{title}</h4>
         {control}
       </div>
-      <p className="text-muted-foreground">{description}</p>
+      <p className="text-[11px] leading-snug text-muted-foreground">{description}</p>
       {children}
     </div>
   );

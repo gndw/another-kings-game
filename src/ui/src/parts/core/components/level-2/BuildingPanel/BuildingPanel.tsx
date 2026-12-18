@@ -1,3 +1,4 @@
+import { TriangleAlertIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
 import type { ReactNode } from "react";
 import type { BuildingStatsView, BuildingView, LandGroundView, SupplyView } from "@/types";
@@ -27,6 +28,11 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
   const stats = statsOf(work, allStats);
   const { stockpile, demands, overflowLosses, production, supplied, acres, retails, trades, wagons, port } = work;
   const played = stats && stats.days > 0 ? stats : null;
+  const reserveRows = [...stores, ...demands.filter((d) => !stores.some((r) => r.id === d.id))];
+  const storedGoods = stockpile && [
+    ...reserveRows.map((r) => ({ id: r.id, name: r.name, amount: stockpile.goods.find((g) => g.id === r.id)?.amount ?? 0 })),
+    ...stockpile.goods.filter((g) => !reserveRows.some((r) => r.id === g.id)),
+  ];
   const parts = [building, ...subBuildings];
   const staff = staffOf(building, parts);
   const workers = staff.workers.map((w): [string, string] => [`${w.name}${w.count === 1 ? "" : "s"}`, `${formatNumber(w.assigned)} / ${formatNumber(w.count)}`]);
@@ -35,7 +41,7 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
 
   const describeDaysLeft = (resourceId: string): string => {
     const days = stores.find((r) => r.id === resourceId)?.daysLeft ?? null;
-    return days === null ? "" : `: ${formatNumber(days)} day${days === 1 ? "" : "s"} left`;
+    return days === null ? "" : ` · ${formatNumber(days)} day${days === 1 ? "" : "s"} left`;
   };
 
   return (
@@ -46,7 +52,7 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
             {building.kind.name}
             {subBuildings.length === 0 && building.count > 1 && <span className="font-normal text-muted-foreground"> ×{formatNumber(building.count)}</span>}
           </CardTitle>
-          <CardDescription className="text-xs">{building.description}</CardDescription>
+          <CardDescription className="text-[11px] leading-snug">{building.description}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2.5 px-3">
           {staff.needed > 0 && (
@@ -62,7 +68,7 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
             const cStaff = staffOf(c, parts);
             return (
               <Section key={c.kind.id} title={c.kind.name} aside={<span className="text-sm font-semibold text-foreground">×{formatNumber(c.count)}</span>}>
-                <p className="mb-1 text-muted-foreground">{c.description}</p>
+                <p className="mb-1 text-[11px] leading-snug text-muted-foreground">{c.description}</p>
                 <FactList
                   facts={[
                     ["State", c.enabled ? null : "turned off"],
@@ -77,8 +83,8 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
               <FactList
                 facts={[
                   ["Made", played ? formatAmounts(played.produced) : "–"],
-                  ["Pace", played && production.perDays !== null ? formatPace(production.pace, played.days) : null],
-                  ["Used", played && played.consumed.length > 0 ? formatAmounts(played.consumed) : null],
+                  ["Pace", production.perDays === null ? null : played ? formatPace(production.pace, played.days) : "–"],
+                  ["Used", supplied === null ? null : played && played.consumed.length > 0 ? formatAmounts(played.consumed) : "–"],
                   ["Supplies", supplied === null ? null : `${Math.floor(supplied * 100)}% of what it needs`],
                   ["Land", acres !== null && ground ? `${formatNumber(acres)} of ${formatNumber(ground.acres)} acres of ${ground.name.toLowerCase()}` : null],
                 ]}
@@ -113,7 +119,7 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
               </Section>
               <Section title="Hold" aside={`${formatNumber(port.hold.reduce((n, g) => n + g.amount, 0))} / ${formatNumber(port.holdLimit)}`}>
                 <p className="text-muted-foreground">{port.hold.length > 0 ? formatAmounts(port.hold) : "Empty"}. When it holds a week of shipping, exports wait.</p>
-                {port.landed.length > 0 && <p className="mt-1 text-muted-foreground">Landed for other towns, waiting for wagons: {formatAmounts(port.landed)}</p>}
+                <p className="mt-1 text-muted-foreground">Landed for other towns, waiting for wagons: {port.landed.length > 0 ? formatAmounts(port.landed) : "none"}</p>
               </Section>
             </>
           )}
@@ -147,21 +153,36 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
           )}
           {stockpile && (
             <Section title="Storage" aside={`${full}% full`}>
-              <StockpileCard stockpile={stockpile} />
-              {overflowLosses.length > 0 && (
-                <div className="mt-1">
+              <StockpileCard stockpile={stockpile} goods={storedGoods ?? undefined} />
+              <div className="mt-1">
+                {overflowLosses.length > 0 ? (
                   <WarningText>No room: loses {formatAmounts(overflowLosses)} a day</WarningText>
-                </div>
-              )}
+                ) : (
+                  <p className="text-muted-foreground">Room for everything that comes in</p>
+                )}
+              </div>
             </Section>
           )}
           {stockpile && (
             <Section title="Reserve">
-              <PolicyCard title="Reserves" description="How much it keeps of each good is set by the reserve rules on the Resources screen. For a seasonal good, what lasts until the next harvest is added.">
-                {demands.length === 0 && <p>The reserve is full</p>}
-                {demands.map((d) => (
-                  <WarningText key={d.id}>Short of it by {formatAmounts([d])}{describeDaysLeft(d.id)}</WarningText>
-                ))}
+              <PolicyCard title="Reserves" description="How much it keeps of each good is set by the reserve rules in the Trading Hall. For a seasonal good, what lasts until the next harvest is added.">
+                {reserveRows.length === 0 && <p className="text-muted-foreground">Nothing kept</p>}
+                {reserveRows.map((r) => {
+                  const short = demands.find((d) => d.id === r.id);
+                  return (
+                    <div key={r.id} className="flex h-4 items-center justify-between gap-3 tabular-nums">
+                      <span>{r.name}</span>
+                      {short ? (
+                        <span className="flex items-center gap-1.5 font-semibold text-warning-text">
+                          <TriangleAlertIcon className="size-3 shrink-0 fill-warning" />
+                          short by {formatNumber(short.amount)}{describeDaysLeft(r.id)}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">reserve met</span>
+                      )}
+                    </div>
+                  );
+                })}
               </PolicyCard>
             </Section>
           )}

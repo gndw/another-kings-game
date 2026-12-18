@@ -1,6 +1,7 @@
 import type { BuildingStatsView, BuildingView, SettlementRowView } from "@/types";
 import { formatNumber } from "@/utils/format";
 import { buildingStatus, subBuildingsOf } from "@/utils/settlement";
+import HoverInfo from "../HoverInfo/HoverInfo";
 
 interface BuildingSummaryProps {
   settlement: SettlementRowView;
@@ -36,7 +37,9 @@ const BuildingSummary = ({ settlement, stats, openBuildingId, onEnterBuilding, o
               <span className="font-semibold">{b.kind.name}</span>
               {!hasSubs && b.count > 1 && <span className="text-muted-foreground"> ×{formatNumber(b.count)}</span>}
             </span>
-            <span className={`text-right ${status.isProblem ? "font-semibold" : "text-muted-foreground"}`}>{status.text}</span>
+            <HoverInfo text={status.text}>
+              <span className={`min-w-0 truncate text-right ${status.isProblem ? "font-semibold" : "text-muted-foreground"}`}>{status.text}</span>
+            </HoverInfo>
           </li>
         );
       })}

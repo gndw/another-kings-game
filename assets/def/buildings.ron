@@ -33,7 +33,7 @@
         id: "trading_hall",
         type: Trade,
         name: "Trading Hall",
-        description: "Where word comes in of who needs what this town has to spare, and who has what it lacks, and where the town agrees to trade with them.",
+        description: "Where word comes in of who needs what this town has to spare, and who has what it lacks, and where the town's rules send its goods or bring them in.",
         workers: [
             (population: "clerk", count: 4, wage: {"gold": 3}),
             (population: "peasant", count: 1, wage: {"silver": 12}),

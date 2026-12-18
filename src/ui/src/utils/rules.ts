@@ -82,12 +82,13 @@ export interface RuleSummary {
   moved: number;
   money: MoneyView | null;
   problems: string[];
+  notes: string[];
 }
 
 const addMoney = (a: MoneyView | null, b: MoneyView | null): MoneyView | null => (a && b ? { ...a, amount: a.amount + b.amount } : (a ?? b));
 
 export const summarize = (towns: TownRulesView[], index: number): RuleSummary => {
-  const summary: RuleSummary = { wanted: 0, met: 0, ordered: 0, incoming: 0, moved: 0, money: null, problems: [] };
+  const summary: RuleSummary = { wanted: 0, met: 0, ordered: 0, incoming: 0, moved: 0, money: null, problems: [], notes: [] };
   for (const town of towns) {
     const o: RuleOutcomeView | undefined = town.outcomes[index];
     if (!o) continue;
@@ -97,7 +98,9 @@ export const summarize = (towns: TownRulesView[], index: number): RuleSummary =>
     summary.incoming += o.incoming;
     summary.moved += o.moved;
     summary.money = addMoney(summary.money, o.money);
-    if (isProblem(o.short)) summary.problems.push(towns.length > 1 ? `${town.name}: ${shortText(o.short)}` : shortText(o.short));
+    const text = towns.length > 1 ? `${town.name}: ${shortText(o.short)}` : shortText(o.short);
+    if (isProblem(o.short)) summary.problems.push(text);
+    else if (o.short !== "none") summary.notes.push(text);
   }
   return summary;
 };

@@ -118,8 +118,6 @@ pub struct ResourceDef {
     pub price: BTreeMap<String, u64>,
     #[serde(default)]
     pub rots_a_year: f32,
-    #[serde(default)]
-    pub rules: Vec<RuleDef>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -273,8 +271,12 @@ pub struct SettlementDef {
     pub position: Point,
     #[serde(default)]
     pub buildings: Vec<SettlementBuildingDef>,
-    #[serde(default)]
-    pub rules: RulesDef,
+}
+
+impl SettlementDef {
+    fn rules(&self) -> Option<&RulesDef> {
+        self.buildings.iter().map(|b| &b.rules).find(|r| !r.is_empty())
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -292,6 +294,8 @@ pub struct SettlementBuildingDef {
     pub stockpile: BTreeMap<String, u32>,
     #[serde(default)]
     pub sub_buildings: Vec<SettlementBuildingDef>,
+    #[serde(default)]
+    pub rules: RulesDef,
     #[serde(skip)]
     pub parent: Option<String>,
 }
@@ -995,9 +999,6 @@ impl DataDef {
                 }
             }
         };
-        for r in &self.resources {
-            check_rules(&mut problems, &format!("resource `{}`", r.id), &r.rules);
-        }
         let check_rule_map = |problems: &mut Vec<String>, what: &str, rules: &RulesDef| {
             for (resource, list) in rules {
                 if !resource_ids.contains(resource.as_str()) {
@@ -1014,7 +1015,13 @@ impl DataDef {
             }
         }
         for s in &self.settlements {
-            check_rule_map(&mut problems, &format!("settlement `{}`", s.id), &s.rules);
+            for b in s.buildings.iter().filter(|b| !b.rules.is_empty()) {
+                let what = format!("settlement `{}` building `{}`", s.id, b.kind);
+                if !self.buildings.iter().any(|k| k.id == b.kind && k.kind == BuildingType::Trade) {
+                    problems.push(format!("{what} has trade rules; only a Trade building takes them"));
+                }
+                check_rule_map(&mut problems, &what, &b.rules);
+            }
         }
 
         let mut road_pairs = HashSet::new();
@@ -1365,9 +1372,9 @@ impl DataDef {
             world.entity_mut(kingdom_entities[k.id.as_str()]).insert(KingdomPacts(pacts));
         }
         for s in &self.settlements {
-            let mut rules = rule_map(&s.rules);
+            let mut rules = s.rules().map(&rule_map).unwrap_or_default();
             for r in &self.resources {
-                rules.entry(resource_entity[r.id.as_str()]).or_insert_with(|| r.rules.iter().map(rule).collect());
+                rules.entry(resource_entity[r.id.as_str()]).or_default();
             }
             world.entity_mut(settlement_entities[s.id.as_str()]).insert(SettlementRules(rules));
         }

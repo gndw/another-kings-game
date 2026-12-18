@@ -5,6 +5,7 @@ import type { RuleView, TownRefView } from "@/types";
 import { formatNumber } from "@/utils/format";
 import { ruleDescription, ruleTitle, type RuleSummary } from "@/utils/rules";
 import NumberStepper from "../NumberStepper/NumberStepper";
+import HoverInfo from "../HoverInfo/HoverInfo";
 import WarningText from "../WarningText/WarningText";
 
 interface RuleCardProps {
@@ -27,14 +28,16 @@ interface RuleCardProps {
 const describe = (rule: RuleView, s: RuleSummary, period: string): string[] => {
   const money = s.money ? ` · ${formatNumber(Math.round(s.money.amount))} ${s.money.name.toLowerCase()}` : "";
   if (rule.kind === "reserve") {
-    const lines = [`Holds ${formatNumber(s.met)} of ${formatNumber(s.wanted)}`];
-    if (s.ordered > 0 || s.incoming > 0) lines.push(`${formatNumber(s.incoming)} on the way · ${formatNumber(s.ordered)} ordered today`);
-    lines.push(`Brought in ${formatNumber(s.moved)} ${period}${money}`);
-    return lines;
+    return [
+      `Holds ${formatNumber(s.met)} of ${formatNumber(s.wanted)}`,
+      `${formatNumber(s.incoming)} on the way · ${formatNumber(s.ordered)} ordered today`,
+      `Brought in ${formatNumber(s.moved)} ${period}${money}`,
+    ];
   }
-  const lines = [`Gave ${formatNumber(s.moved)} ${period}${money}`];
-  if (s.met > 0) lines.push(`Gives ${formatNumber(s.met)} today${rule.kind === "export" ? "" : ` of ${formatNumber(s.wanted)} asked for`}`);
-  return lines;
+  return [
+    `Gave ${formatNumber(s.moved)} ${period}${money}`,
+    `Gives ${formatNumber(s.met)} today${rule.kind === "export" ? "" : ` of ${formatNumber(s.wanted)} asked for`}`,
+  ];
 };
 
 const RuleCard = ({ position, rule, summary, towns, maxDays, period, editable, isFirst, isLast, onChange, onMoveUp, onMoveDown, onRemove, onEditing }: RuleCardProps) => {
@@ -87,15 +90,21 @@ const RuleCard = ({ position, rule, summary, towns, maxDays, period, editable, i
           </div>
         )}
       </div>
-      <p className="text-muted-foreground">{ruleDescription(rule)}</p>
+      <p className="text-[11px] leading-snug text-muted-foreground">{ruleDescription(rule)}</p>
       {summary && (
         <div className="flex flex-col gap-0.5 tabular-nums">
           {describe(rule, summary, period).map((line) => (
             <p key={line}>{line}</p>
           ))}
-          {summary.problems.map((p) => (
-            <WarningText key={p}>{p}</WarningText>
-          ))}
+          <HoverInfo text={[...summary.problems, ...summary.notes].join("\n") || null}>
+            <div className="min-w-0">
+              {summary.problems.length > 0 ? (
+                <WarningText oneLine>{summary.problems.join("; ")}</WarningText>
+              ) : (
+                <p className="truncate text-muted-foreground first-letter:uppercase">{summary.notes.join("; ") || "No problems"}</p>
+              )}
+            </div>
+          </HoverInfo>
         </div>
       )}
     </div>

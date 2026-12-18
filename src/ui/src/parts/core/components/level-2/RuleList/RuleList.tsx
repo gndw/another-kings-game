@@ -29,7 +29,7 @@ const RuleList = ({ rules, summaries, towns, maxDays, period, editable, onChange
 
   return (
     <div className="flex flex-col gap-2">
-      {rules.length === 0 && <p className="text-muted-foreground">No rules: the town keeps what it has and asks for nothing.</p>}
+      {rules.length === 0 && <p className="text-[11px] leading-snug text-muted-foreground">No rules: the town keeps what it has and asks for nothing.</p>}
       {rules.map((rule, i) => (
         <RuleCard
           key={`${i}-${rule.kind}`}
@@ -49,7 +49,7 @@ const RuleList = ({ rules, summaries, towns, maxDays, period, editable, onChange
           onEditing={onEditing}
         />
       ))}
-      <p className="text-muted-foreground">What is left after the last rule stays in store, and rots if there is no room for it.</p>
+      <p className="text-[11px] leading-snug text-muted-foreground">What is left after the last rule stays in store, and rots if there is no room for it.</p>
       {editable && (
         <Select value="" onValueChange={(kind) => add(kind as RuleKind)} onOpenChange={onEditing}>
           <SelectTrigger size="sm" className="w-56 text-xs" aria-label="Add a rule">
