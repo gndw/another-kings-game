@@ -9,12 +9,12 @@ pub fn feeding_households(
         &HouseholdSize,
         &mut HouseholdInventory,
         &mut HouseholdFed,
-        &mut HouseholdHealth,
+        &mut HouseholdHappiness,
     )>,
-    populations: Query<(&PopulationLifestyles, &PopulationHealthDays)>,
-    lifestyles: Query<(&LifestyleNeeds, &LifestyleEfficiency)>,
+    populations: Query<(&PopulationLifestyles, &PopulationHappinessDays)>,
+    lifestyles: Query<(&LifestyleNeeds, &LifestyleHappiness)>,
 ) {
-    for (class, lifestyle, size, mut inventory, mut fed, mut health) in &mut households {
+    for (class, lifestyle, size, mut inventory, mut fed, mut happiness) in &mut households {
         let Ok((needs, full)) = lifestyles.get(lifestyle.0) else { continue };
         let Ok((ways, days)) = populations.get(class.0) else { continue };
 
@@ -28,7 +28,7 @@ pub fn feeding_households(
         let least = ways.worst().and_then(|w| lifestyles.get(w).ok()).map_or(0.0, |(_, worst)| worst.0.min(full.0));
         let today = least + (full.0 - least) * share;
 
-        let days = if today < health.0 { days.decline } else { days.recovery };
-        health.0 += (today - health.0) / days as f32;
+        let days = if today < happiness.0 { days.decline } else { days.recovery };
+        happiness.0 += (today - happiness.0) / days as f32;
     }
 }

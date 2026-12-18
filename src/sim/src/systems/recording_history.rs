@@ -12,7 +12,6 @@ pub fn recording_history(
     log: Res<ActionLog>,
     mut buildings: Query<(
         Entity,
-        Option<&BuildingEfficiency>,
         Option<&BuildingLogistics>,
         Option<&BuildingStockpile>,
         &mut BuildingHistory,
@@ -35,7 +34,7 @@ pub fn recording_history(
         }
     }
 
-    for (building, efficiency, logistics, stockpile, mut history) in &mut buildings {
+    for (building, logistics, stockpile, mut history) in &mut buildings {
         let mut day = days.remove(&building).unwrap_or_default();
 
         if let Some(logistics) = logistics {
@@ -52,7 +51,6 @@ pub fn recording_history(
             history.held = stockpile.0.clone();
         }
 
-        day.efficiency = efficiency.map(|e| e.0);
         history.push(day, calendar.year_days() as usize);
     }
 }

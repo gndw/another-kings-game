@@ -8,7 +8,7 @@ use crate::messages::{Action, ActionMessage};
 
 pub fn consuming_resources(
     settlements: Query<(Entity, &SettlementBuildings)>,
-    mut buildings: Query<(&BuildingEnabled, &BuildingOfKind, &BuildingCount, &BuildingStaff, &mut BuildingSupplied, Option<&mut BuildingEfficiency>)>,
+    mut buildings: Query<(&BuildingEnabled, &BuildingOfKind, &BuildingCount, &BuildingStaff, &mut BuildingSupplied)>,
     kinds: Query<&BuildingKindConsumes>,
     mut stores: KingdomStores,
     mut log: MessageWriter<ActionMessage>,
@@ -17,7 +17,7 @@ pub fn consuming_resources(
         let Some(town) = stores.town(settlement) else { continue };
 
         for building in settlement_buildings.iter() {
-            let Ok((enabled, of_kind, count, staff, mut supplied, efficiency)) = buildings.get_mut(building) else { continue };
+            let Ok((enabled, of_kind, count, staff, mut supplied)) = buildings.get_mut(building) else { continue };
             let Ok(consumes) = kinds.get(of_kind.0) else { continue };
 
             if !enabled.0 || staff.share() == 0.0 {
@@ -34,10 +34,6 @@ pub fn consuming_resources(
             }
             supplied.0 = share;
             log.write_batch(ActionMessage::of(building, used, Action::Consumed));
-
-            if let Some(mut efficiency) = efficiency {
-                efficiency.0 *= share;
-            }
         }
     }
 }

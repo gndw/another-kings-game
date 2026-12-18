@@ -12,20 +12,20 @@ pub fn producing_resources(
     mut buildings: Query<(
         Entity,
         &BuildingOfKind,
-        &BuildingEfficiency,
         &BuildingCount,
         &BuildingStaff,
         Option<&mut BuildingCycle>,
         Option<&mut BuildingCrop>,
         &BuildingSettlement,
+        Option<&BuildingSupplied>,
     )>,
     kinds: Query<(&BuildingKindProduces, Option<&BuildingKindSeason>)>,
     mut stores: KingdomStores,
 ) {
-    for (building, of_kind, efficiency, count, staff, cycle, crop, located) in &mut buildings {
+    for (building, of_kind, count, staff, cycle, crop, located, supplied) in &mut buildings {
         let Ok((produces, season)) = kinds.get(of_kind.0) else { continue };
 
-        let work = staff.share() * efficiency.0;
+        let work = staff.share() * supplied.map_or(1.0, |s| s.0);
 
         let mut ready = None;
 

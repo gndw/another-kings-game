@@ -16,7 +16,9 @@ const HouseholdSummary = ({ households }: HouseholdSummaryProps) => {
         <span className="font-semibold">
           {formatNumber(households.count)} households · {formatNumber(households.people)} people
         </span>
-        {employed !== null && <span className="text-muted-foreground">{employed}% employed</span>}
+        <span className="text-muted-foreground">
+          {[households.happiness !== null && `${Math.round(households.happiness * 100)}% happy`, employed !== null && `${employed}% employed`].filter(Boolean).join(" · ")}
+        </span>
       </div>
       <LifestyleBar lifestyles={households.lifestyles} />
     </div>

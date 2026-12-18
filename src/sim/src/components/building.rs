@@ -49,9 +49,6 @@ impl BuildingStaff {
     }
 }
 
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
-pub struct BuildingEfficiency(pub f32);
-
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BuildingLogistics {
     pub capacity: u32,
@@ -230,7 +227,6 @@ pub struct BuildingDay {
     pub imported: BTreeMap<Entity, u32>,
     pub earned: u64,
     pub moved: BuildingLogistics,
-    pub efficiency: Option<f32>,
     pub stock_change: BTreeMap<Entity, i64>,
 }
 

@@ -28,6 +28,7 @@ pub struct SettlementRowView {
 #[serde(rename_all = "camelCase")]
 pub struct HouseholdsView {
     pub count: u32,
+    pub happiness: Option<f32>,
     pub classes: Vec<HouseholdClassView>,
     pub lifestyles: Vec<HouseholdLifestyleView>,
     pub people: u32,
@@ -50,21 +51,24 @@ pub struct HouseholdLifestyleView {
     pub id: String,
     pub name: String,
     pub color: String,
-    pub efficiency: f32,
+    pub happiness: f32,
     pub count: u32,
 }
 
 impl HouseholdsView {
     pub fn of_settlement(world: &World, settlement: Entity) -> Self {
-        let mut view = HouseholdsView { count: 0, classes: Vec::new(), lifestyles: Vec::new(), people: 0, employed: 0, goods: Vec::new(), coins: Vec::new() };
+        let mut view = HouseholdsView { count: 0, happiness: None, classes: Vec::new(), lifestyles: Vec::new(), people: 0, employed: 0, goods: Vec::new(), coins: Vec::new() };
         let mut classes: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut lifestyles: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut goods: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut coins = Coins::new();
+        let mut happiness = 0.0f32;
         for household in world.get::<SettlementHouseholds>(settlement).into_iter().flat_map(|h| h.iter()) {
             let h = world.entity(household);
             view.count += 1;
-            view.people += h.get::<HouseholdSize>().map_or(0, |s| s.0);
+            let size = h.get::<HouseholdSize>().map_or(0, |s| s.0);
+            view.people += size;
+            happiness += h.get::<HouseholdHappiness>().map_or(0.0, |x| x.0) * size as f32;
             view.employed += h.contains::<HouseholdJob>() as u32;
             if let Some(class) = h.get::<HouseholdClass>() {
                 *classes.entry(class.0).or_default() += 1;
@@ -95,7 +99,7 @@ impl HouseholdsView {
                     id: l.get::<LifestyleId>()?.0.clone(),
                     name: l.get::<LifestyleName>()?.0.clone(),
                     color: l.get::<LifestyleColor>()?.0.clone(),
-                    efficiency: l.get::<LifestyleEfficiency>()?.0,
+                    happiness: l.get::<LifestyleHappiness>()?.0,
                     count,
                 })
             })
@@ -106,7 +110,8 @@ impl HouseholdsView {
                 }
                 all
             });
-        view.lifestyles.sort_by(|a, b| b.efficiency.total_cmp(&a.efficiency).then_with(|| a.name.cmp(&b.name)));
+        view.lifestyles.sort_by(|a, b| b.happiness.total_cmp(&a.happiness).then_with(|| a.name.cmp(&b.name)));
+        view.happiness = (view.people > 0).then(|| happiness / view.people as f32);
         view.coins = CoinsView::of(world, &coins);
         view.goods = ResourceAmountView::listed(world, &goods);
         view

@@ -20,6 +20,7 @@ const HouseholdCard = ({ households }: HouseholdCardProps) => {
         {formatNumber(households.people)} people · {formatNumber(households.employed)} working
         {jobless > 0 && ` · ${formatNumber(jobless)} without a job`}
       </div>
+      {households.happiness !== null && <div className="text-muted-foreground">Happiness: {Math.round(households.happiness * 100)}%</div>}
       {lifestyles && <div className="text-muted-foreground">Living: {lifestyles}</div>}
       <div className="text-muted-foreground">Own {owned}</div>
       <div className="text-muted-foreground">Coins: {formatCoins(households.coins)}</div>

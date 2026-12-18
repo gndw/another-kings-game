@@ -12,7 +12,7 @@ pub struct LifestyleName(pub String);
 pub struct LifestyleColor(pub String);
 
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
-pub struct LifestyleEfficiency(pub f32);
+pub struct LifestyleHappiness(pub f32);
 
 #[derive(Component, Debug, Clone, Default)]
 pub struct LifestyleNeeds(pub Vec<SizeNeeds>);

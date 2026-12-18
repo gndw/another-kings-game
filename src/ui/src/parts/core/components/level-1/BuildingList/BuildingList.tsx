@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import type { BuildingStatsView, BuildingView } from "@/types";
 import { formatAmounts as amounts, formatChange, formatCoins, formatNextBatch, formatNumber, formatPace } from "@/utils/format";
-import { efficiencyOf, staffOf, statsOf, subBuildingsOf } from "@/utils/settlement";
+import { staffOf, statsOf, subBuildingsOf } from "@/utils/settlement";
 import CoinAmounts from "../CoinAmounts/CoinAmounts";
 import StockpileCard from "../StockpileCard/StockpileCard";
 
@@ -39,7 +39,6 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
       {parents.map((b) => {
         const subs = subBuildingsOf(b, buildings);
         const parts = [b, ...subs];
-        const efficiency = efficiencyOf(b, buildings, stats);
         const staff = staffOf(b, buildings);
         const kinds = staff.workers.map((w) => `${w.name}${w.count === 1 ? "" : "s"}`).join(", ");
         const workers = staff.needed > 0 ? `${formatNumber(staff.assigned)}/${formatNumber(staff.needed)} ${kinds}` : "";
@@ -52,7 +51,6 @@ const BuildingList = ({ buildings, stats }: BuildingListProps) => {
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-semibold">
                 {b.kind.name}
-                {efficiency !== null && <span className="ml-1 font-normal tabular-nums">({Math.round(efficiency * 100)}%)</span>}
                 {!b.enabled && <span className="ml-1 font-normal text-muted-foreground">(turned off)</span>}
                 {subs.length === 0 && b.count > 1 && <span className="ml-1 font-normal text-muted-foreground tabular-nums">×{formatNumber(b.count)}</span>}
               </span>

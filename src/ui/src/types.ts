@@ -99,7 +99,6 @@ export interface BuildingView {
 export interface BuildingStatsView {
   kindId: string;
   days: number;
-  efficiency: number | null;
   produced: ResourceAmountView[];
   consumed: ResourceAmountView[];
   rotted: ResourceAmountView[];
@@ -240,6 +239,7 @@ export interface SupplyView {
 
 export interface HouseholdsView {
   count: number;
+  happiness: number | null;
   classes: HouseholdClassView[];
   lifestyles: HouseholdLifestyleView[];
   people: number;
@@ -258,7 +258,7 @@ export interface HouseholdLifestyleView {
   id: string;
   name: string;
   color: string;
-  efficiency: number;
+  happiness: number;
   count: number;
 }
 

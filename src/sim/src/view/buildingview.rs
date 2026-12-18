@@ -184,7 +184,7 @@ impl BuildingView {
         let staff = b.get::<BuildingStaff>().copied().unwrap_or_default();
         let kind_entity = b.get::<BuildingOfKind>()?.0;
         let kind = world.get_entity(kind_entity).ok()?;
-        let work = staff.share() * b.get::<BuildingEfficiency>().map_or(1.0, |e| e.0);
+        let work = staff.share() * b.get::<BuildingSupplied>().map_or(1.0, |s| s.0);
         Some(BuildingView {
             kind: BuildingKindRefView::of(world, kind_entity)?,
             building_type: kind.get::<BuildingKindType>().map(|t| t.0),

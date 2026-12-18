@@ -10,7 +10,7 @@ pub struct PopulationName(pub String);
 pub struct PopulationLifestyles(pub Vec<Entity>);
 
 #[derive(Component, Debug, Clone, Copy)]
-pub struct PopulationHealthDays {
+pub struct PopulationHappinessDays {
     pub decline: u32,
     pub recovery: u32,
 }

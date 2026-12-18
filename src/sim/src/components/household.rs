@@ -47,4 +47,4 @@ pub struct HouseholdCoins(pub Coins);
 pub struct HouseholdFed(pub f32);
 
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
-pub struct HouseholdHealth(pub f32);
+pub struct HouseholdHappiness(pub f32);

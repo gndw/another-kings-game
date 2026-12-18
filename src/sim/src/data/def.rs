@@ -147,7 +147,7 @@ pub struct LifestyleDef {
     pub id: String,
     pub name: String,
     pub color: String,
-    pub efficiency: f32,
+    pub happiness: f32,
     pub households: Vec<HouseholdNeedsDef>,
 }
 
@@ -593,8 +593,8 @@ impl DataDef {
                 if !is_color(&l.color) {
                     problems.push(format!("{what} has color `{}`; write it as `#rrggbb`", l.color));
                 }
-                if !(0.0..=2.0).contains(&l.efficiency) {
-                    problems.push(format!("{what} has efficiency {}; it goes from 0 to 2", l.efficiency));
+                if !(0.0..=2.0).contains(&l.happiness) {
+                    problems.push(format!("{what} has happiness {}; it goes from 0 to 2", l.happiness));
                 }
                 if l.households.is_empty() {
                     problems.push(format!("{what} lists no household sizes"));
@@ -1171,11 +1171,11 @@ impl DataDef {
                         LifestyleId(l.id.clone()),
                         LifestyleName(l.name.clone()),
                         LifestyleColor(l.color.clone()),
-                        LifestyleEfficiency(l.efficiency),
+                        LifestyleHappiness(l.happiness),
                         LifestyleNeeds(sizes),
                     ))
                     .id();
-                lifestyle_entity.insert((p.id.as_str(), l.id.as_str()), (lifestyle, l.efficiency));
+                lifestyle_entity.insert((p.id.as_str(), l.id.as_str()), (lifestyle, l.happiness));
             }
             let mut ways: Vec<(Entity, f32)> = p.lifestyles.iter().map(|l| lifestyle_entity[&(p.id.as_str(), l.id.as_str())]).collect();
             ways.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -1184,7 +1184,7 @@ impl DataDef {
                     PopulationId(p.id.clone()),
                     PopulationName(p.name.clone()),
                     PopulationLifestyles(ways.into_iter().map(|(l, _)| l).collect()),
-                    PopulationHealthDays { decline: p.decline_days, recovery: p.recovery_days },
+                    PopulationHappinessDays { decline: p.decline_days, recovery: p.recovery_days },
                 ))
                 .id();
             population_entity.insert(p.id.as_str(), population);
@@ -1294,11 +1294,6 @@ impl DataDef {
                 if kind.is_some_and(|k| k.port.is_some()) {
                     building.insert((BuildingPortHold::default(), BuildingPortLanded::default()));
                 }
-                if kind.is_some_and(|k| {
-                    !k.produces.is_empty() || k.capacity.is_some() || k.market.is_some() || k.port.is_some() || k.kind == BuildingType::Trade
-                }) {
-                    building.insert(BuildingEfficiency(1.0));
-                }
                 if let Some(per_days) = kind.and_then(|k| k.per_days) {
                     building.insert(BuildingCycle::running(per_days));
                 }
@@ -1325,7 +1320,7 @@ impl DataDef {
         }
         let coin_values = self.currencies.iter().map(|c| (c.id.as_str(), c.value)).collect();
         for h in self.households.generate(&self.settlements, &self.buildings, &self.populations, &coin_values) {
-            let (lifestyle, efficiency) = lifestyle_entity[&(h.class, h.lifestyle)];
+            let (lifestyle, happiness) = lifestyle_entity[&(h.class, h.lifestyle)];
             let mut household = world.spawn((
                 HouseholdSettlement(settlement_entities[h.settlement]),
                 HouseholdClass(population_entity[h.class]),
@@ -1334,7 +1329,7 @@ impl DataDef {
                 HouseholdInventory(h.inventory.iter().map(|(&id, &n)| (resource_entity[id], n)).collect()),
                 HouseholdCoins(coinage.coins(h.money)),
                 HouseholdFed(1.0),
-                HouseholdHealth(efficiency),
+                HouseholdHappiness(happiness),
             ));
             if let Some(job) = h.job {
                 household.insert(HouseholdJob(building_entities[&(h.settlement, job)]));

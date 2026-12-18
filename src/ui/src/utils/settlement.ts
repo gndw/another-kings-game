@@ -54,21 +54,6 @@ export const subBuildingsOf = (b: BuildingView, buildings: BuildingView[]): Buil
 
 export const statsOf = (b: BuildingView, stats: BuildingStatsView[] | null): BuildingStatsView | null => stats?.find((s) => s.kindId === b.kind.id) ?? null;
 
-export const efficiencyOf = (b: BuildingView, buildings: BuildingView[], stats: BuildingStatsView[] | null): number | null => {
-  if (!b.enabled) return null;
-  const subs = subBuildingsOf(b, buildings).filter((c) => c.enabled);
-  if (subs.length === 0) return statsOf(b, stats)?.efficiency ?? null;
-  let total = 0;
-  let weight = 0;
-  for (const c of subs) {
-    const efficiency = statsOf(c, stats)?.efficiency ?? null;
-    if (efficiency === null) continue;
-    total += efficiency * c.count;
-    weight += c.count;
-  }
-  return weight > 0 ? total / weight : null;
-};
-
 export interface Staff {
   assigned: number;
   needed: number;

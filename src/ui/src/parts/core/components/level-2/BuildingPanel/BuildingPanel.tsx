@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/parts/core/components/ui/card";
 import type { BuildingStatsView, BuildingView, LandGroundView, SupplyView } from "@/types";
 import { formatAmounts, formatCoins, formatNextBatch, formatNumber, formatPace, formatPeriod } from "@/utils/format";
-import { efficiencyOf, staffOf, statsOf, type StoreRow } from "@/utils/settlement";
+import { staffOf, statsOf, type StoreRow } from "@/utils/settlement";
 import FactList from "../../level-1/FactList/FactList";
 import PolicyCard from "../../level-1/PolicyCard/PolicyCard";
 import Section from "../../level-1/Section/Section";
@@ -26,7 +26,6 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
   const { stockpile, demands, overflowLosses, production, supplied, acres, retails, trades, wagons, port } = work;
   const played = stats && stats.days > 0 ? stats : null;
   const parts = [building, ...subBuildings];
-  const efficiency = efficiencyOf(building, parts, allStats);
   const staff = staffOf(building, parts);
   const workers = staff.workers.map((w): [string, string] => [`${w.name}${w.count === 1 ? "" : "s"}`, `${formatNumber(w.assigned)} / ${formatNumber(w.count)}`]);
   const traded = supply.filter((s) => s.imports > 0 || s.exports > 0);
@@ -52,21 +51,19 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
             <Section title="Employment">
               <FactList
                 facts={[
-                  ["Efficiency", efficiency === null ? "–" : `${Math.round(efficiency * 100)}%`],
                   ...workers,
                 ]}
               />
             </Section>
           )}
           {subBuildings.map((c) => {
-            const e = efficiencyOf(c, parts, allStats);
             const cStaff = staffOf(c, parts);
             return (
               <Section key={c.kind.id} title={c.kind.name} aside={<span className="text-sm font-semibold text-foreground">×{formatNumber(c.count)}</span>}>
                 <p className="mb-1 text-muted-foreground">{c.description}</p>
                 <FactList
                   facts={[
-                    ["Efficiency", e === null ? (c.enabled ? "–" : "turned off") : `${Math.round(e * 100)}%`],
+                    ["State", c.enabled ? null : "turned off"],
                     ["Workers", cStaff.needed > 0 ? `${formatNumber(cStaff.assigned)} / ${formatNumber(cStaff.needed)}` : null],
                   ]}
                 />

@@ -11,7 +11,6 @@ use crate::components::*;
 pub struct BuildingStatsView {
     pub kind_id: String,
     pub days: u32,
-    pub efficiency: Option<f32>,
     pub produced: Vec<ResourceAmountView>,
     pub consumed: Vec<ResourceAmountView>,
     pub rotted: Vec<ResourceAmountView>,
@@ -63,16 +62,9 @@ impl BuildingStatsView {
             ResourceAmountView::listed(world, &sum)
         };
 
-        let each: Vec<f32> = recent.clone().filter_map(|d| d.efficiency).collect();
-        let efficiency = match each.len() {
-            0 => b.get::<BuildingEfficiency>().map(|e| e.0),
-            n => Some(each.iter().sum::<f32>() / n as f32),
-        };
-
         Some(BuildingStatsView {
             kind_id: kind.get::<BuildingKindId>()?.0.clone(),
             days: covered,
-            efficiency,
             produced: total(|d| &d.produced),
             consumed: total(|d| &d.consumed),
             rotted: total(|d| &d.rotted),

@@ -9,7 +9,7 @@
                 id: "comfortable",
                 name: "Comfortable",
                 color: "#3f7048",
-                efficiency: 1.05,
+                happiness: 1.05,
                 households: [
                     (size: 1, needs: [(resource: "crop", amount: 2), (resource: "wood", amount: 2)]),
                     (size: 2, needs: [(resource: "crop", amount: 3), (resource: "wood", amount: 2)]),
@@ -22,7 +22,7 @@
                 id: "modest",
                 name: "Modest",
                 color: "#7cab6b",
-                efficiency: 1.0,
+                happiness: 1.0,
                 households: [
                     (size: 1, needs: [(resource: "crop", amount: 1), (resource: "wood", amount: 1)]),
                     (size: 2, needs: [(resource: "crop", amount: 2), (resource: "wood", amount: 1)]),
@@ -35,7 +35,7 @@
                 id: "poor",
                 name: "Poor",
                 color: "#bfc65a",
-                efficiency: 0.9,
+                happiness: 0.9,
                 households: [
                     (size: 1, needs: [(resource: "crop", amount: 1)]),
                     (size: 2, needs: [(resource: "crop", amount: 1), (resource: "wood", amount: 1)]),
@@ -48,7 +48,7 @@
                 id: "wretched",
                 name: "Wretched",
                 color: "#c14f45",
-                efficiency: 0.25,
+                happiness: 0.25,
                 households: [
                     (size: 1, needs: []),
                     (size: 2, needs: []),
@@ -69,7 +69,7 @@
                 id: "comfortable",
                 name: "Comfortable",
                 color: "#3f7048",
-                efficiency: 1.05,
+                happiness: 1.05,
                 households: [
                     (size: 1, needs: [(resource: "crop", amount: 2), (resource: "wood", amount: 2)]),
                     (size: 2, needs: [(resource: "crop", amount: 3), (resource: "wood", amount: 2)]),
@@ -82,7 +82,7 @@
                 id: "modest",
                 name: "Modest",
                 color: "#7cab6b",
-                efficiency: 1.0,
+                happiness: 1.0,
                 households: [
                     (size: 1, needs: [(resource: "crop", amount: 1), (resource: "wood", amount: 1)]),
                     (size: 2, needs: [(resource: "crop", amount: 2), (resource: "wood", amount: 1)]),
@@ -95,7 +95,7 @@
                 id: "poor",
                 name: "Poor",
                 color: "#bfc65a",
-                efficiency: 0.9,
+                happiness: 0.9,
                 households: [
                     (size: 1, needs: [(resource: "crop", amount: 1)]),
                     (size: 2, needs: [(resource: "crop", amount: 1), (resource: "wood", amount: 1)]),
@@ -108,7 +108,7 @@
                 id: "wretched",
                 name: "Wretched",
                 color: "#c14f45",
-                efficiency: 0.25,
+                happiness: 0.25,
                 households: [
                     (size: 1, needs: []),
                     (size: 2, needs: []),

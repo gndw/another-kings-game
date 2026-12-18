@@ -33,7 +33,6 @@ impl Simulation {
                 systems::sowing_fields,
                 systems::feeding_households,
                 systems::staffing_buildings,
-                systems::measuring_efficiency,
                 systems::renewing_logistics,
                 systems::rotting_stockpiles,
                 systems::consuming_resources,
@@ -53,7 +52,6 @@ impl Simulation {
         on_start.add_systems(
             (
                 systems::staffing_buildings,
-                systems::measuring_efficiency,
                 systems::renewing_logistics,
                 systems::assessing_demands,
                 systems::allocating_goods,

@@ -17,7 +17,6 @@ pub fn rotting_stockpiles(
         &BuildingOfKind,
         &BuildingCount,
         &BuildingStaff,
-        &BuildingEfficiency,
         Option<&BuildingReserves>,
         Option<&BuildingProvisions>,
         &mut BuildingStockpile,
@@ -25,10 +24,10 @@ pub fn rotting_stockpiles(
     )>,
     mut log: MessageWriter<ActionMessage>,
 ) {
-    for (building, of_kind, count, staff, efficiency, reserves, provisions, mut stockpile, mut rot) in &mut stores {
+    for (building, of_kind, count, staff, reserves, provisions, mut stockpile, mut rot) in &mut stores {
         let Ok((capacity, loss)) = kinds.get(of_kind.0) else { continue };
 
-        let times = rot_speed(staff.share() * efficiency.0);
+        let times = rot_speed(staff.share());
         let outside = overflow(&stockpile, capacity.0 * count.0, reserves, provisions);
 
         let mut lost = Vec::new();

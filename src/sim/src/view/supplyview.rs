@@ -97,7 +97,7 @@ impl SupplyView {
 
 pub(crate) fn pace_a_day(world: &World, building: Entity, year: u32) -> Option<Vec<(Entity, f32)>> {
     let b = world.get_entity(building).ok()?;
-    let today = || b.get::<BuildingStaff>().map_or(0.0, |s| s.share()) * b.get::<BuildingEfficiency>().map_or(1.0, |e| e.0);
+    let today = || b.get::<BuildingStaff>().map_or(0.0, |s| s.share()) * b.get::<BuildingSupplied>().map_or(1.0, |s| s.0);
     let work = b.get::<BuildingCycle>().map_or_else(today, |c| c.pace());
     batches_a_day(world, building, year, work)
 }

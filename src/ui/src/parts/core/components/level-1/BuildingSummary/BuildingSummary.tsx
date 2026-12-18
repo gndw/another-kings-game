@@ -1,6 +1,6 @@
 import type { BuildingStatsView, BuildingView, SettlementRowView } from "@/types";
 import { formatNumber } from "@/utils/format";
-import { buildingStatus, efficiencyOf, subBuildingsOf } from "@/utils/settlement";
+import { buildingStatus, subBuildingsOf } from "@/utils/settlement";
 
 interface BuildingSummaryProps {
   settlement: SettlementRowView;
@@ -23,7 +23,6 @@ const BuildingSummary = ({ settlement, stats, openBuildingId, onEnterBuilding, o
   return (
     <ul className="flex flex-col gap-0.5 tabular-nums">
       {shown.map((b) => {
-        const efficiency = efficiencyOf(b, buildings, stats);
         const status = buildingStatus(b, settlement, stats);
         const hasSubs = subBuildingsOf(b, buildings).length > 0;
         return (
@@ -35,7 +34,6 @@ const BuildingSummary = ({ settlement, stats, openBuildingId, onEnterBuilding, o
           >
             <span className="shrink-0">
               <span className="font-semibold">{b.kind.name}</span>
-              {efficiency !== null && ` (${Math.round(efficiency * 100)}%)`}
               {!hasSubs && b.count > 1 && <span className="text-muted-foreground"> ×{formatNumber(b.count)}</span>}
             </span>
             <span className={`text-right ${status.isProblem ? "font-semibold" : "text-muted-foreground"}`}>{status.text}</span>
