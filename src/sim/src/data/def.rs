@@ -9,7 +9,6 @@ use super::HouseholdsDef;
 use crate::components::*;
 use crate::resources::{Calendar, CalendarMonth, Coinage, GameClock, GameDate, YearDay};
 
-
 pub const MAP_FILE: &str = "map.ron";
 pub const SETTLEMENTS_FILE: &str = "settlements.ron";
 pub const HOUSEHOLDS_FILE: &str = "households.ron";

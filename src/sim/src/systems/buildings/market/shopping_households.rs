@@ -7,13 +7,10 @@ use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 use crate::resources::{Calendar, Coinage, GameDate, YearDay};
 
-/// A household at the market, while it fills its basket.
 struct Shopper {
     household: Entity,
-    /// What it has left to spend, in the smallest coin.
     money: u64,
     basket: BTreeMap<Entity, u32>,
-    /// The best lifestyle it can live tomorrow so far; `None` if only the worst.
     lifestyle: Option<Entity>,
 }
 
@@ -35,23 +32,17 @@ pub fn shopping_households(
     mut log: MessageWriter<ActionMessage>,
 ) {
     for (settlement, settlement_buildings, settlement_households) in &settlements {
-        // The town's market, if it has one with workers, and the kingdom's treasury, which gets the money.
         let market = settlement_buildings
             .iter()
             .find(|&b| buildings.get(b).is_ok_and(|(kind, staff)| markets.contains(kind.0) && staff.share() > 0.0));
         let mut treasury = treasuries.of(settlement);
 
-        // What it has for sale: everything in the town's storehouses. Nothing if there is nowhere to buy.
         let town = stores.town(settlement);
         let mut stock: BTreeMap<Entity, u32> =
             town.as_ref().filter(|_| market.is_some() && treasury.is_some()).map(|t| stores.goods(t)).unwrap_or_default();
 
-        // How many goods the market can still sell today, as far as its workers get.
         let mut left = market.and_then(|m| logistics.get(m).ok()).map_or(0, |l| l.left());
 
-        // The market's own workers shop before anyone else, as a market run by hungry people sells even
-        // less. The others start from a place far from yesterday's, so when goods or the market fall short
-        // it isn't always the same ones who miss out.
         let staff: Vec<Entity> = market.and_then(|m| employees.get(m).ok()).into_iter().flat_map(|h| h.iter()).collect();
         let others: Vec<Entity> = settlement_households.iter().filter(|h| !staff.contains(h)).collect();
         let start = calendar.days_until(YearDay { month: 1, day: 1 }, date.year_day()) as usize * 997 % others.len().max(1);
@@ -65,10 +56,6 @@ pub fn shopping_households(
             })
             .collect();
 
-        // Every household shops for tomorrow, those without a job from their savings. They go round once
-        // for each lifestyle, the least efficient first: everyone fills a basket to live at least poorly
-        // before anyone adds to theirs to live better. One that lacks nothing for a lifestyle can live it
-        // without buying; the worst is for those who can't live any other.
         let rounds = shoppers
             .iter()
             .filter_map(|s| populations.get(households.get(s.household).ok()?.0.0).ok())
@@ -82,14 +69,12 @@ pub fn shopping_households(
                 for shopper in &mut *group {
                     let Ok((class, size, _, inventory, _)) = households.get(shopper.household) else { continue };
                     let Some(&lifestyle) = populations.get(class.0).ok().and_then(|of_class| {
-                        // Leave out the worst one.
                         of_class.0.split_last().and_then(|(_, better)| better.get(rung))
                     }) else {
                         continue;
                     };
                     let Ok(needs) = lifestyles.get(lifestyle) else { continue };
 
-                    // What it still lacks for it, with what it owns and has in its basket.
                     let lacks: Vec<(Entity, u32)> = needs
                         .of(size.0)
                         .iter()
@@ -100,7 +85,6 @@ pub fn shopping_households(
                         .filter(|&(_, n)| n > 0)
                         .collect();
 
-                    // Take it, if all of it is for sale, the market can still sell that much and it has the money.
                     let goods: u32 = lacks.iter().map(|(_, n)| n).sum();
                     let cost = basket_cost(lacks.iter().copied(), &prices);
                     let for_sale = lacks.iter().all(|(r, n)| stock.get(r).is_some_and(|held| held >= n));
@@ -118,8 +102,6 @@ pub fn shopping_households(
             }
         }
 
-        // Each pays for its basket and takes it home, and lives tomorrow as well as it could afford, or
-        // the worst way, on what it has left.
         let mut sold: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut earned = 0;
         for shopper in shoppers {
@@ -142,21 +124,18 @@ pub fn shopping_households(
             logistics.used += sold.values().sum::<u32>();
         }
 
-        // Take what was sold out of the storehouses.
         if let Some(town) = &town {
             for (&r, &n) in &sold {
                 stores.withdraw(town, r, n);
             }
         }
 
-        // Log the day's sales as one entry.
         if let Some(market) = market {
             log.write_batch(ActionMessage::of(market, sold, |goods| Action::Retailed { goods, money: earned }));
         }
     }
 }
 
-/// What the `(resource, amount)`s cost at the market, in the smallest coin.
 pub fn basket_cost(basket: impl IntoIterator<Item = (Entity, u32)>, prices: &Query<&ResourcePrice>) -> u64 {
     basket.into_iter().map(|(r, n)| n as u64 * prices.get(r).map_or(0, |p| p.0)).sum()
 }

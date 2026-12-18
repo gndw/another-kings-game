@@ -1,5 +1,3 @@
-//! The systems of the Storehouse.
-
 mod assessing_demands;
 mod rotting_stockpiles;
 

@@ -1,8 +1,3 @@
-//! The systems and their schedules. `Simulation::tick` runs the tick schedule (one game day), whose
-//! `advancing_date` moves the date on and runs [`OnDay`] for the new day; then
-//! `recording_actions` records the tick's `ActionMessage`s in the `ActionLog`, and `recording_history` adds
-//! the day to each building's `BuildingHistory`.
-
 use bevy_ecs::schedule::ScheduleLabel;
 
 mod advancing_date;
@@ -19,9 +14,5 @@ pub use households::*;
 pub use recording_actions::*;
 pub use recording_history::*;
 
-/// The schedule run every day, after the date has moved on. Add daily systems to it in
-/// `Simulation::new`. It runs `sowing_fields`, `feeding_households`, `staffing_buildings`, `measuring_efficiency`, `renewing_logistics`, `rotting_stockpiles`,
-/// `consuming_resources`, `producing_resources`, `carting_goods`, `assessing_demands`,
-/// `paying_wages` and `shopping_households`, in that order.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct OnDay;

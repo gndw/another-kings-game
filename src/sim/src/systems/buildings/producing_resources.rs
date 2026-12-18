@@ -25,22 +25,15 @@ pub fn producing_resources(
     for (building, of_kind, efficiency, count, staff, cycle, crop, located) in &mut buildings {
         let Ok((produces, season)) = kinds.get(of_kind.0) else { continue };
 
-        // Today's work: the share of its workers it has, as efficient as they are on average.
         let work = staff.share() * efficiency.0;
 
-        // What is ready today: how many of the buildings bring in their output, and the share of it
-        // they yield, which is the share of the full work that was done.
         let mut ready = None;
 
-        // All year round, the buildings take turns: each day those whose turn it is finish a batch.
         if let Some(mut cycle) = cycle {
             cycle.advance(work);
             ready = Some((cycle.due(count.0, 0), cycle.share(0, work)));
         }
 
-        // A crop grows until its harvest date. From then on all of them bring in an equal part of it
-        // each day, and then rest. A day's work cuts as much of a full crop as it is of a full day's: a
-        // poor crop takes less, and what isn't cut is lost.
         if let (Some(mut crop), Some(season)) = (crop, season) {
             if let BuildingCrop::Growing { worked } = *crop {
                 *crop = if season.harvest == date.year_day() {
@@ -60,7 +53,6 @@ pub fn producing_resources(
             }
         }
 
-        // Bring the output into the town's storehouses, which take it even if they are full, and log it.
         if let (Some((buildings, share)), Some(town)) = (ready, stores.town(located.0)) {
             let made: Vec<(Entity, u32)> =
                 produces.0.iter().map(|a| (a.resource, scale(a.amount * buildings, share))).collect();

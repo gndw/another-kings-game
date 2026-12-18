@@ -1,6 +1,5 @@
 .PHONY: run build check install clean
 
-# Shell-agnostic helpers (GNU make on Windows runs recipes in cmd.exe).
 ifeq ($(OS),Windows_NT)
 TOUCH = powershell -NoProfile -Command "(Get-Item '$(1)').LastWriteTime = Get-Date"
 empty :=
@@ -18,16 +17,12 @@ node_modules: package.json src/ui/package.json
 
 install: node_modules
 
-## Run the desktop app in dev mode (Vite + Tauri, hot reload for the UI).
-## `make run STATE=<name>` starts the game from assets/states/<name> instead of the default state.
 run: node_modules
 	node node_modules/@tauri-apps/cli/tauri.js dev --additional-watch-folders ../../assets$(if $(STATE), -- -- --state "$(CURDIR)/assets/states/$(STATE)")
 
-## Build a release bundle
 build: node_modules
 	npm run build
 
-## Compile Rust and typecheck the UI
 check: node_modules
 	cargo build
 	npm run typecheck -w src/ui

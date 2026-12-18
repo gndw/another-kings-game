@@ -1,5 +1,3 @@
-//! Not a system: how systems that move money reach the treasury behind a settlement.
-
 use bevy_ecs::prelude::*;
 use bevy_ecs::system::SystemParam;
 
@@ -14,8 +12,6 @@ pub struct KingdomTreasuries<'w, 's> {
 }
 
 impl KingdomTreasuries<'_, '_> {
-    /// The treasury of the kingdom that holds `settlement`, in its capital's steward's office; `None` if
-    /// no kingdom holds it.
     pub fn of(&mut self, settlement: Entity) -> Option<Mut<'_, BuildingTreasury>> {
         let kingdom = self.kingdoms.get(settlement).ok()?.0;
         let capital = self.capitals.get(kingdom).ok()?.0;

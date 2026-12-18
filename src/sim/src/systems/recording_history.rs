@@ -18,7 +18,6 @@ pub fn recording_history(
         &mut BuildingHistory,
     )>,
 ) {
-    // Add up what each building did today, from today's entries in the action log.
     let mut days: BTreeMap<Entity, BuildingDay> = BTreeMap::new();
     for entry in log.iter().rev().take_while(|e| e.date == *date) {
         let day = days.entry(entry.building).or_default();
@@ -39,12 +38,10 @@ pub fn recording_history(
     for (building, efficiency, logistics, stockpile, mut history) in &mut buildings {
         let mut day = days.remove(&building).unwrap_or_default();
 
-        // How much it handled out of how much it could.
         if let Some(logistics) = logistics {
             day.moved = *logistics;
         }
 
-        // How its stock changed since yesterday.
         if let Some(stockpile) = stockpile {
             for &r in stockpile.0.keys().chain(history.held.keys()) {
                 let change = stockpile.get(r) as i64 - history.held.get(&r).copied().unwrap_or(0) as i64;
@@ -55,7 +52,6 @@ pub fn recording_history(
             history.held = stockpile.0.clone();
         }
 
-        // How well it worked. Keep a year of days.
         day.efficiency = efficiency.map(|e| e.0);
         history.push(day, calendar.year_days() as usize);
     }

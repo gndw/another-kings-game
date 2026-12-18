@@ -21,8 +21,6 @@ pub fn assessing_demands(
     stockpiles: Query<&BuildingStockpile>,
     mut keepers: Query<(&mut BuildingNeeds, &mut BuildingDemands, &mut BuildingReserves, &mut BuildingProvisions)>,
 ) {
-    // How long until the next harvest of each resource that comes by season. While a harvest is coming
-    // in, only until it is all in: saving for the next one starts then.
     let mut until_harvest: BTreeMap<Entity, u32> = BTreeMap::new();
     let mut until_next_harvest: BTreeMap<Entity, u32> = BTreeMap::new();
     for (produces, season) in &seasonal {
@@ -38,8 +36,6 @@ pub fn assessing_demands(
         }
     }
 
-    // What a household buys a day when it spends its wage on the best lifestyle that pays for, by class,
-    // size and wage. It is what towns stock up on, also while their people live worse for lack of it.
     let mut bought: BTreeMap<(Entity, u32, u64), Vec<(Entity, u32)>> = BTreeMap::new();
     let buys = |class: Entity, size: u32, wage: u64| -> Vec<(Entity, u32)> {
         let Ok(of_class) = populations.get(class) else { return Vec::new() };
@@ -52,7 +48,6 @@ pub fn assessing_demands(
     };
 
     for (settlement_buildings, households) in &settlements {
-        // What the town's households buy a day with their wage. Those without a job have none.
         let mut needs = BuildingNeeds::default();
         for household in households.into_iter().flat_map(|h| h.iter()) {
             let Ok((class, size, job)) = shoppers.get(household) else { continue };
@@ -62,8 +57,6 @@ pub fn assessing_demands(
             }
         }
 
-        // Go through the buildings: add what those turned on consume a day to the needs, total what the
-        // storehouses hold, and find the one that keeps the reserves, with its reserve days.
         let mut held: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut keeper = None;
         for building in settlement_buildings.iter() {
@@ -82,23 +75,17 @@ pub fn assessing_demands(
             }
         }
 
-        // A town where nothing keeps them has no reserves and posts no demands.
         let Some((keeper, days)) = keeper else { continue };
         let Ok((mut daily, mut demands, mut reserves, mut provisions)) = keepers.get_mut(keeper) else { continue };
 
-        // The reserve is that many days of the town's needs, and for a resource that comes by season, what must
-        // last until the next harvest.
         let total = needs.total();
         let lasting = |until: &BTreeMap<Entity, u32>| -> BTreeMap<Entity, u32> {
             total.iter().map(|(&r, &n)| (r, n * (days + until.get(&r).copied().unwrap_or(0)))).collect()
         };
         reserves.0 = lasting(&until_harvest);
 
-        // What it needs until the next harvest always lasts until then, also while one comes in: that is kept
-        // indoors first when the storehouses are too full (`overflow`).
         provisions.0 = lasting(&until_next_harvest);
 
-        // It demands whatever it is short of that. Nothing fills it yet.
         demands.0 = reserves
             .0
             .iter()

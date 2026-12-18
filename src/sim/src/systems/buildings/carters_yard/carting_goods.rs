@@ -22,10 +22,8 @@ type Agreements<'w, 's> = Query<
     ),
 >;
 
-/// What was taken out of each town's storehouses today, by (keeper, the town it goes to), then resource.
 type Exports = BTreeMap<(Entity, Entity), BTreeMap<Entity, u32>>;
 
-/// What came into each town's storehouses today, by (keeper, the town it came from): goods and the money paid.
 type Imports = BTreeMap<(Entity, Entity), (BTreeMap<Entity, u32>, u64)>;
 
 pub fn carting_goods(
@@ -48,14 +46,10 @@ pub fn carting_goods(
     let mut delivered: BTreeMap<Entity, u32> = BTreeMap::new();
     let mut unpaid: BTreeSet<Entity> = BTreeSet::new();
 
-    // Whether an export's port holds all it can, so no more is sent to it for now.
     let port_full = |ports: &Query<(&BuildingLogistics, &mut BuildingPortHold)>, agreement: Entity| {
         exports_to.get(agreement).is_ok_and(|e| ports.get(e.0).is_ok_and(|(logistics, hold)| hold.is_full(logistics.capacity)))
     };
 
-    // Every agreement owes another day of goods, up to two round trips of them; where no road leads, nothing. The
-    // port's own town takes its exports to the quay itself (`shipping_exports`), a full port waits, and a one-time
-    // shipment owed all of it from the start.
     for (agreement, from, to, _, rate, mut owed, ..) in &mut agreements {
         if from.0 == to.0 || port_full(&ports, agreement) || onces.contains(agreement) {
             continue;
@@ -63,8 +57,6 @@ pub fn carting_goods(
         owed.0 = routes.days(from.0, to.0).map_or(0, |days| (owed.0 + rate.0).min(AgreementOwed::cap(rate.0, days)));
     }
 
-    // Wagons on the road move on a day. One that gets there unloads what is for that town; out at the far end,
-    // it loads what that town owes its home and turns back.
     for (_, home, capacity, mut cargo, mut trip, mut legs) in &mut wagons {
         let arrived = match &mut *trip {
             WagonTrip::Home => continue,
@@ -79,7 +71,6 @@ pub fn carting_goods(
         let mut deliver = |town: Entity, cargo: &mut WagonCargo| {
             let Some(at) = stores.town(town) else { return };
             for load in std::mem::take(&mut cargo.0) {
-                // Exports go into the port's hold, to be sold overseas.
                 let hold = exports_to.get(load.agreement).ok().and_then(|e| ports.get_mut(e.0).ok());
                 if let (true, Some((_, mut hold))) = (load.to == town, hold) {
                     *hold.0.entry((load.from, load.resource)).or_default() += load.amount;
@@ -95,7 +86,6 @@ pub fn carting_goods(
                     *goods.entry(load.resource).or_default() += load.amount;
                     *paid += money.unwrap_or(0);
                 } else if town == home.0 {
-                    // Goods for elsewhere that came back are stored at home.
                     stores.store(&at, load.resource, load.amount);
                 } else {
                     cargo.0.push(load);
@@ -120,7 +110,6 @@ pub fn carting_goods(
         }
     }
 
-    // How many wagons each yard can send out: as many as it has carters for, if it is on, less those on the road.
     let mut free: BTreeMap<Entity, u32> = BTreeMap::new();
     let mut out: BTreeMap<Entity, u32> = BTreeMap::new();
     for (yard, _, _, _, trip, _) in &wagons {
@@ -132,8 +121,6 @@ pub fn carting_goods(
         *wagons = usable.saturating_sub(out[yard]);
     }
 
-    // Wagons at home set out where a load is worth the trip: their town's exports there, and what that town
-    // owes theirs, to fetch on the way back.
     for (yard, home, capacity, mut cargo, mut trip, _) in &mut wagons {
         if !matches!(*trip, WagonTrip::Home) || free.get(&yard.0).is_none_or(|&n| n == 0) {
             continue;
@@ -147,16 +134,12 @@ pub fn carting_goods(
         *free.get_mut(&yard.0).expect("checked above") -= 1;
     }
 
-    // One-time shipments count what came of them.
     for (&agreement, &came) in &delivered {
         if let Ok(mut once) = onces.get_mut(agreement) {
             once.delivered += came;
         }
     }
 
-    // Each agreement records what came in today, and why it falls behind if it does: more than a round trip
-    // of goods owed means the goods or the wagons are missing; for a one-time shipment, anything owed that no wagon
-    // took on.
     for (agreement, from, to, good, rate, owed, mut deliveries, mut shortfall) in &mut agreements {
         if from.0 == to.0 {
             continue;
@@ -181,7 +164,6 @@ pub fn carting_goods(
         };
     }
 
-    // Log what each town sent and got, one entry for each other town.
     for ((keeper, to), goods) in exports {
         if let Some(message) = ActionMessage::of(keeper, goods, |goods| Action::Exported { goods, to }) {
             log.write(message);
@@ -194,11 +176,7 @@ pub fn carting_goods(
     }
 }
 
-/// Where a wagon from `home` is best sent today, and how many days away it is: the town it can carry the most
-/// to and back from, if that fills it, or if enough is owed for a round trip (any of a one-time shipment). `None` if no
-/// trip is worth it.
 fn best_trip(routes: &Routes, stores: &KingdomStores, agreements: &Agreements, onces: &Query<&mut AgreementOnce>, home: &Town, capacity: u32) -> Option<(Entity, u32)> {
-    // What could go each way, what is owed and what is agreed a day, by the other town.
     #[derive(Default)]
     struct Trip {
         there: u32,
@@ -215,7 +193,6 @@ fn best_trip(routes: &Routes, stores: &KingdomStores, agreements: &Agreements, o
         };
         let trip = trips.entry(other).or_default();
         trip.owed += owed.0;
-        // A one-time shipment is worth a trip for whatever is left of it.
         if !onces.contains(agreement) {
             trip.rate += rate.0;
         }
@@ -228,7 +205,6 @@ fn best_trip(routes: &Routes, stores: &KingdomStores, agreements: &Agreements, o
         if leaving { trip.there += can } else { trip.back += can }
     }
 
-    // A full wagon is always worth it; a part-full one once a round trip's worth is owed.
     trips
         .into_iter()
         .filter_map(|(other, t)| {
@@ -241,9 +217,6 @@ fn best_trip(routes: &Routes, stores: &KingdomStores, agreements: &Agreements, o
         .map(|(_, other, days)| (other, days))
 }
 
-/// Load a wagon at `town` with what it owes `to`: first what the wagon set out to fetch, `fetch` (agreement and
-/// amount; what isn't there is owed again), then whatever else is owed, the most owed first, as far as `capacity`
-/// and what the town can spare allow. Returns all it carries.
 fn load(
     stores: &mut KingdomStores,
     agreements: &mut Agreements,
@@ -264,14 +237,12 @@ fn load(
         took
     };
 
-    // What it came to fetch; what the town can't give now is owed again.
     for &(agreement, amount) in fetch {
         let Ok((_, _, _, good, _, mut owed, ..)) = agreements.get_mut(agreement) else { continue };
         let took = take(stores, agreement, good.0, amount, cargo);
         owed.0 += amount - took;
     }
 
-    // Then the rest of what is owed, the most first.
     let mut owing: Vec<(Entity, Entity, u32)> = agreements
         .iter()
         .filter(|(_, from, t, _, _, owed, ..)| from.0 == town.settlement && t.0 == to && owed.0 > 0)
@@ -287,8 +258,6 @@ fn load(
     cargo.total()
 }
 
-/// What a wagon setting out to `there` will fetch for its home `to`, the most owed first, as far as `capacity` and
-/// what `there` can spare today allow. It is no longer owed, so no other wagon sets out for it too.
 fn plan_fetch(stores: &KingdomStores, agreements: &mut Agreements, there: &Town, to: Entity, capacity: u32) -> Vec<(Entity, u32)> {
     let mut owing: Vec<(Entity, Entity, u32)> = agreements
         .iter()
@@ -316,15 +285,12 @@ fn plan_fetch(stores: &KingdomStores, agreements: &mut Agreements, there: &Town,
     fetch
 }
 
-/// The receiving kingdom pays the sending one for `load`, at its price, if they are two kingdoms; returns what was
-/// paid (0 within a kingdom, or where either town has no kingdom), or `None` if it couldn't pay.
 fn pay(coinage: &Coinage, kingdoms: &Query<&SettlementKingdom>, prices: &Query<&ResourcePrice>, treasuries: &mut KingdomTreasuries, load: &WagonLoad) -> Option<u64> {
     let (Ok(buyer), Ok(seller)) = (kingdoms.get(load.to), kingdoms.get(load.from)) else { return Some(0) };
     if buyer.0 == seller.0 || treasuries.of(load.from).is_none() {
         return Some(0);
     }
 
-    // Paid in full or not at all, like wages.
     let sum = prices.get(load.resource).map_or(0, |p| p.0) * load.amount as u64;
     let coins = coinage.pay(&mut treasuries.of(load.to)?.0, sum)?;
     if let Some(mut treasury) = treasuries.of(load.from) {

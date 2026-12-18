@@ -4,7 +4,7 @@ A grand-strategy simulation (Crusader Kings-like): the simulation runs in Rust o
 
 This file holds only what we agreed on: conventions, decisions and workflow. Add to this file only a new convention or decision, never game content.
 
-- **Code comments only in `src/sim/src/systems/`.** Write none anywhere else: not in other Rust files, the UI, CSS or the RON files in `assets/`.
+- **No code comments anywhere.** Write none: not in Rust (`//`, `///` or `//!`), the UI, CSS or the RON files in `assets/`. Name things so the code reads without them.
 
 ## Layout
 
@@ -20,7 +20,6 @@ This file holds only what we agreed on: conventions, decisions and workflow. Add
 - **One file each:** one entity per file in `components/`, one system per file in `systems/` named for what it does, one view per file in `view/`.
 - **Where systems go:** one that handles one kind of building in `buildings/<kind>/`, one for buildings of any kind straight in `buildings/`, one for households in `households/`, and what several systems share (`SystemParam`s) in `helper/`; only what concerns the whole simulation stays in `systems/` itself. Every `mod.rs` re-exports its files, so use them all as `crate::systems::…`, whatever their folder.
 - **Daily systems** are added to `OnDay` in `Simulation::new`. What is worked out daily but needed (or shown) on day 1 also runs once there before the first tick, if it moves no goods.
-- **Comments in systems** (the only place for comments) go inside the function, not above it: 1 or 2 lines on each code block saying what it does, with a blank line between blocks.
 - **Ids:** stable string ids (`KingdomId`, `LandId`, `SettlementId`, `GroundId`, `ResourceId`, `BuildingKindId`) are what the UI and the map files use. Never expose `Entity` to the UI.
 - **Money** is never a fraction: a sum is a whole number of the smallest coin. Use `Coinage` for anything that moves it.
 - **Goods** in storehouses are looked into and moved through `KingdomStores`.

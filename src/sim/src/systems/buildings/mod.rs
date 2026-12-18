@@ -1,5 +1,3 @@
-//! The systems of buildings: those of any kind here, those of one kind in its folder.
-
 mod carters_yard;
 mod consuming_resources;
 mod farm;

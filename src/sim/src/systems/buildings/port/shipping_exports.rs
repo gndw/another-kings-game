@@ -27,8 +27,6 @@ pub fn shipping_exports(
     mut treasuries: KingdomTreasuries,
     mut log: MessageWriter<ActionMessage>,
 ) {
-    // The port's own town needs no wagons: its exports go from its storehouses to the quay each day, as far as it can
-    // spare them and the hold has room; a one-time shipment, as much of what is left as it can.
     let mut exported: BTreeMap<(Entity, Entity), BTreeMap<Entity, u32>> = BTreeMap::new();
     for (from, to, good, rate, export, mut owed, mut deliveries, mut shortfall, mut once) in &mut agreements {
         if from.0 != to.0 {
@@ -56,8 +54,6 @@ pub fn shipping_exports(
         };
     }
 
-    // Merchants buy what the port holds, as much as it can ship today, a like share of each lot. Each lot is paid
-    // for at the port's share of its price, to the treasury of the kingdom that exported it.
     for (port, of_kind, mut logistics, mut hold) in &mut ports {
         let total = hold.total();
         if total == 0 {
@@ -89,7 +85,6 @@ pub fn shipping_exports(
         }
     }
 
-    // Log what the port's own town took to the quay.
     for ((keeper, to), goods) in exported {
         if let Some(message) = ActionMessage::of(keeper, goods, |goods| Action::Exported { goods, to }) {
             log.write(message);
