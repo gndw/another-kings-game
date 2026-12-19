@@ -88,7 +88,8 @@ impl Simulation {
 
     pub fn set_town_rules(&mut self, settlement_id: &str, resource_id: &str, rules: &[RuleView]) -> bool {
         let (Some(settlement), Some(resource)) = (self.settlement(settlement_id), self.resource(resource_id)) else { return false };
-        let Some(rules) = self.stock_rules(rules) else { return false };
+        let Some(mut rules) = self.stock_rules(rules) else { return false };
+        components::StockRule::untangle(&mut rules);
         let mut own = self.world.get::<components::SettlementRules>(settlement).cloned().unwrap_or_default();
         own.0.insert(resource, rules);
         self.world.entity_mut(settlement).insert(own);
@@ -121,14 +122,29 @@ impl Simulation {
             .iter()
             .map(|r| {
                 Some(match r {
-                    RuleView::Reserve { days, import } => components::StockRule::Reserve { days: (*days).clamp(1, max), import: *import },
-                    RuleView::SupplyTown { town } => components::StockRule::SupplyTown(self.settlement(town)?),
-                    RuleView::SupplyKingdom => components::StockRule::SupplyKingdom,
-                    RuleView::SellToPartners => components::StockRule::SellToPartners,
-                    RuleView::Export => components::StockRule::Export,
+                    RuleView::Reserve { days, import_from, buy_from, buy_at } => components::StockRule::Reserve {
+                        days: (*days).clamp(1, max),
+                        import_from: self.settlements(import_from)?,
+                        buy_from: self.settlements(buy_from)?,
+                        buy_at: self.settlements(buy_at)?,
+                    },
+                    RuleView::SupplyTown { towns } => components::StockRule::SupplyTown(self.settlements(towns)?),
+                    RuleView::SellToTown { towns } => components::StockRule::SellToTown(self.settlements(towns)?),
+                    RuleView::Export { towns } => components::StockRule::Export(self.settlements(towns)?),
                 })
             })
             .collect()
+    }
+
+    fn settlements(&mut self, ids: &[String]) -> Option<Vec<Entity>> {
+        let mut towns = Vec::new();
+        for id in ids {
+            let town = self.settlement(id)?;
+            if !towns.contains(&town) {
+                towns.push(town);
+            }
+        }
+        Some(towns)
     }
 
     fn settlement(&mut self, settlement_id: &str) -> Option<Entity> {

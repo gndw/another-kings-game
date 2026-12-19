@@ -1,18 +1,20 @@
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from "lucide-react";
 import { Button } from "@/parts/core/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/parts/core/components/ui/select";
-import type { RuleView, TownRefView } from "@/types";
+import type { RuleChoicesView, RuleView } from "@/types";
 import { formatNumber } from "@/utils/format";
-import { ruleDescription, ruleTitle, type RuleSummary } from "@/utils/rules";
+import { ruleDescription, ruleTitle, townLists, type RuleSummary } from "@/utils/rules";
 import NumberStepper from "../NumberStepper/NumberStepper";
 import HoverInfo from "../HoverInfo/HoverInfo";
+import TownPicker from "../TownPicker/TownPicker";
 import WarningText from "../WarningText/WarningText";
 
 interface RuleCardProps {
   position: number;
   rule: RuleView;
+  rules: RuleView[];
+  links?: boolean[][];
   summary: RuleSummary | null;
-  towns: TownRefView[];
+  choices: RuleChoicesView;
   maxDays: number;
   period: string;
   editable: boolean;
@@ -40,43 +42,19 @@ const describe = (rule: RuleView, s: RuleSummary, period: string): string[] => {
   ];
 };
 
-const RuleCard = ({ position, rule, summary, towns, maxDays, period, editable, isFirst, isLast, onChange, onMoveUp, onMoveDown, onRemove, onEditing }: RuleCardProps) => {
+const RuleCard = ({ position, rule, rules, links, summary, choices, maxDays, period, editable, isFirst, isLast, onChange, onMoveUp, onMoveDown, onRemove, onEditing }: RuleCardProps) => {
 
   return (
     <div className={`flex flex-col gap-1.5 rounded-sm border p-2 ${editable ? "" : "opacity-60"}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h4 className="font-semibold">
           <span className="mr-2 text-muted-foreground tabular-nums">{position}</span>
-          {ruleTitle(rule, towns)}
+          {ruleTitle(rule)}
         </h4>
         {editable && (
           <div className="flex items-center gap-1">
             {rule.kind === "reserve" && (
-              <>
-                <NumberStepper label="Reserve days" value={rule.days} min={1} max={maxDays} unit="days" onChange={(days) => onChange({ ...rule, days })} onEditing={onEditing} />
-                <Button
-                  variant={rule.import ? "secondary" : "outline"}
-                  size="xs"
-                  className="text-xs"
-                  aria-pressed={rule.import}
-                  title="Import what it is short of, from the kingdom's towns, partners or a port"
-                  onClick={() => onChange({ ...rule, import: !rule.import })}
-                >
-                  {rule.import ? "imports if short" : "no imports"}
-                </Button>
-              </>
-            )}
-            {rule.kind === "supplyTown" && (
-              <Select value={rule.town} onValueChange={(town) => onChange({ ...rule, town })} onOpenChange={onEditing}>
-                <SelectTrigger size="sm" className="w-36 text-xs" aria-label="Town to supply">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent position="popper">
-                  {towns.map((t) => (
-                    <SelectItem key={t.id} value={t.id} className="text-xs">{t.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <NumberStepper label="Reserve days" value={rule.days} min={1} max={maxDays} unit="days" onChange={(days) => onChange({ ...rule, days })} onEditing={onEditing} />
             )}
             <Button variant="ghost" size="icon-xs" disabled={isFirst} title="Move up" aria-label="Move up" onClick={onMoveUp}>
               <ArrowUpIcon />
@@ -91,6 +69,24 @@ const RuleCard = ({ position, rule, summary, towns, maxDays, period, editable, i
         )}
       </div>
       <p className="text-[11px] leading-snug text-muted-foreground">{ruleDescription(rule)}</p>
+      {townLists(rule, rules, choices).map((list, k) => (
+        <div key={list.label} className="flex flex-col gap-1">
+          <h5 className="text-[11px] text-muted-foreground">{list.label}, top first</h5>
+          <TownPicker
+            label={list.label}
+            picked={list.picked}
+            choices={list.choices}
+            blocked={list.blocked}
+            answers={links?.[k]?.length === list.picked.length ? links[k] : undefined}
+            answered={list.answered}
+            unanswered={list.unanswered}
+            editable={editable}
+            emptyText={list.empty}
+            onChange={(towns) => onChange(list.change(towns))}
+            onEditing={onEditing}
+          />
+        </div>
+      ))}
       {summary && (
         <div className="flex flex-col gap-0.5 tabular-nums">
           {describe(rule, summary, period).map((line) => (

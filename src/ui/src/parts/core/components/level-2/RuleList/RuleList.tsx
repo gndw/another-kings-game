@@ -1,12 +1,13 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/parts/core/components/ui/select";
-import type { RuleKind, RuleView, TownRefView } from "@/types";
+import type { RuleChoicesView, RuleKind, RuleView } from "@/types";
 import { newRule, RULE_KINDS, type RuleSummary } from "@/utils/rules";
 import RuleCard from "../../level-1/RuleCard/RuleCard";
 
 interface RuleListProps {
   rules: RuleView[];
+  links?: boolean[][][];
   summaries: (RuleSummary | null)[];
-  towns: TownRefView[];
+  choices: RuleChoicesView;
   maxDays: number;
   period: string;
   editable: boolean;
@@ -14,7 +15,7 @@ interface RuleListProps {
   onEditing?: (isEditing: boolean) => void;
 }
 
-const RuleList = ({ rules, summaries, towns, maxDays, period, editable, onChange, onEditing }: RuleListProps) => {
+const RuleList = ({ rules, links, summaries, choices, maxDays, period, editable, onChange, onEditing }: RuleListProps) => {
 
   const swap = (i: number, j: number) => {
     const next = [...rules];
@@ -23,7 +24,7 @@ const RuleList = ({ rules, summaries, towns, maxDays, period, editable, onChange
   };
 
   const add = (kind: RuleKind) => {
-    const rule = newRule(kind, towns);
+    const rule = newRule(kind, choices);
     if (rule) onChange([...rules, rule]);
   };
 
@@ -35,8 +36,10 @@ const RuleList = ({ rules, summaries, towns, maxDays, period, editable, onChange
           key={`${i}-${rule.kind}`}
           position={i + 1}
           rule={rule}
+          rules={rules}
+          links={links?.[i]}
           summary={summaries[i] ?? null}
-          towns={towns}
+          choices={choices}
           maxDays={maxDays}
           period={period}
           editable={editable}

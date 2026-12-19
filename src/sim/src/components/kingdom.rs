@@ -34,18 +34,37 @@ impl KingdomSettlements {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StockRule {
-    Reserve { days: u32, import: bool },
-    SupplyTown(Entity),
-    SupplyKingdom,
-    SellToPartners,
-    Export,
+    Reserve { days: u32, import_from: Vec<Entity>, buy_from: Vec<Entity>, buy_at: Vec<Entity> },
+    SupplyTown(Vec<Entity>),
+    SellToTown(Vec<Entity>),
+    Export(Vec<Entity>),
 }
 
 impl StockRule {
-    pub fn imports(rules: &[StockRule]) -> bool {
-        rules.iter().any(|r| matches!(r, StockRule::Reserve { import: true, .. }))
+    pub fn gives_to(&self) -> &[Entity] {
+        match self {
+            StockRule::Reserve { .. } => &[],
+            StockRule::SupplyTown(towns) | StockRule::SellToTown(towns) | StockRule::Export(towns) => towns,
+        }
+    }
+
+    pub fn untangle(rules: &mut [StockRule]) {
+        let (mut imported, mut bought) = (Vec::new(), Vec::new());
+        for rule in rules.iter() {
+            if let StockRule::Reserve { import_from, buy_from, .. } = rule {
+                imported.extend(import_from.iter().copied());
+                bought.extend(buy_from.iter().copied());
+            }
+        }
+        for rule in rules.iter_mut() {
+            match rule {
+                StockRule::SupplyTown(towns) => towns.retain(|t| !imported.contains(t)),
+                StockRule::SellToTown(towns) => towns.retain(|t| !bought.contains(t)),
+                _ => {}
+            }
+        }
     }
 
     pub fn reserve_days(rules: &[StockRule]) -> Option<u32> {

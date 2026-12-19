@@ -222,7 +222,7 @@ fn plan_fetch(stores: &KingdomStores, ports: &Ports, orders: &mut Orders, there:
     for (order, wanted) in owing {
         let pile = match order.give {
             Give::Landed(port) => (Give::Landed(port), order.resource),
-            _ => (Give::Kingdom, order.resource),
+            _ => (Give::Supply, order.resource),
         };
         let left = left.entry(pile).or_insert_with(|| available(stores, ports, &order));
         let amount = wanted.min(room).min(*left);

@@ -122,14 +122,28 @@ pub struct ResourceDef {
 
 #[derive(Debug, Clone, Deserialize)]
 pub enum RuleDef {
-    Reserve { days: u32, import: bool },
-    SupplyTown(String),
-    SupplyKingdom,
-    SellToPartners,
-    Export,
+    Reserve {
+        days: u32,
+        #[serde(default)]
+        import_from: Vec<String>,
+        #[serde(default)]
+        buy_from: Vec<String>,
+        #[serde(default)]
+        buy_at: Vec<String>,
+    },
+    SupplyTown(Vec<String>),
+    SellToTown(Vec<String>),
+    Export(Vec<String>),
 }
 
 pub type RulesDef = BTreeMap<String, Vec<RuleDef>>;
+
+#[derive(Debug, Clone, Copy)]
+enum Wants {
+    Own,
+    Foreign,
+    Port,
+}
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct PopulationDef {
@@ -986,25 +1000,69 @@ impl DataDef {
         }
 
         let year = calendar.year_days();
-        let check_rules = |problems: &mut Vec<String>, what: &str, rules: &[RuleDef]| {
+        let kingdom_of = |id: &str| {
+            let land = settlements_by_id.get(id).map(|s| s.land.as_str())?;
+            self.kingdoms.iter().find(|k| k.lands.iter().any(|l| l == land)).map(|k| k.id.as_str())
+        };
+        let has_port = |id: &str| {
+            settlements_by_id.get(id).is_some_and(|s| {
+                s.buildings.iter().any(|b| self.buildings.iter().any(|k| k.id == b.kind && k.kind == BuildingType::Port))
+            })
+        };
+        let check_rules = |problems: &mut Vec<String>, what: &str, town: &str, rules: &[RuleDef]| {
             for rule in rules {
-                match rule {
-                    RuleDef::Reserve { days, .. } if *days == 0 || *days > year => {
-                        problems.push(format!("{what} has a reserve of {days} days; it must be from 1 to {year}"))
+                let lists: Vec<(&Vec<String>, &str, Wants)> = match rule {
+                    RuleDef::Reserve { import_from, buy_from, buy_at, .. } => {
+                        vec![(import_from, "imports from", Wants::Own), (buy_from, "buys from", Wants::Foreign), (buy_at, "buys overseas at", Wants::Port)]
                     }
-                    RuleDef::SupplyTown(town) if !settlements_by_id.contains_key(town.as_str()) => {
-                        problems.push(format!("{what} supplies unknown settlement `{town}`"))
+                    RuleDef::SupplyTown(towns) => vec![(towns, "supplies", Wants::Own)],
+                    RuleDef::SellToTown(towns) => vec![(towns, "sells to", Wants::Foreign)],
+                    RuleDef::Export(towns) => vec![(towns, "exports through", Wants::Port)],
+                };
+                if let RuleDef::Reserve { days, .. } = rule
+                    && (*days == 0 || *days > year)
+                {
+                    problems.push(format!("{what} has a reserve of {days} days; it must be from 1 to {year}"));
+                }
+                for (towns, verb, wants) in lists {
+                    for other in towns {
+                        let other = other.as_str();
+                        if !settlements_by_id.contains_key(other) {
+                            problems.push(format!("{what} {verb} unknown settlement `{other}`"));
+                            continue;
+                        }
+                        let same = kingdom_of(other) == kingdom_of(town);
+                        let problem = match wants {
+                            Wants::Own if other == town => Some("itself"),
+                            Wants::Own if !same => Some("a town of another kingdom"),
+                            Wants::Foreign if same => Some("a town of its own kingdom"),
+                            Wants::Port if !has_port(other) => Some("a town with no port"),
+                            _ => None,
+                        };
+                        if let Some(problem) = problem {
+                            problems.push(format!("{what} {verb} `{other}`, {problem}"));
+                        }
                     }
-                    _ => {}
                 }
             }
         };
-        let check_rule_map = |problems: &mut Vec<String>, what: &str, rules: &RulesDef| {
+        let check_rule_map = |problems: &mut Vec<String>, what: &str, town: &str, rules: &RulesDef| {
             for (resource, list) in rules {
                 if !resource_ids.contains(resource.as_str()) {
                     problems.push(format!("{what} has rules for unknown resource `{resource}`"));
                 }
-                check_rules(problems, &format!("{what} `{resource}`"), list);
+                check_rules(problems, &format!("{what} `{resource}`"), town, list);
+                let named = |pick: fn(&RuleDef) -> Option<&Vec<String>>| -> Vec<&str> { list.iter().filter_map(pick).flatten().map(|t| t.as_str()).collect() };
+                let imported = named(|r| if let RuleDef::Reserve { import_from, .. } = r { Some(import_from) } else { None });
+                let bought = named(|r| if let RuleDef::Reserve { buy_from, .. } = r { Some(buy_from) } else { None });
+                let supplied = named(|r| if let RuleDef::SupplyTown(t) = r { Some(t) } else { None });
+                let sold = named(|r| if let RuleDef::SellToTown(t) = r { Some(t) } else { None });
+                for t in supplied.iter().filter(|t| imported.contains(t)) {
+                    problems.push(format!("{what} `{resource}` both imports from and supplies `{t}`; it may only do one"));
+                }
+                for t in sold.iter().filter(|t| bought.contains(t)) {
+                    problems.push(format!("{what} `{resource}` both buys from and sells to `{t}`; it may only do one"));
+                }
             }
         };
         for k in &self.kingdoms {
@@ -1020,7 +1078,7 @@ impl DataDef {
                 if !self.buildings.iter().any(|k| k.id == b.kind && k.kind == BuildingType::Trade) {
                     problems.push(format!("{what} has trade rules; only a Trade building takes them"));
                 }
-                check_rule_map(&mut problems, &what, &b.rules);
+                check_rule_map(&mut problems, &what, &s.id, &b.rules);
             }
         }
 
@@ -1356,12 +1414,14 @@ impl DataDef {
                 world.entity_mut(settlement_entities[s.id.as_str()]).insert(SettlementKingdom(kingdom));
             }
         }
+        let towns = |ids: &[String]| -> Vec<Entity> { ids.iter().map(|id| settlement_entities[id.as_str()]).collect() };
         let rule = |r: &RuleDef| match r {
-            RuleDef::Reserve { days, import } => StockRule::Reserve { days: *days, import: *import },
-            RuleDef::SupplyTown(town) => StockRule::SupplyTown(settlement_entities[town.as_str()]),
-            RuleDef::SupplyKingdom => StockRule::SupplyKingdom,
-            RuleDef::SellToPartners => StockRule::SellToPartners,
-            RuleDef::Export => StockRule::Export,
+            RuleDef::Reserve { days, import_from, buy_from, buy_at } => {
+                StockRule::Reserve { days: *days, import_from: towns(import_from), buy_from: towns(buy_from), buy_at: towns(buy_at) }
+            }
+            RuleDef::SupplyTown(ids) => StockRule::SupplyTown(towns(ids)),
+            RuleDef::SellToTown(ids) => StockRule::SellToTown(towns(ids)),
+            RuleDef::Export(ids) => StockRule::Export(towns(ids)),
         };
         let rule_map = |rules: &RulesDef| -> BTreeMap<Entity, Vec<StockRule>> {
             rules.iter().map(|(id, list)| (resource_entity[id.as_str()], list.iter().map(rule).collect())).collect()

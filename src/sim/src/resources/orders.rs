@@ -4,9 +4,8 @@ use bevy_ecs::prelude::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Give {
-    Town(Entity),
-    Kingdom,
-    Partners,
+    Supply,
+    Sell,
     Export(Entity),
     Overseas(Entity),
     Landed(Entity),

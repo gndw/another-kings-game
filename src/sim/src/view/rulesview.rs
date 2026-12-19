@@ -10,11 +10,28 @@ use crate::resources::Give;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum RuleView {
-    Reserve { days: u32, import: bool },
-    SupplyTown { town: String },
-    SupplyKingdom,
-    SellToPartners,
-    Export,
+    #[serde(rename_all = "camelCase")]
+    Reserve { days: u32, import_from: Vec<String>, buy_from: Vec<String>, buy_at: Vec<String> },
+    SupplyTown { towns: Vec<String> },
+    SellToTown { towns: Vec<String> },
+    Export { towns: Vec<String> },
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TownChoiceView {
+    pub id: String,
+    pub name: String,
+    pub kingdom: String,
+    pub port: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuleChoicesView {
+    pub own_towns: Vec<TownChoiceView>,
+    pub foreign_towns: Vec<TownChoiceView>,
+    pub ports: Vec<TownChoiceView>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -62,8 +79,9 @@ pub struct TownRulesView {
     pub reserve: u32,
     pub trades: bool,
     pub short: bool,
-    pub supply_targets: Vec<TownRefView>,
+    pub choices: RuleChoicesView,
     pub rules: Vec<RuleView>,
+    pub links: Vec<Vec<Vec<bool>>>,
     pub outcomes: Vec<RuleOutcomeView>,
 }
 
@@ -81,12 +99,14 @@ pub struct RuleOutcomeView {
 
 impl RuleView {
     pub fn of(world: &World, rule: &StockRule) -> Option<Self> {
-        Some(match *rule {
-            StockRule::Reserve { days, import } => RuleView::Reserve { days, import },
-            StockRule::SupplyTown(town) => RuleView::SupplyTown { town: world.get::<SettlementId>(town)?.0.clone() },
-            StockRule::SupplyKingdom => RuleView::SupplyKingdom,
-            StockRule::SellToPartners => RuleView::SellToPartners,
-            StockRule::Export => RuleView::Export,
+        let ids = |towns: &[Entity]| towns.iter().map(|&t| world.get::<SettlementId>(t).map(|id| id.0.clone())).collect::<Option<Vec<_>>>();
+        Some(match rule {
+            StockRule::Reserve { days, import_from, buy_from, buy_at } => {
+                RuleView::Reserve { days: *days, import_from: ids(import_from)?, buy_from: ids(buy_from)?, buy_at: ids(buy_at)? }
+            }
+            StockRule::SupplyTown(towns) => RuleView::SupplyTown { towns: ids(towns)? },
+            StockRule::SellToTown(towns) => RuleView::SellToTown { towns: ids(towns)? },
+            StockRule::Export(towns) => RuleView::Export { towns: ids(towns)? },
         })
     }
 
@@ -99,23 +119,78 @@ pub fn shortfall_name(short: TradeShortfall) -> &'static str {
     match short {
         TradeShortfall::None => "none",
         TradeShortfall::NoTradingHall => "noTradingHall",
-        TradeShortfall::ImportOff => "importOff",
+        TradeShortfall::NoTowns => "noTowns",
         TradeShortfall::NoSource => "noSource",
         TradeShortfall::CantPay => "cantPay",
         TradeShortfall::NoSurplus => "noSurplus",
         TradeShortfall::NobodyShort => "nobodyShort",
+        TradeShortfall::NoPact => "noPact",
         TradeShortfall::NoPort => "noPort",
         TradeShortfall::PortFull => "portFull",
     }
 }
 
-fn gives(rule: &StockRule, give: &Give) -> bool {
-    match (rule, give) {
-        (StockRule::SupplyTown(a), Give::Town(b)) => a == b,
-        (StockRule::SupplyKingdom, Give::Kingdom) => true,
-        (StockRule::SellToPartners, Give::Partners) => true,
-        (StockRule::Export, Give::Export(_)) => true,
-        _ => false,
+fn gives(rule: &StockRule, to: Entity, give: &Give) -> bool {
+    let kind = matches!(
+        (rule, give),
+        (StockRule::SupplyTown(_), Give::Supply) | (StockRule::SellToTown(_), Give::Sell) | (StockRule::Export(_), Give::Export(_))
+    );
+    kind && rule.gives_to().contains(&to)
+}
+
+fn supplies(rule: &StockRule) -> Option<&Vec<Entity>> {
+    if let StockRule::SupplyTown(towns) = rule { Some(towns) } else { None }
+}
+
+fn sells(rule: &StockRule) -> Option<&Vec<Entity>> {
+    if let StockRule::SellToTown(towns) = rule { Some(towns) } else { None }
+}
+
+fn imports(rule: &StockRule) -> Option<&Vec<Entity>> {
+    if let StockRule::Reserve { import_from, .. } = rule { Some(import_from) } else { None }
+}
+
+fn buys(rule: &StockRule) -> Option<&Vec<Entity>> {
+    if let StockRule::Reserve { buy_from, .. } = rule { Some(buy_from) } else { None }
+}
+
+fn rule_links(world: &World, town: Entity, resource: Entity, rules: &[StockRule]) -> Vec<Vec<Vec<bool>>> {
+    let back = |other: Entity, pick: fn(&StockRule) -> Option<&Vec<Entity>>| {
+        world.get::<SettlementRules>(other).and_then(|r| r.0.get(&resource)).is_some_and(|list| list.iter().filter_map(pick).any(|t| t.contains(&town)))
+    };
+    let answered = |towns: &[Entity], pick: fn(&StockRule) -> Option<&Vec<Entity>>| towns.iter().map(|&t| back(t, pick)).collect::<Vec<_>>();
+    rules
+        .iter()
+        .map(|rule| match rule {
+            StockRule::Reserve { import_from, buy_from, buy_at, .. } => vec![answered(import_from, supplies), answered(buy_from, sells), vec![true; buy_at.len()]],
+            StockRule::SupplyTown(towns) => vec![answered(towns, imports)],
+            StockRule::SellToTown(towns) => vec![answered(towns, buys)],
+            StockRule::Export(towns) => vec![vec![true; towns.len()]],
+        })
+        .collect()
+}
+
+fn has_port(world: &World, settlement: Entity) -> bool {
+    world.get::<SettlementBuildings>(settlement).into_iter().flat_map(|bs| bs.iter()).any(|b| world.get::<BuildingPortHold>(b).is_some())
+}
+
+fn rule_choices(world: &World, town: Entity, everyone: &[Entity]) -> RuleChoicesView {
+    let kingdom_of = |t: Entity| world.get::<SettlementKingdom>(t).map(|k| k.0);
+    let ours = |t: Entity| kingdom_of(t).is_some() && kingdom_of(t) == kingdom_of(town);
+    let mut all: Vec<(Entity, TownChoiceView)> = everyone
+        .iter()
+        .filter_map(|&t| {
+            let tref = TownRefView::of(world, t)?;
+            let kingdom = kingdom_of(t).and_then(|k| world.get::<KingdomName>(k)).map_or(String::new(), |n| n.0.clone());
+            Some((t, TownChoiceView { id: tref.id, name: tref.name, kingdom, port: has_port(world, t) }))
+        })
+        .collect();
+    all.sort_by(|(a, x), (b, y)| (!ours(*a), &x.kingdom, &x.name).cmp(&(!ours(*b), &y.kingdom, &y.name)));
+    let pick = |keep: &dyn Fn(Entity, &TownChoiceView) -> bool| all.iter().filter(|(t, c)| keep(*t, c)).map(|(_, c)| c.clone()).collect();
+    RuleChoicesView {
+        own_towns: pick(&|t, _| t != town && ours(t)),
+        foreign_towns: pick(&|t, _| !ours(t)),
+        ports: pick(&|_, c| c.port),
     }
 }
 
@@ -191,8 +266,8 @@ impl TownRulesView {
                         received.0 += amount.goods;
                         received.1 += amount.money;
                     }
-                    TradeFlow::Sent { give, .. } => {
-                        if let Some(i) = rules.iter().position(|rule| gives(rule, &give)) {
+                    TradeFlow::Sent { to, give } => {
+                        if let Some(i) = rules.iter().position(|rule| gives(rule, to, &give)) {
                             let s = sent.entry(i).or_default();
                             s.0 += amount.goods;
                             s.1 += amount.money;
@@ -221,15 +296,6 @@ impl TownRulesView {
                 }
             })
             .collect();
-        let kingdom = world.get::<SettlementKingdom>(town).map(|k| k.0);
-        let mut supply_targets: Vec<TownRefView> = kingdom
-            .and_then(|k| world.get::<KingdomSettlements>(k))
-            .into_iter()
-            .flat_map(|s| s.settlements().iter().copied())
-            .filter(|&t| t != town)
-            .filter_map(|t| TownRefView::of(world, t))
-            .collect();
-        supply_targets.sort_by(|a, b| a.name.cmp(&b.name));
         Some(TownRulesView {
             id: tref.id,
             name: tref.name,
@@ -241,11 +307,16 @@ impl TownRulesView {
             reserve: keeper(world, town).and_then(|k| world.get::<BuildingReserves>(k)).and_then(|r| r.0.get(&resource).copied()).unwrap_or(0),
             trades: town_trades(world, town),
             short: town_short(world, town, resource),
-            supply_targets,
+            choices: rule_choices(world, town, &all_settlements(world)),
             rules: RuleView::list(world, &rules),
+            links: rule_links(world, town, resource, &rules),
             outcomes,
         })
     }
+}
+
+fn all_settlements(world: &World) -> Vec<Entity> {
+    world.iter_entities().filter(|e| e.contains::<SettlementId>()).map(|e| e.id()).collect()
 }
 
 fn sorted_resources(world: &mut World) -> Vec<Entity> {

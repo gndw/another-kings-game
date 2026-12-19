@@ -44,8 +44,9 @@ const TradeRulesContainer = ({ settlementId, onEditing }: TradeRulesContainerPro
       </div>
       <RuleList
         rules={good.rules}
+        links={good.links}
         summaries={good.rules.map((_, i) => summarize([good], i))}
-        towns={good.supplyTargets}
+        choices={good.choices}
         maxDays={view.maxDays}
         period={period}
         editable

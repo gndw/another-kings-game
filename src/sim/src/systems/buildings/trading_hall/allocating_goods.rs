@@ -8,11 +8,13 @@ use crate::systems::{HarvestDays, KingdomStores, KingdomTreasuries, TownRules};
 
 const ORDER_DAYS: u32 = 5;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 struct Request {
     wanted: u32,
     ordered: u32,
     unpaid: bool,
+    sources: Vec<Entity>,
+    ports: Vec<Entity>,
 }
 
 impl Request {
@@ -72,21 +74,25 @@ pub fn allocating_goods(
             *promised.entry((order.from, order.resource)).or_default() += n;
         }
     }
-    let mut all_ports = Vec::new();
+    let mut port_at: BTreeMap<Entity, Port> = BTreeMap::new();
     let mut port_room: BTreeMap<Entity, u32> = BTreeMap::new();
     for (port, at, of_kind, logistics, hold, landed) in &ports {
-        all_ports.push(Port { port, town: at.0, sells_at: port_kinds.get(of_kind.0).map_or(1.0, |k| k.sells_at) });
+        let here = Port { port, town: at.0, sells_at: port_kinds.get(of_kind.0).map_or(1.0, |k| k.sells_at) };
+        port_at.entry(at.0).and_modify(|p| if port < p.port { *p = here }).or_insert(here);
         port_room.insert(port, hold.room(logistics.capacity).saturating_sub(to_port.get(&port).copied().unwrap_or(0)));
         for (&(buyer, r), &n) in &landed.0 {
             *incoming.entry((buyer, r)).or_default() += n;
         }
     }
-    let nearest_port = |town: Entity| {
-        all_ports
-            .iter()
-            .filter_map(|p| if p.town == town { Some((0, *p)) } else { routes.days(town, p.town).map(|d| (d, *p)) })
-            .min_by_key(|&(days, p)| (days, p.port))
-            .map(|(_, p)| p)
+    let reaches = |from: Entity, to: Entity| from == to || routes.days(from, to).is_some();
+    let takes = |to: Entity, from: Entity, give: Give| {
+        let same = rules.kingdom(to).is_some() && rules.kingdom(to) == rules.kingdom(from);
+        let fits = match give {
+            Give::Supply => same,
+            Give::Sell => !same && rules.partners(from, to),
+            _ => false,
+        };
+        fits && to != from && routes.days(from, to).is_some()
     };
 
     let mut requests: BTreeMap<(Entity, Entity), Request> = BTreeMap::new();
@@ -98,17 +104,27 @@ pub fn allocating_goods(
             let n = need(town, r);
             let key = (town.settlement, r);
             let avail = (stores.held(town, r) + incoming.get(&key).copied().unwrap_or(0)).saturating_sub(promised.get(&key).copied().unwrap_or(0));
-            let wanted = rules
-                .of(town.settlement, r)
-                .iter()
-                .filter_map(|rule| match *rule {
-                    StockRule::Reserve { days, import: true } => Some(target(n, days, r).saturating_sub(avail)),
-                    _ => None,
-                })
-                .max()
-                .unwrap_or(0);
+            let mut wanted = 0;
+            let (mut sources, mut at): (Vec<Entity>, Vec<Entity>) = (Vec::new(), Vec::new());
+            for rule in rules.of(town.settlement, r) {
+                let StockRule::Reserve { days, import_from, buy_from, buy_at } = rule else { continue };
+                if import_from.is_empty() && buy_from.is_empty() && buy_at.is_empty() {
+                    continue;
+                }
+                wanted = wanted.max(target(n, *days, r).saturating_sub(avail));
+                for &t in import_from.iter().chain(buy_from) {
+                    if !sources.contains(&t) {
+                        sources.push(t);
+                    }
+                }
+                for &t in buy_at {
+                    if !at.contains(&t) {
+                        at.push(t);
+                    }
+                }
+            }
             if wanted > 0 && wanted >= n * ORDER_DAYS {
-                requests.insert(key, Request { wanted, ordered: 0, unpaid: false });
+                requests.insert(key, Request { wanted, ordered: 0, unpaid: false, sources, ports: at });
             }
         }
     }
@@ -122,6 +138,68 @@ pub fn allocating_goods(
     let mut spent: BTreeMap<Entity, u64> = BTreeMap::new();
 
     let mut ordered: BTreeMap<Order, u32> = BTreeMap::new();
+    let mut gave: BTreeMap<(Entity, Entity, usize), (u32, bool)> = BTreeMap::new();
+    let rounds = requests.values().map(|q| q.sources.len()).max().unwrap_or(0);
+    for round in 0..rounds {
+        for town in &towns {
+            if !rules.trades(town.settlement) {
+                continue;
+            }
+            for r in rules.resources(town.settlement) {
+                let n = need(town, r);
+                let key = (town.settlement, r);
+                let mut left = stores.held(town, r).saturating_sub(promised.get(&key).copied().unwrap_or(0));
+                let mut claimed = 0;
+                for (i, rule) in rules.of(town.settlement, r).iter().enumerate() {
+                    let (targets, give) = match rule {
+                        StockRule::Reserve { days, .. } => {
+                            let claim = left.min(target(n, *days, r).saturating_sub(claimed));
+                            left -= claim;
+                            claimed += claim;
+                            continue;
+                        }
+                        StockRule::Export(_) => continue,
+                        StockRule::SupplyTown(targets) => (targets, Give::Supply),
+                        StockRule::SellToTown(targets) => (targets, Give::Sell),
+                    };
+                    let gift = gave.entry((town.settlement, r, i)).or_default();
+                    left = left.saturating_sub(gift.0);
+                    for &to in targets {
+                        if left == 0 {
+                            break;
+                        }
+                        if !takes(to, town.settlement, give) {
+                            continue;
+                        }
+                        let Some(request) = requests.get_mut(&(to, r)) else { continue };
+                        if request.sources.iter().position(|&s| s == town.settlement) != Some(round) {
+                            continue;
+                        }
+                        let mut amount = left.min(request.left());
+                        if give == Give::Sell && amount > 0 && price(r) > 0 {
+                            let Some((kingdom, money)) = budget(&mut treasuries, to) else { continue };
+                            let money = money.saturating_sub(spent.get(&kingdom).copied().unwrap_or(0));
+                            let affordable = (money / price(r)).min(u32::MAX as u64) as u32;
+                            if affordable < amount {
+                                request.unpaid = true;
+                                gift.1 = true;
+                            }
+                            amount = amount.min(affordable);
+                            *spent.entry(kingdom).or_default() += amount as u64 * price(r);
+                        }
+                        if amount == 0 {
+                            continue;
+                        }
+                        *ordered.entry(Order { from: town.settlement, to, resource: r, give }).or_default() += amount;
+                        request.ordered += amount;
+                        left -= amount;
+                        gift.0 += amount;
+                    }
+                }
+            }
+        }
+    }
+
     let mut results: BTreeMap<(Entity, Entity), Vec<RuleOutcome>> = BTreeMap::new();
     for town in &towns {
         let trades = rules.trades(town.settlement);
@@ -131,93 +209,73 @@ pub fn allocating_goods(
             let mut left = stores.held(town, r).saturating_sub(promised.get(&key).copied().unwrap_or(0));
             let mut claimed = 0;
             let mut list = Vec::new();
-            for rule in rules.of(town.settlement, r) {
-                if let StockRule::Reserve { days, .. } = *rule {
-                    let wanted = target(n, days, r);
-                    let claim = left.min(wanted.saturating_sub(claimed));
-                    left -= claim;
-                    claimed += claim;
-                    list.push(RuleOutcome { wanted, met: claimed.min(wanted), ..Default::default() });
-                    continue;
-                }
-
-                if let StockRule::Export = rule {
-                    let Some(port) = nearest_port(town.settlement) else {
-                        list.push(RuleOutcome { short: TradeShortfall::NoPort, ..Default::default() });
-                        continue;
-                    };
-                    let room = port_room.get(&port.port).copied().unwrap_or(0);
-                    let sent = if trades { left.min(room) } else { 0 };
-                    if sent > 0 {
-                        *ordered.entry(Order { from: town.settlement, to: port.town, resource: r, give: Give::Export(port.port) }).or_default() += sent;
-                        *port_room.entry(port.port).or_default() -= sent;
-                        left -= sent;
+            for (i, rule) in rules.of(town.settlement, r).iter().enumerate() {
+                match rule {
+                    StockRule::Reserve { days, .. } => {
+                        let wanted = target(n, *days, r);
+                        let claim = left.min(wanted.saturating_sub(claimed));
+                        left -= claim;
+                        claimed += claim;
+                        list.push(RuleOutcome { wanted, met: claimed.min(wanted), ..Default::default() });
                     }
-                    let short = match () {
-                        _ if !trades => TradeShortfall::NoTradingHall,
-                        _ if sent > 0 => TradeShortfall::None,
-                        _ if room == 0 => TradeShortfall::PortFull,
-                        _ => TradeShortfall::NoSurplus,
-                    };
-                    list.push(RuleOutcome { wanted: room, met: sent, short, ..Default::default() });
-                    continue;
-                }
-
-                let (give, mut takers): (Give, Vec<Entity>) = match *rule {
-                    StockRule::SupplyTown(to) => (Give::Town(to), vec![to]),
-                    StockRule::SupplyKingdom => {
-                        let ours = |to: Entity| rules.kingdom(to).is_some() && rules.kingdom(to) == rules.kingdom(town.settlement);
-                        (Give::Kingdom, requests.keys().filter(|&&(to, g)| g == r && ours(to)).map(|&(to, _)| to).collect())
-                    }
-                    StockRule::SellToPartners => {
-                        let theirs = |to: Entity| rules.kingdom(to) != rules.kingdom(town.settlement) && rules.partners(town.settlement, to);
-                        (Give::Partners, requests.keys().filter(|&&(to, g)| g == r && theirs(to)).map(|&(to, _)| to).collect())
-                    }
-                    _ => continue,
-                };
-                takers.retain(|&to| to != town.settlement && rules.partners(town.settlement, to) && routes.days(town.settlement, to).is_some());
-                takers.sort_by_key(|&to| (routes.days(town.settlement, to), to));
-                let (mut wanted, mut given, mut unpaid) = (0, 0, false);
-                for to in takers {
-                    let Some(request) = requests.get_mut(&(to, r)) else { continue };
-                    wanted += request.left();
-                    let mut amount = if trades { left.min(request.left()) } else { 0 };
-
-                    let foreign = rules.kingdom(to) != rules.kingdom(town.settlement);
-                    if foreign && amount > 0 && price(r) > 0 {
-                        let Some((kingdom, money)) = budget(&mut treasuries, to) else { continue };
-                        let money = money.saturating_sub(spent.get(&kingdom).copied().unwrap_or(0));
-                        let affordable = (money / price(r)).min(u32::MAX as u64) as u32;
-                        if affordable < amount {
-                            request.unpaid = true;
-                            unpaid = true;
+                    StockRule::Export(at) => {
+                        let (mut room, mut sent, mut in_reach) = (0, 0, false);
+                        for &place in at {
+                            let Some(port) = port_at.get(&place).copied().filter(|p| reaches(town.settlement, p.town)) else { continue };
+                            in_reach = true;
+                            let free = port_room.get(&port.port).copied().unwrap_or(0);
+                            room += free;
+                            let amount = if trades { left.min(free) } else { 0 };
+                            if amount > 0 {
+                                *ordered.entry(Order { from: town.settlement, to: port.town, resource: r, give: Give::Export(port.port) }).or_default() += amount;
+                                *port_room.entry(port.port).or_default() -= amount;
+                                left -= amount;
+                                sent += amount;
+                            }
                         }
-                        amount = amount.min(affordable);
-                        *spent.entry(kingdom).or_default() += amount as u64 * price(r);
+                        let short = match () {
+                            _ if !trades => TradeShortfall::NoTradingHall,
+                            _ if sent > 0 => TradeShortfall::None,
+                            _ if at.is_empty() => TradeShortfall::NoTowns,
+                            _ if !in_reach => TradeShortfall::NoPort,
+                            _ if room == 0 => TradeShortfall::PortFull,
+                            _ => TradeShortfall::NoSurplus,
+                        };
+                        list.push(RuleOutcome { wanted: room, met: sent, short, ..Default::default() });
                     }
-                    if amount == 0 {
-                        continue;
+                    StockRule::SupplyTown(targets) | StockRule::SellToTown(targets) => {
+                        let give = if matches!(rule, StockRule::SupplyTown(_)) { Give::Supply } else { Give::Sell };
+                        let (given, unpaid) = gave.get(&(town.settlement, r, i)).copied().unwrap_or_default();
+                        left = left.saturating_sub(given);
+                        let asking: Vec<&Request> = targets
+                            .iter()
+                            .filter(|&&to| takes(to, town.settlement, give))
+                            .filter_map(|&to| requests.get(&(to, r)))
+                            .filter(|q| q.sources.contains(&town.settlement))
+                            .collect();
+                        let wanted = given + asking.iter().map(|q| q.left()).sum::<u32>();
+                        let short = match () {
+                            _ if !trades => TradeShortfall::NoTradingHall,
+                            _ if given > 0 => TradeShortfall::None,
+                            _ if targets.is_empty() => TradeShortfall::NoTowns,
+                            _ if give == Give::Sell && !targets.iter().any(|&to| rules.partners(town.settlement, to)) => TradeShortfall::NoPact,
+                            _ if asking.is_empty() => TradeShortfall::NobodyShort,
+                            _ if unpaid => TradeShortfall::CantPay,
+                            _ => TradeShortfall::NoSurplus,
+                        };
+                        list.push(RuleOutcome { wanted, met: given, short, ..Default::default() });
                     }
-                    *ordered.entry(Order { from: town.settlement, to, resource: r, give }).or_default() += amount;
-                    request.ordered += amount;
-                    left -= amount;
-                    given += amount;
                 }
-                let short = match () {
-                    _ if !trades => TradeShortfall::NoTradingHall,
-                    _ if given > 0 => TradeShortfall::None,
-                    _ if wanted == 0 => TradeShortfall::NobodyShort,
-                    _ if unpaid => TradeShortfall::CantPay,
-                    _ => TradeShortfall::NoSurplus,
-                };
-                list.push(RuleOutcome { wanted, met: given, short, ..Default::default() });
             }
             results.insert(key, list);
         }
     }
 
     for (&(to, r), request) in requests.iter_mut() {
-        let Some(port) = nearest_port(to).filter(|_| request.left() > 0) else { continue };
+        if request.left() == 0 {
+            continue;
+        }
+        let Some(port) = request.ports.iter().filter_map(|s| port_at.get(s).copied()).find(|p| reaches(to, p.town)) else { continue };
         let Some((kingdom, money)) = budget(&mut treasuries, to) else { continue };
         let money = money.saturating_sub(spent.get(&kingdom).copied().unwrap_or(0));
         let cost = (price(r) as f64 * port.sells_at as f64).ceil() as u64;
@@ -243,15 +301,15 @@ pub fn allocating_goods(
     }
 
     for (&(town, r), list) in results.iter_mut() {
-        let request = requests.get(&(town, r)).copied();
+        let request = requests.get(&(town, r));
         let incoming = incoming.get(&(town, r)).copied().unwrap_or(0);
         for (outcome, rule) in list.iter_mut().zip(rules.of(town, r)) {
-            let StockRule::Reserve { import, .. } = *rule else { continue };
+            let StockRule::Reserve { import_from, buy_from, buy_at, .. } = rule else { continue };
             outcome.incoming = incoming;
             outcome.ordered = request.map_or(0, |q| q.ordered);
             outcome.short = match request {
                 _ if outcome.met + outcome.incoming + outcome.ordered >= outcome.wanted => TradeShortfall::None,
-                _ if !import => TradeShortfall::ImportOff,
+                _ if import_from.is_empty() && buy_from.is_empty() && buy_at.is_empty() => TradeShortfall::NoTowns,
                 _ if !rules.trades(town) => TradeShortfall::NoTradingHall,
                 None => TradeShortfall::None,
                 Some(q) if q.unpaid => TradeShortfall::CantPay,

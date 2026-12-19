@@ -77,8 +77,9 @@ const ResourcesContainer = () => {
             {town && (
               <RuleList
                 rules={town.rules}
+                links={town.links}
                 summaries={town.rules.map((_, i) => summarize([town], i))}
-                towns={town.supplyTargets}
+                choices={town.choices}
                 maxDays={view.maxDays}
                 period={period}
                 editable

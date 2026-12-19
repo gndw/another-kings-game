@@ -60,11 +60,12 @@ pub enum TradeShortfall {
     #[default]
     None,
     NoTradingHall,
-    ImportOff,
+    NoTowns,
     NoSource,
     CantPay,
     NoSurplus,
     NobodyShort,
+    NoPact,
     NoPort,
     PortFull,
 }

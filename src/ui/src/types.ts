@@ -370,15 +370,27 @@ export interface TradeView {
 }
 
 export type RuleView =
-  | { kind: "reserve"; days: number; import: boolean }
-  | { kind: "supplyTown"; town: string }
-  | { kind: "supplyKingdom" }
-  | { kind: "sellToPartners" }
-  | { kind: "export" };
+  | { kind: "reserve"; days: number; importFrom: string[]; buyFrom: string[]; buyAt: string[] }
+  | { kind: "supplyTown"; towns: string[] }
+  | { kind: "sellToTown"; towns: string[] }
+  | { kind: "export"; towns: string[] };
 
 export type RuleKind = RuleView["kind"];
 
-export type TradeShortfall = "none" | "noTradingHall" | "importOff" | "noSource" | "cantPay" | "noSurplus" | "nobodyShort" | "noPort" | "portFull";
+export interface TownChoiceView {
+  id: string;
+  name: string;
+  kingdom: string;
+  port: boolean;
+}
+
+export interface RuleChoicesView {
+  ownTowns: TownChoiceView[];
+  foreignTowns: TownChoiceView[];
+  ports: TownChoiceView[];
+}
+
+export type TradeShortfall = "none" | "noTradingHall" | "noTowns" | "noSource" | "cantPay" | "noSurplus" | "nobodyShort" | "noPact" | "noPort" | "portFull";
 
 export interface RuleOutcomeView {
   wanted: number;
@@ -401,8 +413,9 @@ export interface TownRulesView {
   reserve: number;
   trades: boolean;
   short: boolean;
-  supplyTargets: TownRefView[];
+  choices: RuleChoicesView;
   rules: RuleView[];
+  links: boolean[][][];
   outcomes: RuleOutcomeView[];
 }
 
