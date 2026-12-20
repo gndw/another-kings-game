@@ -6,7 +6,7 @@ export const getMap = () => invoke<MapView>("get_map");
 export const getLands = () => invoke<LandRowView[]>("get_lands");
 export const getSettlements = () => invoke<SettlementRowView[]>("get_settlements");
 export const getTrade = (kingdomId: string, days: number) => invoke<TradeView | null>("get_trade", { kingdomId, days });
-export const getTownStock = (settlementId: string, resourceId: string, days: number) => invoke<TownStockView | null>("get_town_stock", { settlementId, resourceId, days });
+export const getTownStocks = (settlementId: string, days: number) => invoke<TownStockView[]>("get_town_stocks", { settlementId, days });
 export const setTownStock = (settlementId: string, resourceId: string, plan: StockPlan) => invoke<boolean>("set_town_stock", { settlementId, resourceId, plan });
 export const setPact = (kingdomId: string, otherId: string, on: boolean) => invoke<boolean>("set_pact", { kingdomId, otherId, on });
 export const getKingdoms = () => invoke<KingdomRowView[]>("get_kingdoms");

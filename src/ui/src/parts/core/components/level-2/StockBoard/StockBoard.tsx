@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 import { Button } from "@/parts/core/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/parts/core/components/ui/select";
 import type { StockBlockPlan, StockPlan, TownStockView, TradeLinkRef } from "@/types";
-import { formatNumber } from "@/utils/format";
-import { exportedTowns, importedTowns, keepTitle } from "@/utils/stock";
+import { formatChange, formatNumber } from "@/utils/format";
+import { exportedTowns, importedTowns, keepTitle, moveUse } from "@/utils/stock";
+import FlowList from "../../level-1/FlowList/FlowList";
+import LocalUseList from "../../level-1/LocalUseList/LocalUseList";
 import NumberStepper from "../../level-1/NumberStepper/NumberStepper";
 import PendingLinks from "../../level-1/PendingLinks/PendingLinks";
 import StockSegment from "../../level-1/StockSegment/StockSegment";
@@ -14,12 +16,12 @@ import WarningText from "../../level-1/WarningText/WarningText";
 interface StockBoardProps {
   view: TownStockView;
   period: string;
+  barHeight?: number;
   editable: boolean;
   onChangePlan: (plan: StockPlan) => void;
   onEditing?: (isEditing: boolean) => void;
 }
 
-const BAR_HEIGHT = 640;
 const AMOUNT_STEP = 1000;
 const AMOUNT_MAX = 100_000_000;
 
@@ -33,13 +35,13 @@ const Row = ({ left, center, right, height }: { left?: ReactNode; center: ReactN
   </>
 );
 
-const StockBoard = ({ view, period, editable, onChangePlan, onEditing }: StockBoardProps) => {
+const StockBoard = ({ view, period, barHeight = 640, editable, onChangePlan, onEditing }: StockBoardProps) => {
 
   const plan = view.plan;
   const sizes = view.blocks.map((b) => b.size);
   const taken = sizes.reduce((a, b) => a + b, 0) + view.shared + view.others;
   const free = view.capacity - taken;
-  const scale = BAR_HEIGHT / Math.max(view.capacity, taken, 1);
+  const scale = barHeight / Math.max(view.capacity, taken, 1);
   const height = (amount: number, least: number) => Math.max(least, Math.round(amount * scale));
 
   const withBlocks = (blocks: StockBlockPlan[]) => onChangePlan({ ...plan, blocks });
@@ -50,12 +52,27 @@ const StockBoard = ({ view, period, editable, onChangePlan, onEditing }: StockBo
     withBlocks(next);
   };
   const addBlock = (kind: string) =>
-    withBlocks([...plan.blocks, { keep: kind === "days" ? { kind: "days", days: 30 } : { kind: "amount", amount: 10_000 }, imports: [], exports: [] }]);
+    withBlocks([...plan.blocks, { keep: kind === "days" ? { kind: "days", days: 30 } : { kind: "amount", amount: 10_000 }, imports: [], exports: [], uses: [] }]);
 
+  const comingIn = view.made + view.imported;
+  const goingOut = view.used + view.spoiled + view.exported;
   const imported = importedTowns(plan);
   const exported = exportedTowns(plan);
   const exportBlocked = (own: TradeLinkRef[]) => [...imported, ...exported.filter((t) => !own.some((l) => l.kind === "town" && l.town === t))];
   const blockLabel = (i: number) => `${i + 1}. ${keepTitle(plan.blocks[i].keep)}`;
+  const useTargets = [...plan.blocks.map((_, i) => ({ value: String(i), label: `From ${blockLabel(i)}` })), { value: "shared", label: "From shared stock" }];
+  const usesAt = (uses: TownStockView["sharedUses"], here: string) =>
+    uses.length > 0 && (
+      <LocalUseList
+        uses={uses}
+        here={here}
+        targets={useTargets}
+        period={period}
+        editable={editable}
+        onMove={(local, target) => onChangePlan(moveUse(plan, local, target))}
+        onEditing={onEditing}
+      />
+    );
 
   const takeOffer = (town: string, target: string) => {
     const i = Number(target);
@@ -74,9 +91,16 @@ const StockBoard = ({ view, period, editable, onChangePlan, onEditing }: StockBo
     <div className="flex flex-col gap-3">
       {free < 0 && <WarningText>The blocks and goods need {formatNumber(-free)} more room than the storehouse has.</WarningText>}
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(200px,260px)_minmax(0,1fr)] gap-x-4 gap-y-1.5">
-        <h3 className="font-heading text-[10px] tracking-[0.2em] text-muted-foreground uppercase">Imports</h3>
+        <h3 className="font-heading text-[10px] tracking-[0.2em] text-muted-foreground uppercase">Coming in</h3>
         <h3 className="font-heading text-[10px] tracking-[0.2em] text-muted-foreground uppercase">Storehouse · {formatNumber(view.capacity)}</h3>
-        <h3 className="font-heading text-[10px] tracking-[0.2em] text-muted-foreground uppercase">Exports</h3>
+        <h3 className="font-heading text-[10px] tracking-[0.2em] text-muted-foreground uppercase">Going out</h3>
+
+        <Row
+          height={0}
+          left={<FlowList title="Made here" lines={view.sources} period={period} empty="Nothing here makes it." />}
+          center={<p className="text-[11px] leading-snug text-muted-foreground">What the town makes goes into the storehouse first, then imports.</p>}
+          right={<p className="text-[11px] leading-snug text-muted-foreground">Households and buildings take from the stock they sit beside, and never from the blocks above it.</p>}
+        />
 
         <Row
           height={0}
@@ -155,17 +179,20 @@ const StockBoard = ({ view, period, editable, onChangePlan, onEditing }: StockBo
                 </StockSegment>
               }
               right={
-                <TradeLinkList
-                  side="export"
-                  links={block.exports}
-                  towns={view.towns}
-                  ports={view.ports}
-                  blocked={exportBlocked(own.exports)}
-                  period={period}
-                  editable={editable}
-                  onChange={(exports) => setBlock(i, { ...own, exports })}
-                  onEditing={onEditing}
-                />
+                <div className="flex flex-col gap-1.5">
+                  {usesAt(block.uses, String(i))}
+                  <TradeLinkList
+                    side="export"
+                    links={block.exports}
+                    towns={view.towns}
+                    ports={view.ports}
+                    blocked={exportBlocked(own.exports)}
+                    period={period}
+                    editable={editable}
+                    onChange={(exports) => setBlock(i, { ...own, exports })}
+                    onEditing={onEditing}
+                  />
+                </div>
               }
             />
           );
@@ -193,21 +220,43 @@ const StockBoard = ({ view, period, editable, onChangePlan, onEditing }: StockBo
           left={<p className="text-[11px] leading-snug text-muted-foreground">Imports fill the blocks above, top first. What is held beyond them is shared stock.</p>}
           center={<StockSegment title="Shared stock" detail={formatNumber(view.shared)} tone="shared" fill={view.shared > 0 ? 1 : 0} />}
           right={
-            <TradeLinkList
-              side="export"
-              links={view.sharedExports}
-              towns={view.towns}
-              ports={view.ports}
-              blocked={exportBlocked(plan.shared)}
-              period={period}
-              editable={editable}
-              onChange={(shared) => onChangePlan({ ...plan, shared })}
-              onEditing={onEditing}
-            />
+            <div className="flex flex-col gap-1.5">
+              {usesAt(view.sharedUses, "shared")}
+              <TradeLinkList
+                side="export"
+                links={view.sharedExports}
+                towns={view.towns}
+                ports={view.ports}
+                blocked={exportBlocked(plan.shared)}
+                period={period}
+                editable={editable}
+                onChange={(shared) => onChangePlan({ ...plan, shared })}
+                onEditing={onEditing}
+              />
+            </div>
           }
         />
         <Row height={height(view.others, 36)} center={<StockSegment title="Other goods" detail={formatNumber(view.others)} tone="others" fill={0} />} />
         <Row height={height(Math.max(0, free), 36)} center={<StockSegment title="Free room" detail={formatNumber(Math.max(0, free))} tone="free" fill={0} />} />
+
+        <Row
+          height={0}
+          left={
+            <p className="text-muted-foreground tabular-nums">
+              In {formatNumber(comingIn)} {period}: made {formatNumber(view.made)}, imported {formatNumber(view.imported)}
+            </p>
+          }
+          center={
+            <p className={`font-semibold tabular-nums ${comingIn - goingOut < 0 ? "text-loss" : comingIn - goingOut > 0 ? "text-gain" : ""}`}>
+              Net {formatChange(comingIn - goingOut)} {period}
+            </p>
+          }
+          right={
+            <p className="text-muted-foreground tabular-nums">
+              Out {formatNumber(goingOut)} {period}: used {formatNumber(view.used)}, spoiled {formatNumber(view.spoiled)}, exported {formatNumber(view.exported)}
+            </p>
+          }
+        />
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 
-use crate::systems::{KingdomStores, KingdomTreasuries};
+use crate::systems::{KingdomStores, KingdomTreasuries, StockAccess};
 use crate::components::*;
 use crate::messages::{Action, ActionMessage};
 use crate::resources::{Calendar, Coinage, GameDate, YearDay};
@@ -28,6 +28,7 @@ pub fn shopping_households(
     mut logistics: Query<&mut BuildingLogistics>,
     employees: Query<&BuildingHouseholds>,
     mut stores: KingdomStores,
+    access: StockAccess,
     mut treasuries: KingdomTreasuries,
     mut log: MessageWriter<ActionMessage>,
 ) {
@@ -40,6 +41,9 @@ pub fn shopping_households(
         let town = stores.town(settlement);
         let mut stock: BTreeMap<Entity, u32> =
             town.as_ref().filter(|_| market.is_some() && treasury.is_some()).map(|t| stores.goods(t)).unwrap_or_default();
+        for (&r, held) in stock.iter_mut() {
+            *held = access.open(settlement, r, LocalUse::Households, *held);
+        }
 
         let mut left = market.and_then(|m| logistics.get(m).ok()).map_or(0, |l| l.left());
 

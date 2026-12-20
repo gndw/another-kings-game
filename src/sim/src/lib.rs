@@ -11,7 +11,7 @@ use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources, StateFiles};
 pub use resources::{ActionLog, Calendar, GameClock, GameDate};
-pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView, StockKeepView, StockPlanView, TownStockView, TradeLinkRefView, TradeView};
+pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView, LocalUseRefView, StockKeepView, StockPlanView, TownStockView, TradeLinkRefView, TradeView};
 
 pub struct Simulation {
     world: World,
@@ -127,9 +127,27 @@ impl Simulation {
                 },
                 imports: self.trade_links(town, &block.imports)?,
                 exports: self.trade_links(town, &block.exports)?,
+                uses: self.local_uses(&block.uses)?,
             });
         }
-        Some(components::StockPlan { blocks, shared: self.trade_links(town, &plan.shared)? })
+        Some(components::StockPlan { blocks, shared: self.trade_links(town, &plan.shared)?, shared_uses: self.local_uses(&plan.shared_uses)? })
+    }
+
+    fn local_uses(&mut self, uses: &[LocalUseRefView]) -> Option<Vec<components::LocalUse>> {
+        let mut list = Vec::new();
+        for local in uses {
+            let local = match local {
+                LocalUseRefView::Households => components::LocalUse::Households,
+                LocalUseRefView::Building { building } => {
+                    let mut kinds = self.world.query::<(Entity, &components::BuildingKindId)>();
+                    components::LocalUse::Building(kinds.iter(&self.world).find(|(_, id)| id.0 == *building).map(|(k, _)| k)?)
+                }
+            };
+            if !list.contains(&local) {
+                list.push(local);
+            }
+        }
+        Some(list)
     }
 
     fn trade_links(&mut self, town: Entity, links: &[TradeLinkRefView]) -> Option<Vec<components::TradeLink>> {
@@ -161,8 +179,8 @@ impl Simulation {
         resources.iter(&self.world).find(|(_, id)| id.0 == resource_id).map(|(r, _)| r)
     }
 
-    pub fn town_stock(&mut self, settlement_id: &str, resource_id: &str, days: u32) -> Option<TownStockView> {
-        TownStockView::of(&mut self.world, settlement_id, resource_id, days)
+    pub fn town_stocks(&mut self, settlement_id: &str, days: u32) -> Vec<TownStockView> {
+        TownStockView::all(&mut self.world, settlement_id, days)
     }
 
     pub fn clock_view(&self) -> ClockView {

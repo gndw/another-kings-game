@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { DEFAULT_TIME_RANGE } from "@/constants/timeRanges";
-import { useTownStock } from "@/hooks/useTownStock";
+import { useTownStocks } from "@/hooks/useTownStocks";
 import { setTownStock } from "@/services/sim-service";
 import { formatDays, formatNumber } from "@/utils/format";
 import { coverDays } from "@/utils/stock";
@@ -16,12 +16,14 @@ interface ResourcesContainerProps {
   settlementId: string | null;
 }
 
+const ALL = "all";
+
 const ResourcesContainer = ({ settlementId }: ResourcesContainerProps) => {
 
-  const [resourceId, setResourceId] = useState("");
+  const [filter, setFilter] = useState(ALL);
   const [timeRange, setTimeRange] = useState(DEFAULT_TIME_RANGE);
   const [changes, setChanges] = useState(0);
-  const view = useTownStock(settlementId, resourceId, timeRange.days, changes);
+  const views = useTownStocks(settlementId, timeRange.days, changes);
 
   if (!settlementId) {
     return (
@@ -30,32 +32,51 @@ const ResourcesContainer = ({ settlementId }: ResourcesContainerProps) => {
       </PageTemplate>
     );
   }
-  if (!view) {
+  if (!views) {
     return <LoadStatusContainer what="resources" error={null} />;
   }
 
-  const period = view.days === 0 ? "so far" : `in the last ${formatDays(view.days)}`;
-  const cover = coverDays(view.held, view.needADay);
+  const first = views[0];
+  const shown = filter === ALL ? views : views.filter((v) => v.resource.id === filter);
+  const tabs = [{ id: ALL, name: "All", short: first.resources.some((r) => r.short) }, ...first.resources];
+  const period = first.days === 0 ? "so far" : `in the last ${formatDays(first.days)}`;
+  const single = shown.length === 1;
 
   return (
     <PageTemplate
       top={
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-4">
-            <PageTitle title={view.name} subtitle={`${view.resource.name} · ${view.kingdom?.name ?? "no kingdom"}`} />
+            <PageTitle title={first.name} subtitle={first.kingdom?.name ?? "no kingdom"} />
             <TimeRangeFilter value={timeRange} onChange={setTimeRange} />
           </div>
-          <ResourceTabs resources={view.resources} selectedId={view.resource.id} onSelect={setResourceId} />
+          <ResourceTabs resources={tabs} selectedId={filter} onSelect={setFilter} />
         </div>
       }
     >
-      <div className="flex flex-col gap-4 text-xs">
-        <p className="text-muted-foreground tabular-nums">
-          {formatNumber(view.held)} held · {formatNumber(view.needADay)} needed a day
-          {cover !== null && ` · ${formatDays(cover)}`} · made {formatNumber(view.made)} and used {formatNumber(view.used)} {period}
-        </p>
-        {!view.trades && <WarningText>No working Trading Hall: this town neither sends nor gets goods.</WarningText>}
-        <StockBoard view={view} period={period} editable onChangePlan={(plan) => setTownStock(view.id, view.resource.id, plan).then(() => setChanges((n) => n + 1))} />
+      <div className="flex flex-col gap-8 text-xs">
+        {!first.trades && <WarningText>No working Trading Hall: this town neither sends nor gets goods.</WarningText>}
+        {shown.map((view) => {
+          const cover = coverDays(view.held, view.needADay);
+          return (
+            <section key={view.resource.id} className="flex flex-col gap-3">
+              <div className="flex items-baseline gap-3 border-b pb-1">
+                <h2 className="font-heading text-sm font-semibold tracking-[0.15em] uppercase">{view.resource.name}</h2>
+                <p className="text-muted-foreground tabular-nums">
+                  {formatNumber(view.held)} held · {formatNumber(view.needADay)} needed a day
+                  {cover !== null && ` · ${formatDays(cover)}`}
+                </p>
+              </div>
+              <StockBoard
+                view={view}
+                period={period}
+                barHeight={single ? 640 : 360}
+                editable
+                onChangePlan={(plan) => setTownStock(view.id, view.resource.id, plan).then(() => setChanges((n) => n + 1))}
+              />
+            </section>
+          );
+        })}
       </div>
     </PageTemplate>
   );

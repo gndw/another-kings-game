@@ -373,15 +373,28 @@ export type TradeLinkRef = { kind: "town"; town: string } | { kind: "port"; town
 
 export type StockKeep = { kind: "days"; days: number } | { kind: "amount"; amount: number };
 
+export type LocalUseRef = { kind: "households" } | { kind: "building"; building: string };
+
 export interface StockBlockPlan {
   keep: StockKeep;
   imports: TradeLinkRef[];
   exports: TradeLinkRef[];
+  uses: LocalUseRef[];
 }
 
 export interface StockPlan {
   blocks: StockBlockPlan[];
   shared: TradeLinkRef[];
+  sharedUses: LocalUseRef[];
+}
+
+export interface LocalUseView {
+  local: LocalUseRef;
+  name: string;
+  count: number;
+  used: number;
+  needADay: number;
+  today: number;
 }
 
 export interface TownChoiceView {
@@ -394,6 +407,20 @@ export interface TownChoiceView {
 
 export type TradeShortfall = "none" | "noTradingHall" | "waiting" | "noPact" | "noRoute" | "noSurplus" | "notShort" | "cantPay" | "noPort" | "portFull";
 
+export interface TheirStockView {
+  block: number | null;
+  keep: StockKeep | null;
+  size: number;
+  fill: number;
+}
+
+export interface DeliveryView {
+  roadDays: number | null;
+  onRoad: number;
+  arrivesIn: number | null;
+  atQuay: number;
+}
+
 export interface TradeLinkView {
   kind: "town" | "port";
   town: TownChoiceView;
@@ -401,6 +428,16 @@ export interface TradeLinkView {
   moved: number;
   money: MoneyView | null;
   short: TradeShortfall;
+  delivery: DeliveryView;
+  theirs: TheirStockView | null;
+}
+
+export interface FlowLineView {
+  name: string;
+  count: number;
+  amount: number;
+  harvestIn: number | null;
+  harvesting: boolean;
 }
 
 export interface StockBlockView {
@@ -410,6 +447,7 @@ export interface StockBlockView {
   ordered: number;
   imports: TradeLinkView[];
   exports: TradeLinkView[];
+  uses: LocalUseView[];
 }
 
 export interface StockTabView {
@@ -432,11 +470,16 @@ export interface TownStockView {
   needADay: number;
   made: number;
   used: number;
+  spoiled: number;
+  imported: number;
+  exported: number;
+  sources: FlowLineView[];
   trades: boolean;
   plan: StockPlan;
   blocks: StockBlockView[];
   shared: number;
   sharedExports: TradeLinkView[];
+  sharedUses: LocalUseView[];
   offers: TownChoiceView[];
   asks: TownChoiceView[];
   towns: TownChoiceView[];

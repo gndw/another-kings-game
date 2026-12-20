@@ -66,6 +66,12 @@ impl TradeLink {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum LocalUse {
+    Households,
+    Building(Entity),
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StockKeep {
     Days(u32),
@@ -77,6 +83,7 @@ pub struct StockBlock {
     pub keep: StockKeep,
     pub imports: Vec<TradeLink>,
     pub exports: Vec<TradeLink>,
+    pub uses: Vec<LocalUse>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,9 +96,27 @@ pub enum StockPlace {
 pub struct StockPlan {
     pub blocks: Vec<StockBlock>,
     pub shared: Vec<TradeLink>,
+    pub shared_uses: Vec<LocalUse>,
 }
 
 impl StockPlan {
+    pub fn use_place(&self, local: LocalUse) -> StockPlace {
+        self.blocks
+            .iter()
+            .position(|b| b.uses.contains(&local))
+            .map(StockPlace::Block)
+            .or_else(|| self.shared_uses.contains(&local).then_some(StockPlace::Shared))
+            .unwrap_or(if self.blocks.is_empty() { StockPlace::Shared } else { StockPlace::Block(0) })
+    }
+
+    pub fn open_to(place: StockPlace, sizes: &[u32], held: u32) -> u32 {
+        let kept_above: u32 = match place {
+            StockPlace::Block(i) => sizes.iter().take(i).sum(),
+            StockPlace::Shared => sizes.iter().sum(),
+        };
+        held.saturating_sub(kept_above)
+    }
+
     pub fn sizes(&self, need: u32, until_harvest: u32) -> Vec<u32> {
         self.blocks
             .iter()
@@ -144,6 +169,14 @@ impl StockPlan {
                 if keep {
                     seen.push(*l);
                 }
+                keep
+            });
+        }
+        let mut placed: Vec<LocalUse> = Vec::new();
+        for list in self.blocks.iter_mut().map(|b| &mut b.uses).chain(std::iter::once(&mut self.shared_uses)) {
+            list.retain(|u| {
+                let keep = !placed.contains(u);
+                placed.push(*u);
                 keep
             });
         }

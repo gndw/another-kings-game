@@ -134,6 +134,12 @@ impl TradeLinkDef {
     }
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub enum LocalUseDef {
+    Households,
+    Building(String),
+}
+
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub enum StockKeepDef {
     Days(u32),
@@ -147,6 +153,8 @@ pub struct StockBlockDef {
     pub imports: Vec<TradeLinkDef>,
     #[serde(default)]
     pub exports: Vec<TradeLinkDef>,
+    #[serde(default)]
+    pub uses: Vec<LocalUseDef>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -155,6 +163,8 @@ pub struct StockPlanDef {
     pub blocks: Vec<StockBlockDef>,
     #[serde(default)]
     pub shared: Vec<TradeLinkDef>,
+    #[serde(default)]
+    pub shared_uses: Vec<LocalUseDef>,
 }
 
 pub type StockDef = BTreeMap<String, StockPlanDef>;
@@ -1043,6 +1053,28 @@ impl DataDef {
                     }
                 }
             };
+            let mut placed: Vec<String> = Vec::new();
+            let mut check_uses = |problems: &mut Vec<String>, uses: &[LocalUseDef]| {
+                for local in uses {
+                    let name = match local {
+                        LocalUseDef::Households => "households".to_string(),
+                        LocalUseDef::Building(kind) => {
+                            if !self.buildings.iter().any(|k| &k.id == kind) {
+                                problems.push(format!("{what} supplies unknown building `{kind}`"));
+                            }
+                            kind.clone()
+                        }
+                    };
+                    if placed.contains(&name) {
+                        problems.push(format!("{what} supplies `{name}` from two stocks; one stock backs each use"));
+                    }
+                    placed.push(name);
+                }
+            };
+            for block in &plan.blocks {
+                check_uses(problems, &block.uses);
+            }
+            check_uses(problems, &plan.shared_uses);
             for block in &plan.blocks {
                 match block.keep {
                     StockKeepDef::Days(days) if days == 0 || days > year => {
@@ -1424,6 +1456,14 @@ impl DataDef {
                 })
                 .collect()
         };
+        let uses = |defs: &[LocalUseDef]| -> Vec<LocalUse> {
+            defs.iter()
+                .map(|u| match u {
+                    LocalUseDef::Households => LocalUse::Households,
+                    LocalUseDef::Building(kind) => LocalUse::Building(building_kind_entity[kind.as_str()]),
+                })
+                .collect()
+        };
         let plan = |def: &StockPlanDef| -> StockPlan {
             StockPlan {
                 blocks: def
@@ -1436,9 +1476,11 @@ impl DataDef {
                         },
                         imports: links(&b.imports),
                         exports: links(&b.exports),
+                        uses: uses(&b.uses),
                     })
                     .collect(),
                 shared: links(&def.shared),
+                shared_uses: uses(&def.shared_uses),
             }
         };
         for k in &self.kingdoms {

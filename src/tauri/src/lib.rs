@@ -96,8 +96,8 @@ fn get_trade(state: tauri::State<'_, GameState>, kingdom_id: String, days: u32) 
 }
 
 #[tauri::command]
-fn get_town_stock(state: tauri::State<'_, GameState>, settlement_id: String, resource_id: String, days: u32) -> Option<TownStockView> {
-    state.0.lock().expect("simulation lock poisoned").town_stock(&settlement_id, &resource_id, days)
+fn get_town_stocks(state: tauri::State<'_, GameState>, settlement_id: String, days: u32) -> Vec<TownStockView> {
+    state.0.lock().expect("simulation lock poisoned").town_stocks(&settlement_id, days)
 }
 
 #[tauri::command]
@@ -191,7 +191,7 @@ pub fn run() {
             get_lands,
             get_settlements,
             get_trade,
-            get_town_stock,
+            get_town_stocks,
             set_town_stock,
             set_pact,
             get_kingdoms,

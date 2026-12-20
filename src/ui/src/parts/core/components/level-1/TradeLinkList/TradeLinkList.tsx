@@ -3,7 +3,7 @@ import { Button } from "@/parts/core/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/parts/core/components/ui/select";
 import type { TownChoiceView, TradeLinkRef, TradeLinkView } from "@/types";
 import { formatNumber } from "@/utils/format";
-import { isProblem, linkRef, shortText, type LinkSide } from "@/utils/stock";
+import { isProblem, linkRef, routeText, shortText, theirsText, underwayText, type LinkSide } from "@/utils/stock";
 import WarningText from "../WarningText/WarningText";
 
 interface TradeLinkListProps {
@@ -43,6 +43,8 @@ const TradeLinkList = ({ side, links, towns, ports, blocked, period, editable, o
       {links.map((link, i) => {
         const note = shortText(link.short, side, link.kind);
         const money = link.money ? ` · ${formatNumber(Math.round(link.money.amount))} ${link.money.name.toLowerCase()}` : "";
+        const theirs = theirsText(link.theirs, side);
+        const underway = underwayText(link, side);
         return (
           <div key={`${link.kind}-${link.town.id}`} className="flex flex-col gap-0.5 rounded-sm border bg-card p-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -69,6 +71,9 @@ const TradeLinkList = ({ side, links, towns, ports, blocked, period, editable, o
               {verb(side, link.kind)} {formatNumber(link.today)} today · {formatNumber(link.moved)} {period}
               {money}
             </p>
+            <p className="text-muted-foreground">{routeText(link, side)}</p>
+            {theirs && <p className="text-muted-foreground">{theirs}</p>}
+            {underway && <p className="tabular-nums">{underway}</p>}
             {note && (isProblem(link.short) ? <WarningText oneLine>{note}</WarningText> : <p className="truncate text-muted-foreground first-letter:uppercase">{note}</p>)}
           </div>
         );

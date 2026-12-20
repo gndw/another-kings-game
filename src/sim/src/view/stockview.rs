@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{KingdomRefView, MoneyView, ResourceRefView, TownRefView};
 use crate::components::*;
-use crate::resources::Give;
+use crate::resources::{Calendar, GameDate, Give, Routes};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -20,11 +20,20 @@ pub enum StockKeepView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum LocalUseRefView {
+    Households,
+    Building { building: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StockBlockPlanView {
     pub keep: StockKeepView,
     pub imports: Vec<TradeLinkRefView>,
     pub exports: Vec<TradeLinkRefView>,
+    #[serde(default)]
+    pub uses: Vec<LocalUseRefView>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -32,6 +41,19 @@ pub struct StockBlockPlanView {
 pub struct StockPlanView {
     pub blocks: Vec<StockBlockPlanView>,
     pub shared: Vec<TradeLinkRefView>,
+    #[serde(default)]
+    pub shared_uses: Vec<LocalUseRefView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalUseView {
+    pub local: LocalUseRefView,
+    pub name: String,
+    pub count: u32,
+    pub used: u32,
+    pub need_a_day: u32,
+    pub today: u32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -46,6 +68,24 @@ pub struct TownChoiceView {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct TheirStockView {
+    pub block: Option<u32>,
+    pub keep: Option<StockKeepView>,
+    pub size: u32,
+    pub fill: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeliveryView {
+    pub road_days: Option<u32>,
+    pub on_road: u32,
+    pub arrives_in: Option<u32>,
+    pub at_quay: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TradeLinkView {
     pub kind: &'static str,
     pub town: TownChoiceView,
@@ -53,6 +93,18 @@ pub struct TradeLinkView {
     pub moved: u32,
     pub money: Option<MoneyView>,
     pub short: &'static str,
+    pub delivery: DeliveryView,
+    pub theirs: Option<TheirStockView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FlowLineView {
+    pub name: String,
+    pub count: u32,
+    pub amount: u32,
+    pub harvest_in: Option<u32>,
+    pub harvesting: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -64,6 +116,7 @@ pub struct StockBlockView {
     pub ordered: u32,
     pub imports: Vec<TradeLinkView>,
     pub exports: Vec<TradeLinkView>,
+    pub uses: Vec<LocalUseView>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -90,11 +143,16 @@ pub struct TownStockView {
     pub need_a_day: u32,
     pub made: u32,
     pub used: u32,
+    pub spoiled: u32,
+    pub imported: u32,
+    pub exported: u32,
+    pub sources: Vec<FlowLineView>,
     pub trades: bool,
     pub plan: StockPlanView,
     pub blocks: Vec<StockBlockView>,
     pub shared: u32,
     pub shared_exports: Vec<TradeLinkView>,
+    pub shared_uses: Vec<LocalUseView>,
     pub offers: Vec<TownChoiceView>,
     pub asks: Vec<TownChoiceView>,
     pub towns: Vec<TownChoiceView>,
@@ -119,6 +177,7 @@ pub fn shortfall_name(short: TradeShortfall) -> &'static str {
 impl StockPlanView {
     pub fn of(world: &World, plan: &StockPlan) -> Option<Self> {
         let links = |list: &[TradeLink]| list.iter().map(|&l| link_ref(world, l)).collect::<Option<Vec<_>>>();
+        let uses = |list: &[LocalUse]| list.iter().map(|&u| use_ref(world, u)).collect::<Option<Vec<_>>>();
         Some(StockPlanView {
             blocks: plan
                 .blocks
@@ -131,10 +190,12 @@ impl StockPlanView {
                         },
                         imports: links(&b.imports)?,
                         exports: links(&b.exports)?,
+                        uses: uses(&b.uses)?,
                     })
                 })
                 .collect::<Option<Vec<_>>>()?,
             shared: links(&plan.shared)?,
+            shared_uses: uses(&plan.shared_uses)?,
         })
     }
 }
@@ -145,6 +206,64 @@ fn link_ref(world: &World, link: TradeLink) -> Option<TradeLinkRefView> {
         TradeLink::Town(_) => TradeLinkRefView::Town { town },
         TradeLink::Port(_) => TradeLinkRefView::Port { town },
     })
+}
+
+fn use_ref(world: &World, local: LocalUse) -> Option<LocalUseRefView> {
+    Some(match local {
+        LocalUse::Households => LocalUseRefView::Households,
+        LocalUse::Building(kind) => LocalUseRefView::Building { building: world.get::<BuildingKindId>(kind)?.0.clone() },
+    })
+}
+
+fn local_uses(world: &World, settlement: Entity, resource: Entity, plan: &StockPlan, days: usize) -> Vec<(StockPlace, LocalUseView)> {
+    let mut found: Vec<(LocalUse, LocalUseView)> = Vec::new();
+    let households_need = keeper(world, settlement).and_then(|k| world.get::<BuildingNeeds>(k)).and_then(|n| n.households.get(&resource).copied()).unwrap_or(0);
+    let mut sold = 0;
+    let mut sold_today = 0;
+    for b in town_buildings(world, settlement) {
+        let Some(kind) = world.get::<BuildingOfKind>(b).map(|k| k.0) else { continue };
+        let history = world.get::<BuildingHistory>(b);
+        let amount = |days: usize, of: fn(&BuildingDay) -> &std::collections::BTreeMap<Entity, u32>| {
+            history.map_or(0, |h| h.last(days).map(|d| of(d).get(&resource).copied().unwrap_or(0)).sum::<u32>())
+        };
+        if world.get::<BuildingPortHold>(b).is_none() {
+            sold += amount(days, |d| &d.sold);
+            sold_today += amount(1, |d| &d.sold);
+        }
+        let consumes = world.get::<BuildingKindConsumes>(kind);
+        let listed = plan.blocks.iter().any(|bl| bl.uses.contains(&LocalUse::Building(kind))) || plan.shared_uses.contains(&LocalUse::Building(kind));
+        let needs: u32 = daily_needs(consumes, 1).iter().filter(|(r, _)| *r == resource).map(|(_, n)| n).sum();
+        if needs == 0 && !listed {
+            continue;
+        }
+        let count = world.get::<BuildingCount>(b).map_or(1, |c| c.0);
+        let working = world.get::<BuildingEnabled>(b).is_some_and(|e| e.0) && world.get::<BuildingStaff>(b).is_some_and(|s| s.share() > 0.0);
+        let local = LocalUse::Building(kind);
+        let Some(building) = world.get::<BuildingKindId>(kind).map(|id| id.0.clone()) else { continue };
+        let i = match found.iter().position(|(u, _)| *u == local) {
+            Some(i) => i,
+            None => {
+                found.push((local, LocalUseView { local: LocalUseRefView::Building { building }, name: kind_name(world, kind), count: 0, used: 0, need_a_day: 0, today: 0 }));
+                found.len() - 1
+            }
+        };
+        let view = &mut found[i].1;
+        view.count += count;
+        view.used += amount(days, |d| &d.consumed);
+        view.today += amount(1, |d| &d.consumed);
+        if working {
+            view.need_a_day += needs * count;
+        }
+    }
+    let households_listed = plan.blocks.iter().any(|bl| bl.uses.contains(&LocalUse::Households)) || plan.shared_uses.contains(&LocalUse::Households);
+    if households_need > 0 || sold > 0 || households_listed {
+        let count = world.get::<SettlementHouseholds>(settlement).map_or(0, |h| h.iter().count() as u32);
+        found.insert(
+            0,
+            (LocalUse::Households, LocalUseView { local: LocalUseRefView::Households, name: "Households".into(), count, used: sold, need_a_day: households_need, today: sold_today }),
+        );
+    }
+    found.into_iter().map(|(u, v)| (plan.use_place(u), v)).collect()
 }
 
 fn find<T: Component>(world: &mut World, id: &str, of: impl Fn(&T) -> &str) -> Option<Entity> {
@@ -200,6 +319,134 @@ fn made_and_used(world: &World, settlement: Entity, resource: Entity, days: usiz
         }
     }
     (made, used)
+}
+
+fn kind_name(world: &World, kind: Entity) -> String {
+    world.get::<BuildingKindName>(kind).map_or(String::new(), |n| n.0.clone())
+}
+
+fn add_line(lines: &mut Vec<FlowLineView>, name: String, count: u32, amount: u32) -> usize {
+    match lines.iter().position(|l| l.name == name) {
+        Some(i) => {
+            lines[i].count += count;
+            lines[i].amount += amount;
+            i
+        }
+        None => {
+            lines.push(FlowLineView { name, count, amount, harvest_in: None, harvesting: false });
+            lines.len() - 1
+        }
+    }
+}
+
+fn flow_lines(world: &World, settlement: Entity, resource: Entity, days: usize) -> (Vec<FlowLineView>, u32) {
+    let calendar = world.resource::<Calendar>();
+    let today = world.resource::<GameDate>().year_day();
+    let mut sources = Vec::new();
+    let mut spoiled = 0;
+    for b in town_buildings(world, settlement) {
+        let Some(kind) = world.get::<BuildingOfKind>(b).map(|k| k.0) else { continue };
+        let count = world.get::<BuildingCount>(b).map_or(1, |c| c.0);
+        let history: Vec<&BuildingDay> = world.get::<BuildingHistory>(b).map(|h| h.last(days).collect()).unwrap_or_default();
+        let sum = |of: fn(&BuildingDay) -> &std::collections::BTreeMap<Entity, u32>| history.iter().map(|d| of(d).get(&resource).copied().unwrap_or(0)).sum::<u32>();
+        let made = sum(|d| &d.produced);
+        let makes = world.get::<BuildingKindProduces>(kind).is_some_and(|p| p.0.iter().any(|a| a.resource == resource));
+        if makes || made > 0 {
+            let i = add_line(&mut sources, kind_name(world, kind), count, made);
+            if let Some(season) = world.get::<BuildingKindSeason>(kind) {
+                let days = calendar.days_until(today, season.harvest);
+                let line = &mut sources[i];
+                line.harvest_in = Some(line.harvest_in.map_or(days, |d| d.min(days)));
+                line.harvesting |= matches!(world.get::<BuildingCrop>(b), Some(BuildingCrop::Harvesting { .. }));
+            }
+        }
+        spoiled += sum(|d| &d.rotted);
+    }
+    sources.sort_by(|a, b| b.amount.cmp(&a.amount).then(a.name.cmp(&b.name)));
+    (sources, spoiled)
+}
+
+fn traded(world: &World, town: Entity, resource: Entity, days: usize) -> (u32, u32) {
+    let mut moved = (0, 0);
+    for day in world.get::<SettlementTrades>(town).into_iter().flat_map(|t| t.last(days)) {
+        for (&(_, flow), amount) in day.iter().filter(|((r, _), _)| *r == resource) {
+            match flow {
+                TradeFlow::Received { .. } => moved.0 += amount.goods,
+                TradeFlow::Sent { .. } => moved.1 += amount.goods,
+            }
+        }
+    }
+    moved
+}
+
+fn port_buildings(world: &World, town: Entity) -> impl Iterator<Item = Entity> + '_ {
+    town_buildings(world, town).filter(|&b| world.get::<BuildingPortHold>(b).is_some())
+}
+
+fn delivery(world: &World, town: Entity, resource: Entity, link: TradeLink, import: bool) -> DeliveryView {
+    let other = link.town();
+    let (from, to) = if import { (other, town) } else { (town, other) };
+    let carried = |give: Give| match (link, import) {
+        (TradeLink::Town(_), _) => matches!(give, Give::Supply | Give::Sell),
+        (TradeLink::Port(_), true) => matches!(give, Give::Landed(_)),
+        (TradeLink::Port(_), false) => matches!(give, Give::Export(_)),
+    };
+    let mut on_road = 0;
+    let mut arrives_in: Option<u32> = None;
+    for e in world.iter_entities() {
+        let (Some(cargo), Some(trip), Some(home)) = (e.get::<WagonCargo>(), e.get::<WagonTrip>(), e.get::<WagonHome>()) else { continue };
+        let heading = match *trip {
+            WagonTrip::Out { to, day, days, .. } => Some((to, days.saturating_sub(day))),
+            WagonTrip::Back { day, days, .. } => Some((home.0, days.saturating_sub(day))),
+            WagonTrip::Home => None,
+        };
+        for load in &cargo.0 {
+            let o = load.order;
+            if o.from != from || o.to != to || o.resource != resource || !carried(o.give) {
+                continue;
+            }
+            on_road += load.amount;
+            if let Some((_, left)) = heading.filter(|&(dest, _)| dest == to) {
+                arrives_in = Some(arrives_in.map_or(left, |a| a.min(left)));
+            }
+        }
+    }
+    let at_quay = match (link, import) {
+        (TradeLink::Port(p), true) => port_buildings(world, p).filter_map(|b| world.get::<BuildingPortLanded>(b)).map(|l| l.get(town, resource)).sum(),
+        (TradeLink::Port(p), false) => port_buildings(world, p)
+            .filter_map(|b| world.get::<BuildingPortHold>(b))
+            .map(|h| h.0.get(&(town, resource)).copied().unwrap_or(0))
+            .sum(),
+        _ => 0,
+    };
+    let road_days = if other == town { Some(0) } else { world.get_resource::<Routes>().and_then(|r| r.days(town, other)) };
+    DeliveryView { road_days, on_road, arrives_in, at_quay }
+}
+
+fn their_stock(world: &World, town: Entity, resource: Entity, link: TradeLink, import: bool) -> Option<TheirStockView> {
+    let TradeLink::Town(other) = link else { return None };
+    let plan = world.get::<SettlementStock>(other)?.0.get(&resource)?;
+    let outcome = world.get::<SettlementStockOutcomes>(other).and_then(|o| o.0.get(&resource)).cloned().unwrap_or_default();
+    let place = if import {
+        plan.exports_from(town)?
+    } else {
+        StockPlace::Block(plan.blocks.iter().position(|b| b.imports.contains(&TradeLink::Town(town)))?)
+    };
+    Some(match place {
+        StockPlace::Block(i) => {
+            let o = outcome.blocks.get(i).cloned().unwrap_or_default();
+            TheirStockView {
+                block: Some(i as u32),
+                keep: plan.blocks.get(i).map(|b| match b.keep {
+                    StockKeep::Days(days) => StockKeepView::Days { days },
+                    StockKeep::Amount(amount) => StockKeepView::Amount { amount },
+                }),
+                size: o.size,
+                fill: o.fill,
+            }
+        }
+        StockPlace::Shared => TheirStockView { block: None, keep: None, size: outcome.shared, fill: outcome.shared },
+    })
 }
 
 fn town_short(world: &World, town: Entity, resource: Entity) -> bool {
@@ -274,12 +521,20 @@ impl TownStockView {
                 moved,
                 money: (money > 0).then(|| MoneyView::of_sum(world, money as f64)).flatten(),
                 short: shortfall_name(out.short),
+                delivery: delivery(world, town, resource, link, import),
+                theirs: their_stock(world, town, resource, link, import),
             })
         };
         let links = |list: &[TradeLink], outs: &[LinkOutcome], import: bool| -> Vec<TradeLinkView> {
             list.iter().enumerate().filter_map(|(i, &l)| link_view(l, outs.get(i), import)).collect()
         };
         let need = town_need(world, town, resource);
+        let mut uses = local_uses(world, town, resource, &plan, range);
+        let mut uses_at = |place: StockPlace| -> Vec<LocalUseView> {
+            let (here, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut uses).into_iter().partition(|(p, _)| *p == place);
+            uses = rest;
+            here.into_iter().map(|(_, v)| v).collect()
+        };
         let blocks = plan
             .blocks
             .iter()
@@ -293,6 +548,7 @@ impl TownStockView {
                     ordered: o.ordered,
                     imports: links(&block.imports, &o.imports, true),
                     exports: links(&block.exports, &o.exports, false),
+                    uses: uses_at(StockPlace::Block(i)),
                 }
             })
             .collect();
@@ -333,6 +589,9 @@ impl TownStockView {
             others += pile.total() - pile.get(resource);
         }
         let (made, used) = made_and_used(world, town, resource, range);
+        let (sources, spoiled) = flow_lines(world, town, resource, range);
+        let shared_uses = uses_at(StockPlace::Shared);
+        let (imported, exported) = traded(world, town, resource, range);
         let covered = world.get::<SettlementTrades>(town).map_or(0, |t| t.last(range).count() as u32);
 
         Some(TownStockView {
@@ -355,16 +614,28 @@ impl TownStockView {
             need_a_day: need,
             made,
             used,
+            spoiled,
+            imported,
+            exported,
+            sources,
             trades: town_trades(world, town),
             plan: StockPlanView::of(world, &plan)?,
             blocks,
             shared: outcome.shared.min(held),
             shared_exports: links(&plan.shared, &outcome.shared_exports, false),
+            shared_uses,
             offers,
             asks,
             towns,
             ports,
         })
+    }
+}
+
+impl TownStockView {
+    pub fn all(world: &mut World, settlement_id: &str, days: u32) -> Vec<Self> {
+        let ids: Vec<String> = sorted_resources(world).into_iter().filter_map(|r| world.get::<ResourceId>(r).map(|id| id.0.clone())).collect();
+        ids.iter().filter_map(|id| TownStockView::of(world, settlement_id, id, days)).collect()
     }
 }
 
