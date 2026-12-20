@@ -1,14 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, ResourceRulesView, RuleView, SettlementRowView, TownTradeView, TradeView } from "../types";
+import type { ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView, StockPlan, TownStockView, TradeView } from "../types";
 
 export const getMap = () => invoke<MapView>("get_map");
 export const getLands = () => invoke<LandRowView[]>("get_lands");
 export const getSettlements = () => invoke<SettlementRowView[]>("get_settlements");
 export const getTrade = (kingdomId: string, days: number) => invoke<TradeView | null>("get_trade", { kingdomId, days });
-export const getResourceRules = (kingdomId: string, resourceId: string, days: number) => invoke<ResourceRulesView | null>("get_resource_rules", { kingdomId, resourceId, days });
-export const getTownTrade = (settlementId: string, days: number) => invoke<TownTradeView | null>("get_town_trade", { settlementId, days });
-export const setTownRules = (settlementId: string, resourceId: string, rules: RuleView[]) => invoke<boolean>("set_town_rules", { settlementId, resourceId, rules });
+export const getTownStock = (settlementId: string, resourceId: string, days: number) => invoke<TownStockView | null>("get_town_stock", { settlementId, resourceId, days });
+export const setTownStock = (settlementId: string, resourceId: string, plan: StockPlan) => invoke<boolean>("set_town_stock", { settlementId, resourceId, plan });
 export const setPact = (kingdomId: string, otherId: string, on: boolean) => invoke<boolean>("set_pact", { kingdomId, otherId, on });
 export const getKingdoms = () => invoke<KingdomRowView[]>("get_kingdoms");
 export const getActionLog = (landId: string) => invoke<ActionLogEntryView[]>("get_action_log", { landId });

@@ -1,13 +1,13 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use bevy_ecs::prelude::*;
 
-use crate::systems::{HarvestDays, TownRules, Wages, basket_cost};
+use crate::systems::{HarvestDays, TownStock, Wages, basket_cost};
 use crate::components::*;
 
 pub fn assessing_demands(
     harvests: HarvestDays,
-    rules: TownRules,
+    stock: TownStock,
     settlements: Query<(Entity, &SettlementBuildings, Option<&SettlementHouseholds>)>,
     buildings: Query<(&BuildingOfKind, &BuildingCount, &BuildingEnabled, Has<BuildingKeeper>)>,
     kinds: Query<Option<&BuildingKindConsumes>>,
@@ -65,12 +65,16 @@ pub fn assessing_demands(
 
         let total = needs.total();
         let lasting = |until: &BTreeMap<Entity, u32>| -> BTreeMap<Entity, u32> {
-            total
-                .iter()
-                .map(|(&r, &n)| {
-                    let days = StockRule::reserve_days(rules.of(settlement, r));
-                    (r, days.map_or(0, |d| n * (d + until.get(&r).copied().unwrap_or(0))))
+            let mut goods: BTreeSet<Entity> = total.keys().copied().collect();
+            goods.extend(stock.resources(settlement));
+            goods
+                .into_iter()
+                .map(|r| {
+                    let n = total.get(&r).copied().unwrap_or(0);
+                    let sizes = stock.plan(settlement, r).map(|p| p.sizes(n, until.get(&r).copied().unwrap_or(0))).unwrap_or_default();
+                    (r, sizes.iter().sum())
                 })
+                .filter(|&(_, n)| n > 0)
                 .collect()
         };
         reserves.0 = lasting(&until_harvest);

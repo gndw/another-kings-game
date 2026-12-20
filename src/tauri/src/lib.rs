@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use sim::{ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, ResourceRulesView, RuleView, SettlementRowView, Simulation, StateFiles, TownTradeView, TradeView};
+use sim::{ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles, StockPlanView, TownStockView, TradeView};
 use tauri::{AppHandle, Emitter};
 
 const CALENDAR_RON: &str = include_str!("../../../assets/def/calendar.ron");
@@ -96,18 +96,13 @@ fn get_trade(state: tauri::State<'_, GameState>, kingdom_id: String, days: u32) 
 }
 
 #[tauri::command]
-fn get_resource_rules(state: tauri::State<'_, GameState>, kingdom_id: String, resource_id: String, days: u32) -> Option<ResourceRulesView> {
-    state.0.lock().expect("simulation lock poisoned").resource_rules(&kingdom_id, &resource_id, days)
+fn get_town_stock(state: tauri::State<'_, GameState>, settlement_id: String, resource_id: String, days: u32) -> Option<TownStockView> {
+    state.0.lock().expect("simulation lock poisoned").town_stock(&settlement_id, &resource_id, days)
 }
 
 #[tauri::command]
-fn get_town_trade(state: tauri::State<'_, GameState>, settlement_id: String, days: u32) -> Option<TownTradeView> {
-    state.0.lock().expect("simulation lock poisoned").town_trade(&settlement_id, days)
-}
-
-#[tauri::command]
-fn set_town_rules(state: tauri::State<'_, GameState>, settlement_id: String, resource_id: String, rules: Vec<RuleView>) -> bool {
-    state.0.lock().expect("simulation lock poisoned").set_town_rules(&settlement_id, &resource_id, &rules)
+fn set_town_stock(state: tauri::State<'_, GameState>, settlement_id: String, resource_id: String, plan: StockPlanView) -> bool {
+    state.0.lock().expect("simulation lock poisoned").set_town_stock(&settlement_id, &resource_id, &plan)
 }
 
 #[tauri::command]
@@ -196,9 +191,8 @@ pub fn run() {
             get_lands,
             get_settlements,
             get_trade,
-            get_resource_rules,
-            get_town_trade,
-            set_town_rules,
+            get_town_stock,
+            set_town_stock,
             set_pact,
             get_kingdoms,
             get_action_log,

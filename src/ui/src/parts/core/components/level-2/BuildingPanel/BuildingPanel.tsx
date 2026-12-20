@@ -133,7 +133,7 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
               )}
             </Section>
             {tradeRules && (
-              <Section title="Rules" aside="each takes from what the rules above it left">
+              <Section title="Stock and trade" aside="set per good on the Resources screen">
                 <div className="flex flex-col gap-2">{tradeRules}</div>
               </Section>
             )}

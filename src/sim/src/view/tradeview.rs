@@ -82,7 +82,7 @@ impl TradeView {
         let all: Vec<(Entity, String)> = kingdoms.iter(world).map(|(k, id)| (k, id.0.clone())).collect();
         let kingdom = match all.iter().find(|(_, id)| id == kingdom_id) {
             Some(&(k, _)) => k,
-            None => super::rulesview::first_kingdom(world)?,
+            None => super::stockview::first_kingdom(world)?,
         };
         let mut wagons = world.query::<(&WagonHome, &WagonNumber, &WagonCapacity, &WagonCargo, &WagonTrip, &WagonLegs)>();
         let mut settlements = world.query::<(Entity, &SettlementTrades)>();

@@ -1,93 +1,61 @@
 import { useState } from "react";
 import { DEFAULT_TIME_RANGE } from "@/constants/timeRanges";
-import { useResourceRules } from "@/hooks/useResourceRules";
-import { setTownRules } from "@/services/sim-service";
-import { Button } from "@/parts/core/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/parts/core/components/ui/select";
-import { formatDays } from "@/utils/format";
-import { summarize } from "@/utils/rules";
+import { useTownStock } from "@/hooks/useTownStock";
+import { setTownStock } from "@/services/sim-service";
+import { formatDays, formatNumber } from "@/utils/format";
+import { coverDays } from "@/utils/stock";
 import PageTemplate from "../../../templates/PageTemplate/PageTemplate";
 import PageTitle from "../../../components/level-1/PageTitle/PageTitle";
-import ResourceList from "../../../components/level-1/ResourceList/ResourceList";
-import Section from "../../../components/level-1/Section/Section";
+import ResourceTabs from "../../../components/level-1/ResourceTabs/ResourceTabs";
 import TimeRangeFilter from "../../../components/level-1/TimeRangeFilter/TimeRangeFilter";
-import RuleList from "../../../components/level-2/RuleList/RuleList";
-import TownStockTable from "../../../components/level-2/TownStockTable/TownStockTable";
+import WarningText from "../../../components/level-1/WarningText/WarningText";
+import StockBoard from "../../../components/level-2/StockBoard/StockBoard";
 import LoadStatusContainer from "../../LoadStatusContainer";
 
-const ResourcesContainer = () => {
+interface ResourcesContainerProps {
+  settlementId: string | null;
+}
 
-  const [kingdomId, setKingdomId] = useState("");
+const ResourcesContainer = ({ settlementId }: ResourcesContainerProps) => {
+
   const [resourceId, setResourceId] = useState("");
-  const [scope, setScope] = useState<string | null>(null);
   const [timeRange, setTimeRange] = useState(DEFAULT_TIME_RANGE);
   const [changes, setChanges] = useState(0);
-  const view = useResourceRules(kingdomId, resourceId, timeRange.days, changes);
+  const view = useTownStock(settlementId, resourceId, timeRange.days, changes);
 
+  if (!settlementId) {
+    return (
+      <PageTemplate top={<PageTitle title="Resources" subtitle="Pick a town in the sidebar" />}>
+        <p className="text-xs text-muted-foreground">Open a kingdom under Resources in the sidebar and pick one of its towns.</p>
+      </PageTemplate>
+    );
+  }
   if (!view) {
     return <LoadStatusContainer what="resources" error={null} />;
   }
 
-  const reloadAfter = (change: Promise<unknown>) => {
-    change.then(() => setChanges((n) => n + 1));
-  };
-
-  const town = view.towns.find((t) => t.id === scope) ?? view.towns[0] ?? null;
   const period = view.days === 0 ? "so far" : `in the last ${formatDays(view.days)}`;
+  const cover = coverDays(view.held, view.needADay);
 
   return (
     <PageTemplate
       top={
-        <div className="flex items-center gap-4">
-          <PageTitle title="Resources" subtitle={`${view.resource.name} · ${view.kingdom.name}`} />
-          <Select
-            value={view.kingdom.id}
-            onValueChange={(id) => {
-              setKingdomId(id);
-              setScope(null);
-            }}
-          >
-            <SelectTrigger size="sm" className="w-52 text-xs" aria-label="Kingdom">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              {view.kingdoms.map((k) => (
-                <SelectItem key={k.id} value={k.id} className="text-xs">{k.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <TimeRangeFilter value={timeRange} onChange={setTimeRange} />
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-4">
+            <PageTitle title={view.name} subtitle={`${view.resource.name} · ${view.kingdom?.name ?? "no kingdom"}`} />
+            <TimeRangeFilter value={timeRange} onChange={setTimeRange} />
+          </div>
+          <ResourceTabs resources={view.resources} selectedId={view.resource.id} onSelect={setResourceId} />
         </div>
       }
     >
-      <div className="flex gap-6 text-xs">
-        <ResourceList resources={view.resources} selectedId={view.resource.id} onSelect={setResourceId} />
-        <div className="flex min-w-0 flex-1 flex-col gap-6">
-          <Section title="Production" aside={period}>
-            <TownStockTable towns={view.towns} />
-          </Section>
-          <Section title="Rules" aside="each town's own · each rule takes from what the rules above it left">
-            <div className="mb-2 flex flex-wrap gap-1">
-              {view.towns.map((t) => (
-                <Button key={t.id} variant={t.id === town?.id ? "secondary" : "ghost"} size="xs" className="text-xs" aria-pressed={t.id === town?.id} onClick={() => setScope(t.id)}>
-                  {t.name}
-                </Button>
-              ))}
-            </div>
-            {town && (
-              <RuleList
-                rules={town.rules}
-                links={town.links}
-                summaries={town.rules.map((_, i) => summarize([town], i))}
-                choices={town.choices}
-                maxDays={view.maxDays}
-                period={period}
-                editable
-                onChange={(next) => reloadAfter(setTownRules(town.id, view.resource.id, next))}
-              />
-            )}
-          </Section>
-        </div>
+      <div className="flex flex-col gap-4 text-xs">
+        <p className="text-muted-foreground tabular-nums">
+          {formatNumber(view.held)} held · {formatNumber(view.needADay)} needed a day
+          {cover !== null && ` · ${formatDays(cover)}`} · made {formatNumber(view.made)} and used {formatNumber(view.used)} {period}
+        </p>
+        {!view.trades && <WarningText>No working Trading Hall: this town neither sends nor gets goods.</WarningText>}
+        <StockBoard view={view} period={period} editable onChangePlan={(plan) => setTownStock(view.id, view.resource.id, plan).then(() => setChanges((n) => n + 1))} />
       </div>
     </PageTemplate>
   );

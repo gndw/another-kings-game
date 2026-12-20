@@ -4,25 +4,20 @@ use bevy_ecs::system::SystemParam;
 use crate::components::*;
 
 #[derive(SystemParam)]
-pub struct TownRules<'w, 's> {
-    settlements: Query<'w, 's, (Option<&'static SettlementKingdom>, Option<&'static SettlementRules>, &'static SettlementBuildings)>,
+pub struct TownStock<'w, 's> {
+    settlements: Query<'w, 's, (Option<&'static SettlementKingdom>, Option<&'static SettlementStock>, &'static SettlementBuildings)>,
     pacts: Query<'w, 's, &'static KingdomPacts>,
     halls: Query<'w, 's, (&'static BuildingOfKind, &'static BuildingEnabled, &'static BuildingStaff)>,
     trading: Query<'w, 's, (), With<BuildingKindTradingHall>>,
 }
 
-impl TownRules<'_, '_> {
-    pub fn of(&self, settlement: Entity, resource: Entity) -> &[StockRule] {
-        self.settlements
-            .get(settlement)
-            .ok()
-            .and_then(|(_, rules, _)| rules)
-            .and_then(|r| r.0.get(&resource))
-            .map_or(&[], |r| r.as_slice())
+impl TownStock<'_, '_> {
+    pub fn plan(&self, settlement: Entity, resource: Entity) -> Option<&StockPlan> {
+        self.settlements.get(settlement).ok()?.1?.0.get(&resource)
     }
 
     pub fn resources(&self, settlement: Entity) -> Vec<Entity> {
-        self.settlements.get(settlement).ok().and_then(|(_, rules, _)| rules).map(|r| r.0.keys().copied().collect()).unwrap_or_default()
+        self.settlements.get(settlement).ok().and_then(|(_, stock, _)| stock).map(|s| s.0.keys().copied().collect()).unwrap_or_default()
     }
 
     pub fn kingdom(&self, settlement: Entity) -> Option<Entity> {

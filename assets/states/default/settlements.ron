@@ -7,12 +7,12 @@
         buildings: [
             (kind: "stewards_office", treasury: { "gold": 450000, "silver": 400000, "copper": 1000000 }),
             (kind: "market", sub_buildings: [(kind: "market_stall", count: 9)]),
-            (kind: "trading_hall", rules: {
-                "crop": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["greyspire", "ashwood", "brightvale"]), SellToTown([]), Export(["kingsport"])],
-                "livestock": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["greyspire", "ashwood", "brightvale"]), SellToTown([]), Export(["kingsport"])],
-                "wood": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["greyspire", "ashwood", "brightvale"]), SellToTown([]), Export(["kingsport"])],
-                "stone": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["greyspire", "ashwood", "brightvale"]), SellToTown([]), Export(["kingsport"])],
-                "iron_ore": [Reserve(days: 30, import_from: ["greyspire"], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["ashwood", "brightvale"]), SellToTown([]), Export(["kingsport"])],
+            (kind: "trading_hall", stock: {
+                "crop": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Town("greyspire"), Town("ashwood"), Town("brightvale"), Port("kingsport")]),
+                "livestock": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Town("greyspire"), Town("ashwood"), Town("brightvale"), Port("kingsport")]),
+                "wood": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Town("greyspire"), Town("ashwood"), Town("brightvale"), Port("kingsport")]),
+                "stone": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Town("greyspire"), Town("ashwood"), Town("brightvale"), Port("kingsport")]),
+                "iron_ore": (blocks: [(keep: Days(30), imports: [Town("greyspire"), Port("kingsport")])], shared: [Town("ashwood"), Town("brightvale"), Port("kingsport")]),
             }),
             (kind: "carters_yard", sub_buildings: [(kind: "ox_wagon", count: 15)]),
             (kind: "port", sub_buildings: [(kind: "quay", count: 4)]),
@@ -30,12 +30,12 @@
         buildings: [
             (kind: "stewards_office", treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
             (kind: "market", sub_buildings: [(kind: "market_stall")]),
-            (kind: "trading_hall", rules: {
-                "crop": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["emberfell"]), SellToTown([]), Export(["kingsport"])],
-                "livestock": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["emberfell"]), SellToTown([]), Export(["kingsport"])],
-                "wood": [Reserve(days: 30, import_from: ["emberfell"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "stone": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["emberfell"]), SellToTown([]), Export(["kingsport"])],
-                "iron_ore": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["emberfell"]), SellToTown([]), Export(["kingsport"])],
+            (kind: "trading_hall", stock: {
+                "crop": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Town("emberfell"), Port("kingsport")]),
+                "livestock": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Town("emberfell"), Port("kingsport")]),
+                "wood": (blocks: [(keep: Days(30), imports: [Town("emberfell"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "stone": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Town("emberfell"), Port("kingsport")]),
+                "iron_ore": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Town("emberfell"), Port("kingsport")]),
             }),
             (kind: "carters_yard", sub_buildings: [(kind: "ox_wagon", count: 5)]),
             (kind: "manor", sub_buildings: [(kind: "farm", count: 7, worked_days: 93)]),
@@ -51,12 +51,12 @@
         buildings: [
             (kind: "stewards_office", treasury: { "gold": 270000, "silver": 250000, "copper": 500000 }),
             (kind: "market", sub_buildings: [(kind: "market_stall", count: 2)]),
-            (kind: "trading_hall", rules: {
-                "crop": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "livestock": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "wood": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "stone": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "iron_ore": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
+            (kind: "trading_hall", stock: {
+                "crop": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Port("kingsport")]),
+                "livestock": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Port("kingsport")]),
+                "wood": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Port("kingsport")]),
+                "stone": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Port("kingsport")]),
+                "iron_ore": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Port("kingsport")]),
             }),
             (kind: "carters_yard", sub_buildings: [(kind: "ox_wagon", count: 5)]),
             (kind: "manor", sub_buildings: [(kind: "farm", count: 12, worked_days: 93)]),
@@ -73,12 +73,12 @@
         position: (395, 532),
         buildings: [
             (kind: "market", sub_buildings: [(kind: "market_stall", count: 7)]),
-            (kind: "trading_hall", rules: {
-                "crop": [Reserve(days: 30, import_from: ["greyspire", "kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "livestock": [Reserve(days: 30, import_from: ["greyspire", "kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "wood": [Reserve(days: 30, import_from: ["greyspire", "kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "stone": [Reserve(days: 30, import_from: ["greyspire", "kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "iron_ore": [Reserve(days: 30, import_from: ["greyspire", "kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
+            (kind: "trading_hall", stock: {
+                "crop": (blocks: [(keep: Days(30), imports: [Town("greyspire"), Town("kingsport"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "livestock": (blocks: [(keep: Days(30), imports: [Town("greyspire"), Town("kingsport"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "wood": (blocks: [(keep: Days(30), imports: [Town("greyspire"), Town("kingsport"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "stone": (blocks: [(keep: Days(30), imports: [Town("greyspire"), Town("kingsport"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "iron_ore": (blocks: [(keep: Days(30), imports: [Town("greyspire"), Town("kingsport"), Port("kingsport")])], shared: [Port("kingsport")]),
             }),
             (kind: "carters_yard", sub_buildings: [(kind: "ox_wagon", count: 15)]),
             (kind: "manor", sub_buildings: [(kind: "farm", count: 230, worked_days: 93)]),
@@ -94,12 +94,12 @@
         position: (633, 285),
         buildings: [
             (kind: "market", sub_buildings: [(kind: "market_stall", count: 2)]),
-            (kind: "trading_hall", rules: {
-                "crop": [Reserve(days: 30, import_from: ["greyspire", "kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "livestock": [Reserve(days: 30, import_from: ["greyspire", "kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "wood": [Reserve(days: 30, import_from: ["greyspire", "kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "stone": [Reserve(days: 30, import_from: ["greyspire", "kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "iron_ore": [Reserve(days: 30, import_from: ["greyspire", "kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
+            (kind: "trading_hall", stock: {
+                "crop": (blocks: [(keep: Days(30), imports: [Town("greyspire"), Town("kingsport"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "livestock": (blocks: [(keep: Days(30), imports: [Town("greyspire"), Town("kingsport"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "wood": (blocks: [(keep: Days(30), imports: [Town("greyspire"), Town("kingsport"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "stone": (blocks: [(keep: Days(30), imports: [Town("greyspire"), Town("kingsport"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "iron_ore": (blocks: [(keep: Days(30), imports: [Town("greyspire"), Town("kingsport"), Port("kingsport")])], shared: [Port("kingsport")]),
             }),
             (kind: "carters_yard", sub_buildings: [(kind: "ox_wagon", count: 10)]),
             (kind: "manor", sub_buildings: [(kind: "farm", count: 55, worked_days: 93)]),
@@ -114,12 +114,12 @@
         position: (112, 590),
         buildings: [
             (kind: "market", sub_buildings: [(kind: "market_stall")]),
-            (kind: "trading_hall", rules: {
-                "crop": [Reserve(days: 30, import_from: ["westhold"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "livestock": [Reserve(days: 30, import_from: ["westhold"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "wood": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["westhold"]), SellToTown([]), Export(["kingsport"])],
-                "stone": [Reserve(days: 30, import_from: ["westhold"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
-                "iron_ore": [Reserve(days: 30, import_from: ["westhold"], buy_from: [], buy_at: ["kingsport"]), SupplyTown([]), SellToTown([]), Export(["kingsport"])],
+            (kind: "trading_hall", stock: {
+                "crop": (blocks: [(keep: Days(30), imports: [Town("westhold"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "livestock": (blocks: [(keep: Days(30), imports: [Town("westhold"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "wood": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Town("westhold"), Port("kingsport")]),
+                "stone": (blocks: [(keep: Days(30), imports: [Town("westhold"), Port("kingsport")])], shared: [Port("kingsport")]),
+                "iron_ore": (blocks: [(keep: Days(30), imports: [Town("westhold"), Port("kingsport")])], shared: [Port("kingsport")]),
             }),
             (kind: "carters_yard", sub_buildings: [(kind: "ox_wagon", count: 10)]),
             (kind: "manor", sub_buildings: [(kind: "farm", count: 3, worked_days: 93)]),
@@ -134,12 +134,12 @@
         position: (527, 410),
         buildings: [
             (kind: "market", sub_buildings: [(kind: "market_stall", count: 2)]),
-            (kind: "trading_hall", rules: {
-                "crop": [Reserve(days: 30, import_from: ["kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["ashwood", "brightvale"]), SellToTown([]), Export(["kingsport"])],
-                "livestock": [Reserve(days: 30, import_from: ["kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["ashwood", "brightvale"]), SellToTown([]), Export(["kingsport"])],
-                "wood": [Reserve(days: 30, import_from: ["kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["ashwood", "brightvale"]), SellToTown([]), Export(["kingsport"])],
-                "stone": [Reserve(days: 30, import_from: ["kingsport"], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["ashwood", "brightvale"]), SellToTown([]), Export(["kingsport"])],
-                "iron_ore": [Reserve(days: 30, import_from: [], buy_from: [], buy_at: ["kingsport"]), SupplyTown(["kingsport", "ashwood", "brightvale"]), SellToTown([]), Export(["kingsport"])],
+            (kind: "trading_hall", stock: {
+                "crop": (blocks: [(keep: Days(30), imports: [Town("kingsport"), Port("kingsport")])], shared: [Town("ashwood"), Town("brightvale"), Port("kingsport")]),
+                "livestock": (blocks: [(keep: Days(30), imports: [Town("kingsport"), Port("kingsport")])], shared: [Town("ashwood"), Town("brightvale"), Port("kingsport")]),
+                "wood": (blocks: [(keep: Days(30), imports: [Town("kingsport"), Port("kingsport")])], shared: [Town("ashwood"), Town("brightvale"), Port("kingsport")]),
+                "stone": (blocks: [(keep: Days(30), imports: [Town("kingsport"), Port("kingsport")])], shared: [Town("ashwood"), Town("brightvale"), Port("kingsport")]),
+                "iron_ore": (blocks: [(keep: Days(30), imports: [Port("kingsport")])], shared: [Town("kingsport"), Town("ashwood"), Town("brightvale"), Port("kingsport")]),
             }),
             (kind: "carters_yard", sub_buildings: [(kind: "ox_wagon", count: 5)]),
             (kind: "manor", sub_buildings: [(kind: "farm", count: 15, worked_days: 93)]),

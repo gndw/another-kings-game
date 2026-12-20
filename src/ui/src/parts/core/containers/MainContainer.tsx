@@ -16,10 +16,16 @@ const MainContainer = () => {
 
   const [screen, setScreen] = useState<ScreenId>(DEFAULT_SCREEN);
   const [settlementId, setSettlementId] = useState<string | null>(null);
+  const [stockTownId, setStockTownId] = useState<string | null>(null);
 
   const selectScreen = (screen: ScreenId) => {
     setScreen(screen);
     setSettlementId(null);
+  };
+
+  const openStock = (id: string) => {
+    setScreen("resources");
+    setStockTownId(id);
   };
 
   const openSettlement = (id: string) => {
@@ -30,7 +36,7 @@ const MainContainer = () => {
   const renderScreen = () => {
     switch (screen) {
       case "map":
-        return <MapContainer onOpenSettlement={openSettlement} />;
+        return <MapContainer onOpenSettlement={openSettlement} onOpenStock={openStock} />;
       case "kingdoms":
         return <KingdomsContainer />;
       case "lands":
@@ -42,7 +48,7 @@ const MainContainer = () => {
           <SettlementsContainer onOpenSettlement={openSettlement} />
         );
       case "resources":
-        return <ResourcesContainer />;
+        return <ResourcesContainer settlementId={stockTownId} />;
       case "trade":
         return <TradeContainer />;
     }
@@ -51,7 +57,7 @@ const MainContainer = () => {
   return (
     <FullPageTemplate>
       <GameTemplate
-        sidebar={<LeftSideBarContainer activeScreen={screen} onSelectScreen={selectScreen} />}
+        sidebar={<LeftSideBarContainer activeScreen={screen} onSelectScreen={selectScreen} stockTownId={stockTownId} onSelectStockTown={openStock} />}
         top={<TopBarContainer />}
       >
         {renderScreen()}

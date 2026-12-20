@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, VecDeque};
 use bevy_ecs::prelude::*;
 
 use crate::resources::Give;
-use super::{BuildingSettlement, KingdomCapital, KingdomSettlements, LandSettlement, HouseholdSettlement, Point, StockRule};
+use super::{BuildingSettlement, KingdomCapital, KingdomSettlements, LandSettlement, HouseholdSettlement, Point};
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SettlementId(pub String);
@@ -52,35 +52,155 @@ impl SettlementCapitalOf {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum TradeLink {
+    Town(Entity),
+    Port(Entity),
+}
+
+impl TradeLink {
+    pub fn town(&self) -> Entity {
+        match *self {
+            TradeLink::Town(t) | TradeLink::Port(t) => t,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StockKeep {
+    Days(u32),
+    Amount(u32),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StockBlock {
+    pub keep: StockKeep,
+    pub imports: Vec<TradeLink>,
+    pub exports: Vec<TradeLink>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StockPlace {
+    Block(usize),
+    Shared,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StockPlan {
+    pub blocks: Vec<StockBlock>,
+    pub shared: Vec<TradeLink>,
+}
+
+impl StockPlan {
+    pub fn sizes(&self, need: u32, until_harvest: u32) -> Vec<u32> {
+        self.blocks
+            .iter()
+            .map(|b| match b.keep {
+                StockKeep::Days(days) => need * (days + until_harvest),
+                StockKeep::Amount(amount) => amount,
+            })
+            .collect()
+    }
+
+    pub fn fills(sizes: &[u32], held: u32) -> (Vec<u32>, u32) {
+        let mut left = held;
+        let fills = sizes
+            .iter()
+            .map(|&size| {
+                let fill = left.min(size);
+                left -= fill;
+                fill
+            })
+            .collect();
+        (fills, left)
+    }
+
+    pub fn imports_from(&self, town: Entity) -> bool {
+        self.blocks.iter().any(|b| b.imports.contains(&TradeLink::Town(town)))
+    }
+
+    pub fn exports_from(&self, town: Entity) -> Option<StockPlace> {
+        let link = TradeLink::Town(town);
+        self.blocks
+            .iter()
+            .position(|b| b.exports.contains(&link))
+            .map(StockPlace::Block)
+            .or_else(|| self.shared.contains(&link).then_some(StockPlace::Shared))
+    }
+
+    pub fn exports(&self, place: StockPlace) -> &[TradeLink] {
+        match place {
+            StockPlace::Block(i) => self.blocks.get(i).map_or(&[], |b| b.exports.as_slice()),
+            StockPlace::Shared => &self.shared,
+        }
+    }
+
+    pub fn untangle(&mut self) {
+        let imported: Vec<TradeLink> = self.blocks.iter().flat_map(|b| b.imports.iter().copied()).collect();
+        let mut seen: Vec<TradeLink> = Vec::new();
+        for list in self.blocks.iter_mut().map(|b| &mut b.exports).chain(std::iter::once(&mut self.shared)) {
+            list.retain(|l| {
+                let keep = !(matches!(l, TradeLink::Town(_)) && imported.contains(l)) && !seen.contains(l);
+                if keep {
+                    seen.push(*l);
+                }
+                keep
+            });
+        }
+        for block in &mut self.blocks {
+            let mut own = Vec::new();
+            block.imports.retain(|l| {
+                let keep = !own.contains(l);
+                own.push(*l);
+                keep
+            });
+        }
+    }
+}
+
 #[derive(Component, Debug, Clone, Default)]
-pub struct SettlementRules(pub BTreeMap<Entity, Vec<StockRule>>);
+pub struct SettlementStock(pub BTreeMap<Entity, StockPlan>);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TradeShortfall {
     #[default]
     None,
     NoTradingHall,
-    NoTowns,
-    NoSource,
-    CantPay,
-    NoSurplus,
-    NobodyShort,
+    Waiting,
     NoPact,
+    NoRoute,
+    NoSurplus,
+    NotShort,
+    CantPay,
     NoPort,
     PortFull,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
-pub struct RuleOutcome {
-    pub wanted: u32,
-    pub met: u32,
-    pub ordered: u32,
-    pub incoming: u32,
+pub struct LinkOutcome {
+    pub today: u32,
     pub short: TradeShortfall,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct BlockOutcome {
+    pub size: u32,
+    pub fill: u32,
+    pub wanted: u32,
+    pub ordered: u32,
+    pub imports: Vec<LinkOutcome>,
+    pub exports: Vec<LinkOutcome>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct StockOutcome {
+    pub blocks: Vec<BlockOutcome>,
+    pub shared: u32,
+    pub shared_exports: Vec<LinkOutcome>,
+}
+
 #[derive(Component, Debug, Clone, Default)]
-pub struct SettlementRuleOutcomes(pub BTreeMap<Entity, Vec<RuleOutcome>>);
+pub struct SettlementStockOutcomes(pub BTreeMap<Entity, StockOutcome>);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum TradeFlow {

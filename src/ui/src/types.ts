@@ -369,78 +369,76 @@ export interface TradeView {
   days: number;
 }
 
-export type RuleView =
-  | { kind: "reserve"; days: number; importFrom: string[]; buyFrom: string[]; buyAt: string[] }
-  | { kind: "supplyTown"; towns: string[] }
-  | { kind: "sellToTown"; towns: string[] }
-  | { kind: "export"; towns: string[] };
+export type TradeLinkRef = { kind: "town"; town: string } | { kind: "port"; town: string };
 
-export type RuleKind = RuleView["kind"];
+export type StockKeep = { kind: "days"; days: number } | { kind: "amount"; amount: number };
+
+export interface StockBlockPlan {
+  keep: StockKeep;
+  imports: TradeLinkRef[];
+  exports: TradeLinkRef[];
+}
+
+export interface StockPlan {
+  blocks: StockBlockPlan[];
+  shared: TradeLinkRef[];
+}
 
 export interface TownChoiceView {
   id: string;
   name: string;
   kingdom: string;
+  own: boolean;
   port: boolean;
 }
 
-export interface RuleChoicesView {
-  ownTowns: TownChoiceView[];
-  foreignTowns: TownChoiceView[];
-  ports: TownChoiceView[];
-}
+export type TradeShortfall = "none" | "noTradingHall" | "waiting" | "noPact" | "noRoute" | "noSurplus" | "notShort" | "cantPay" | "noPort" | "portFull";
 
-export type TradeShortfall = "none" | "noTradingHall" | "noTowns" | "noSource" | "cantPay" | "noSurplus" | "nobodyShort" | "noPact" | "noPort" | "portFull";
-
-export interface RuleOutcomeView {
-  wanted: number;
-  met: number;
-  ordered: number;
-  incoming: number;
-  short: TradeShortfall;
+export interface TradeLinkView {
+  kind: "town" | "port";
+  town: TownChoiceView;
+  today: number;
   moved: number;
   money: MoneyView | null;
+  short: TradeShortfall;
 }
 
-export interface TownRulesView {
+export interface StockBlockView {
+  size: number;
+  fill: number;
+  wanted: number;
+  ordered: number;
+  imports: TradeLinkView[];
+  exports: TradeLinkView[];
+}
+
+export interface StockTabView {
   id: string;
   name: string;
+  short: boolean;
+}
+
+export interface TownStockView {
+  id: string;
+  name: string;
+  kingdom: KingdomRefView | null;
   resource: ResourceRefView;
+  resources: StockTabView[];
+  days: number;
+  maxDays: number;
+  capacity: number;
+  others: number;
+  held: number;
+  needADay: number;
   made: number;
   used: number;
-  held: number;
-  needADay: number;
-  reserve: number;
   trades: boolean;
-  short: boolean;
-  choices: RuleChoicesView;
-  rules: RuleView[];
-  links: boolean[][][];
-  outcomes: RuleOutcomeView[];
-}
-
-export interface ResourceSummaryView {
-  id: string;
-  name: string;
-  held: number;
-  needADay: number;
-  short: boolean;
-}
-
-export interface ResourceRulesView {
-  kingdom: KingdomRefView;
-  resource: ResourceRefView;
-  kingdoms: KingdomRefView[];
-  resources: ResourceSummaryView[];
-  days: number;
-  maxDays: number;
-  towns: TownRulesView[];
-}
-
-export interface TownTradeView {
-  id: string;
-  name: string;
-  days: number;
-  maxDays: number;
-  goods: TownRulesView[];
+  plan: StockPlan;
+  blocks: StockBlockView[];
+  shared: number;
+  sharedExports: TradeLinkView[];
+  offers: TownChoiceView[];
+  asks: TownChoiceView[];
+  towns: TownChoiceView[];
+  ports: TownChoiceView[];
 }

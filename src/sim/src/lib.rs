@@ -11,7 +11,7 @@ use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources, StateFiles};
 pub use resources::{ActionLog, Calendar, GameClock, GameDate};
-pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, ResourceRulesView, RuleView, SettlementRowView, TownTradeView, TradeView};
+pub use view::{ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView, StockKeepView, StockPlanView, TownStockView, TradeLinkRefView, TradeView};
 
 pub struct Simulation {
     world: World,
@@ -86,12 +86,12 @@ impl Simulation {
         clock.paused = !clock.paused;
     }
 
-    pub fn set_town_rules(&mut self, settlement_id: &str, resource_id: &str, rules: &[RuleView]) -> bool {
+    pub fn set_town_stock(&mut self, settlement_id: &str, resource_id: &str, plan: &StockPlanView) -> bool {
         let (Some(settlement), Some(resource)) = (self.settlement(settlement_id), self.resource(resource_id)) else { return false };
-        let Some(mut rules) = self.stock_rules(rules) else { return false };
-        components::StockRule::untangle(&mut rules);
-        let mut own = self.world.get::<components::SettlementRules>(settlement).cloned().unwrap_or_default();
-        own.0.insert(resource, rules);
+        let Some(mut plan) = self.stock_plan(settlement, plan) else { return false };
+        plan.untangle();
+        let mut own = self.world.get::<components::SettlementStock>(settlement).cloned().unwrap_or_default();
+        own.0.insert(resource, plan);
         self.world.entity_mut(settlement).insert(own);
         self.rethink();
         true
@@ -116,35 +116,34 @@ impl Simulation {
         self.world.run_system_cached(systems::allocating_goods).expect("allocating goods needs only what every world has");
     }
 
-    fn stock_rules(&mut self, rules: &[RuleView]) -> Option<Vec<components::StockRule>> {
+    fn stock_plan(&mut self, town: Entity, plan: &StockPlanView) -> Option<components::StockPlan> {
         let max = self.world.resource::<Calendar>().year_days();
-        rules
-            .iter()
-            .map(|r| {
-                Some(match r {
-                    RuleView::Reserve { days, import_from, buy_from, buy_at } => components::StockRule::Reserve {
-                        days: (*days).clamp(1, max),
-                        import_from: self.settlements(import_from)?,
-                        buy_from: self.settlements(buy_from)?,
-                        buy_at: self.settlements(buy_at)?,
-                    },
-                    RuleView::SupplyTown { towns } => components::StockRule::SupplyTown(self.settlements(towns)?),
-                    RuleView::SellToTown { towns } => components::StockRule::SellToTown(self.settlements(towns)?),
-                    RuleView::Export { towns } => components::StockRule::Export(self.settlements(towns)?),
-                })
-            })
-            .collect()
+        let mut blocks = Vec::new();
+        for block in &plan.blocks {
+            blocks.push(components::StockBlock {
+                keep: match block.keep {
+                    StockKeepView::Days { days } => components::StockKeep::Days(days.clamp(1, max)),
+                    StockKeepView::Amount { amount } => components::StockKeep::Amount(amount.max(1)),
+                },
+                imports: self.trade_links(town, &block.imports)?,
+                exports: self.trade_links(town, &block.exports)?,
+            });
+        }
+        Some(components::StockPlan { blocks, shared: self.trade_links(town, &plan.shared)? })
     }
 
-    fn settlements(&mut self, ids: &[String]) -> Option<Vec<Entity>> {
-        let mut towns = Vec::new();
-        for id in ids {
-            let town = self.settlement(id)?;
-            if !towns.contains(&town) {
-                towns.push(town);
+    fn trade_links(&mut self, town: Entity, links: &[TradeLinkRefView]) -> Option<Vec<components::TradeLink>> {
+        let mut list = Vec::new();
+        for link in links {
+            let link = match link {
+                TradeLinkRefView::Town { town: id } => components::TradeLink::Town(self.settlement(id)?),
+                TradeLinkRefView::Port { town: id } => components::TradeLink::Port(self.settlement(id)?),
+            };
+            if link != components::TradeLink::Town(town) && !list.contains(&link) {
+                list.push(link);
             }
         }
-        Some(towns)
+        Some(list)
     }
 
     fn settlement(&mut self, settlement_id: &str) -> Option<Entity> {
@@ -162,12 +161,8 @@ impl Simulation {
         resources.iter(&self.world).find(|(_, id)| id.0 == resource_id).map(|(r, _)| r)
     }
 
-    pub fn town_trade(&mut self, settlement_id: &str, days: u32) -> Option<TownTradeView> {
-        TownTradeView::of(&mut self.world, settlement_id, days)
-    }
-
-    pub fn resource_rules(&mut self, kingdom_id: &str, resource_id: &str, days: u32) -> Option<ResourceRulesView> {
-        ResourceRulesView::of(&mut self.world, kingdom_id, resource_id, days)
+    pub fn town_stock(&mut self, settlement_id: &str, resource_id: &str, days: u32) -> Option<TownStockView> {
+        TownStockView::of(&mut self.world, settlement_id, resource_id, days)
     }
 
     pub fn clock_view(&self) -> ClockView {
