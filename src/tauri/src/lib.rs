@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use sim::{ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles, StockPlanView, TownStockView, TradeView};
+use sim::{AgreementKindView, AgreementPlanView, AgreementView, ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles, StockPlanView, TownStockView, TradeView};
 use tauri::{AppHandle, Emitter};
 
 const CALENDAR_RON: &str = include_str!("../../../assets/def/calendar.ron");
@@ -19,6 +19,7 @@ const SETTLEMENTS_RON: &str = include_str!("../../../assets/states/default/settl
 const HOUSEHOLDS_RON: &str = include_str!("../../../assets/states/default/households.ron");
 const KINGDOMS_RON: &str = include_str!("../../../assets/states/default/kingdoms.ron");
 const ROADS_RON: &str = include_str!("../../../assets/states/default/roads.ron");
+const AGREEMENTS_RON: &str = include_str!("../../../assets/states/default/agreements.ron");
 
 struct GameState(Arc<Mutex<Simulation>>);
 
@@ -96,6 +97,16 @@ fn get_trade(state: tauri::State<'_, GameState>, kingdom_id: String, days: u32) 
 }
 
 #[tauri::command]
+fn get_agreement(state: tauri::State<'_, GameState>, resource_id: String, kind: AgreementKindView, from_id: String, to_id: String) -> Option<AgreementView> {
+    state.0.lock().expect("simulation lock poisoned").agreement(&resource_id, kind, &from_id, &to_id)
+}
+
+#[tauri::command]
+fn set_agreement(state: tauri::State<'_, GameState>, plan: AgreementPlanView) -> bool {
+    state.0.lock().expect("simulation lock poisoned").set_agreement(&plan)
+}
+
+#[tauri::command]
 fn get_town_stocks(state: tauri::State<'_, GameState>, settlement_id: String, days: u32) -> Vec<TownStockView> {
     state.0.lock().expect("simulation lock poisoned").town_stocks(&settlement_id, days)
 }
@@ -151,6 +162,7 @@ fn starting_state(mut args: impl Iterator<Item = String>) -> Result<StateFiles, 
         households: HOUSEHOLDS_RON.into(),
         kingdoms: KINGDOMS_RON.into(),
         roads: ROADS_RON.into(),
+        agreements: AGREEMENTS_RON.into(),
     })
 }
 
@@ -175,6 +187,7 @@ pub fn run() {
         households: &state.households,
         kingdoms: &state.kingdoms,
         roads: &state.roads,
+        agreements: &state.agreements,
     })
     .unwrap_or_else(|e| refuse(e));
     let simulation = Arc::new(Mutex::new(Simulation::new(&data)));
@@ -192,6 +205,8 @@ pub fn run() {
             get_settlements,
             get_trade,
             get_town_stocks,
+            get_agreement,
+            set_agreement,
             set_town_stock,
             set_pact,
             get_kingdoms,

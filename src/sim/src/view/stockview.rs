@@ -1,7 +1,7 @@
 use bevy_ecs::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use super::{KingdomRefView, MoneyView, ResourceRefView, TownRefView};
+use super::{DealView, KingdomRefView, MoneyView, ResourceRefView, TownRefView};
 use crate::components::*;
 use crate::resources::{Calendar, GameDate, Give, Routes};
 
@@ -79,8 +79,6 @@ pub struct TheirStockView {
 #[serde(rename_all = "camelCase")]
 pub struct DeliveryView {
     pub road_days: Option<u32>,
-    pub on_road: u32,
-    pub arrives_in: Option<u32>,
     pub at_quay: u32,
 }
 
@@ -95,6 +93,8 @@ pub struct TradeLinkView {
     pub short: &'static str,
     pub delivery: DeliveryView,
     pub theirs: Option<TheirStockView>,
+    pub carted: bool,
+    pub deal: Option<DealView>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -171,6 +171,7 @@ pub fn shortfall_name(short: TradeShortfall) -> &'static str {
         TradeShortfall::CantPay => "cantPay",
         TradeShortfall::NoPort => "noPort",
         TradeShortfall::PortFull => "portFull",
+        TradeShortfall::NoCarts => "noCarts",
     }
 }
 
@@ -271,7 +272,7 @@ fn find<T: Component>(world: &mut World, id: &str, of: impl Fn(&T) -> &str) -> O
     query.iter(world).find(|(_, t)| of(t) == id).map(|(e, _)| e)
 }
 
-fn town_buildings(world: &World, settlement: Entity) -> impl Iterator<Item = Entity> + '_ {
+pub(crate) fn town_buildings(world: &World, settlement: Entity) -> impl Iterator<Item = Entity> + '_ {
     world.get::<SettlementBuildings>(settlement).into_iter().flat_map(|bs| bs.iter())
 }
 
@@ -290,7 +291,7 @@ fn stores(world: &World, settlement: Entity) -> Vec<(Entity, u32)> {
         .collect()
 }
 
-fn town_need(world: &World, settlement: Entity, resource: Entity) -> u32 {
+pub(crate) fn town_need(world: &World, settlement: Entity, resource: Entity) -> u32 {
     keeper(world, settlement).and_then(|k| world.get::<BuildingNeeds>(k)).and_then(|n| n.total().get(&resource).copied()).unwrap_or(0)
 }
 
@@ -385,34 +386,7 @@ fn port_buildings(world: &World, town: Entity) -> impl Iterator<Item = Entity> +
 
 fn delivery(world: &World, town: Entity, resource: Entity, link: TradeLink, import: bool) -> DeliveryView {
     let other = link.town();
-    let (from, to) = if import { (other, town) } else { (town, other) };
-    let carried = |give: Give| match (link, import) {
-        (TradeLink::Town(_), _) => matches!(give, Give::Supply | Give::Sell),
-        (TradeLink::Port(_), true) => matches!(give, Give::Landed(_)),
-        (TradeLink::Port(_), false) => matches!(give, Give::Export(_)),
-    };
-    let mut on_road = 0;
-    let mut arrives_in: Option<u32> = None;
-    for e in world.iter_entities() {
-        let (Some(cargo), Some(trip), Some(home)) = (e.get::<WagonCargo>(), e.get::<WagonTrip>(), e.get::<WagonHome>()) else { continue };
-        let heading = match *trip {
-            WagonTrip::Out { to, day, days, .. } => Some((to, days.saturating_sub(day))),
-            WagonTrip::Back { day, days, .. } => Some((home.0, days.saturating_sub(day))),
-            WagonTrip::Home => None,
-        };
-        for load in &cargo.0 {
-            let o = load.order;
-            if o.from != from || o.to != to || o.resource != resource || !carried(o.give) {
-                continue;
-            }
-            on_road += load.amount;
-            if let Some((_, left)) = heading.filter(|&(dest, _)| dest == to) {
-                arrives_in = Some(arrives_in.map_or(left, |a| a.min(left)));
-            }
-        }
-    }
     let at_quay = match (link, import) {
-        (TradeLink::Port(p), true) => port_buildings(world, p).filter_map(|b| world.get::<BuildingPortLanded>(b)).map(|l| l.get(town, resource)).sum(),
         (TradeLink::Port(p), false) => port_buildings(world, p)
             .filter_map(|b| world.get::<BuildingPortHold>(b))
             .map(|h| h.0.get(&(town, resource)).copied().unwrap_or(0))
@@ -420,7 +394,7 @@ fn delivery(world: &World, town: Entity, resource: Entity, link: TradeLink, impo
         _ => 0,
     };
     let road_days = if other == town { Some(0) } else { world.get_resource::<Routes>().and_then(|r| r.days(town, other)) };
-    DeliveryView { road_days, on_road, arrives_in, at_quay }
+    DeliveryView { road_days, at_quay }
 }
 
 fn their_stock(world: &World, town: Entity, resource: Entity, link: TradeLink, import: bool) -> Option<TheirStockView> {
@@ -485,7 +459,7 @@ fn link_moved(world: &World, town: Entity, resource: Entity, link: TradeLink, im
         for (&(_, flow), amount) in day.iter().filter(|((r, _), _)| *r == resource) {
             let matches = match (flow, link, import) {
                 (TradeFlow::Received { from, give: Give::Supply | Give::Sell }, TradeLink::Town(t), true) => from == t,
-                (TradeFlow::Received { from, give: Give::Overseas(_) | Give::Landed(_) }, TradeLink::Port(t), true) => from == t,
+                (TradeFlow::Received { from, give: Give::Overseas(_) }, TradeLink::Port(t), true) => from == t,
                 (TradeFlow::Sent { to, give: Give::Supply | Give::Sell }, TradeLink::Town(t), false) => to == t,
                 (TradeFlow::Sent { to, give: Give::Export(_) }, TradeLink::Port(t), false) => to == t,
                 _ => false,
@@ -504,8 +478,19 @@ impl TownStockView {
         let town = find::<SettlementId>(world, settlement_id, |s| &s.0)?;
         let resource_list = sorted_resources(world);
         let resource = find::<ResourceId>(world, resource_id, |r| &r.0).or_else(|| resource_list.first().copied())?;
+        let mut agreement_query = world.query::<(Entity, &AgreementRoute, &AgreementResource)>();
+        let agreements: Vec<(Entity, AgreementRoute)> = agreement_query.iter(world).filter(|(_, _, r)| r.0 == resource).map(|(e, route, _)| (e, *route)).collect();
         let world = &*world;
         let range = days as usize;
+        let route_of = |link: TradeLink, import: bool| -> Option<AgreementRoute> {
+            match (link, import) {
+                (TradeLink::Town(other), true) => Some(AgreementRoute { kind: AgreementKind::Town, from: other, to: town }),
+                (TradeLink::Town(other), false) => Some(AgreementRoute { kind: AgreementKind::Town, from: town, to: other }),
+                (TradeLink::Port(at), true) if at != town => Some(AgreementRoute { kind: AgreementKind::PortPurchase, from: at, to: town }),
+                (TradeLink::Port(at), false) if at != town => Some(AgreementRoute { kind: AgreementKind::PortSale, from: town, to: at }),
+                _ => None,
+            }
+        };
         let tref = TownRefView::of(world, town)?;
         let plan = world.get::<SettlementStock>(town).and_then(|s| s.0.get(&resource)).cloned().unwrap_or_default();
         let outcome = world.get::<SettlementStockOutcomes>(town).and_then(|o| o.0.get(&resource)).cloned().unwrap_or_default();
@@ -523,6 +508,8 @@ impl TownStockView {
                 short: shortfall_name(out.short),
                 delivery: delivery(world, town, resource, link, import),
                 theirs: their_stock(world, town, resource, link, import),
+                carted: route_of(link, import).is_some(),
+                deal: route_of(link, import).and_then(|route| agreements.iter().find(|(_, r)| *r == route)).and_then(|&(a, _)| DealView::of(world, a)),
             })
         };
         let links = |list: &[TradeLink], outs: &[LinkOutcome], import: bool| -> Vec<TradeLinkView> {

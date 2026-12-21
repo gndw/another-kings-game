@@ -3,7 +3,7 @@ import { Button } from "@/parts/core/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/parts/core/components/ui/select";
 import type { TownChoiceView, TradeLinkRef, TradeLinkView } from "@/types";
 import { formatNumber } from "@/utils/format";
-import { isProblem, linkRef, routeText, shortText, theirsText, underwayText, type LinkSide } from "@/utils/stock";
+import { dealText, isProblem, linkRef, routeText, shortText, theirsText, underwayText, type LinkSide } from "@/utils/stock";
 import WarningText from "../WarningText/WarningText";
 
 interface TradeLinkListProps {
@@ -15,12 +15,14 @@ interface TradeLinkListProps {
   period: string;
   editable: boolean;
   onChange: (links: TradeLinkRef[]) => void;
+  onAdd: (link: TradeLinkRef) => void;
+  onOpenAgreement: (link: TradeLinkView) => void;
   onEditing?: (isEditing: boolean) => void;
 }
 
 const verb = (side: LinkSide, kind: "town" | "port"): string => (side === "export" ? "sends" : kind === "port" ? "buys" : "gets");
 
-const TradeLinkList = ({ side, links, towns, ports, blocked, period, editable, onChange, onEditing }: TradeLinkListProps) => {
+const TradeLinkList = ({ side, links, towns, ports, blocked, period, editable, onChange, onAdd, onOpenAgreement, onEditing }: TradeLinkListProps) => {
 
   const refs = links.map(linkRef);
   const linked = (kind: "town" | "port", id: string) => refs.some((l) => l.kind === kind && l.town === id);
@@ -35,7 +37,7 @@ const TradeLinkList = ({ side, links, towns, ports, blocked, period, editable, o
 
   const add = (value: string) => {
     const [kind, town] = value.split(":");
-    onChange([...refs, { kind: kind === "port" ? "port" : "town", town }]);
+    onAdd({ kind: kind === "port" ? "port" : "town", town });
   };
 
   return (
@@ -45,6 +47,7 @@ const TradeLinkList = ({ side, links, towns, ports, blocked, period, editable, o
         const money = link.money ? ` · ${formatNumber(Math.round(link.money.amount))} ${link.money.name.toLowerCase()}` : "";
         const theirs = theirsText(link.theirs, side);
         const underway = underwayText(link, side);
+        const deal = dealText(link);
         return (
           <div key={`${link.kind}-${link.town.id}`} className="flex flex-col gap-0.5 rounded-sm border bg-card p-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -74,6 +77,16 @@ const TradeLinkList = ({ side, links, towns, ports, blocked, period, editable, o
             <p className="text-muted-foreground">{routeText(link, side)}</p>
             {theirs && <p className="text-muted-foreground">{theirs}</p>}
             {underway && <p className="tabular-nums">{underway}</p>}
+            {link.carted && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="min-w-0 truncate text-muted-foreground tabular-nums">{deal || "no agreement yet"}</span>
+                {editable && (
+                  <Button variant="outline" size="xs" className="shrink-0 text-xs" onClick={() => onOpenAgreement(link)}>
+                    Agreement…
+                  </Button>
+                )}
+              </div>
+            )}
             {note && (isProblem(link.short) ? <WarningText oneLine>{note}</WarningText> : <p className="truncate text-muted-foreground first-letter:uppercase">{note}</p>)}
           </div>
         );

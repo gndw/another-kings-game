@@ -1,4 +1,4 @@
-import type { LocalUseRef, StockKeep, StockPlan, TheirStockView, TradeLinkRef, TradeLinkView, TradeShortfall } from "@/types";
+import type { AgreementKind, AgreementMode, AgreementState, CartsView, LocalUseRef, StockKeep, StockPlan, TheirStockView, TradeLinkRef, TradeLinkView, TradeShortfall } from "@/types";
 import { formatDays, formatNumber } from "./format";
 
 export type LinkSide = "import" | "export";
@@ -46,23 +46,20 @@ export const shortText = (short: TradeShortfall, side: LinkSide, kind: "town" | 
       return "no port there";
     case "portFull":
       return "the port's hold is full";
+    case "noCarts":
+      return "no carters to carry it yet";
   }
 };
 
 export const routeText = (link: TradeLinkView, side: LinkSide): string => {
   const days = link.delivery.roadDays;
-  if (link.kind === "town") return days === null ? "no road between the towns" : `by wagon, ${formatDays(days)} on the road`;
-  if (side === "import") return days === 0 || days === null ? "landed at our own quay" : `landed at ${link.town.name}, then ${formatDays(days)} by wagon`;
-  return days === 0 || days === null ? "shipped from our own quay" : `${formatDays(days)} by wagon to ${link.town.name}'s quay, then by ship`;
+  if (link.kind === "town") return days === null ? "no road between the towns" : `carted daily, ${formatDays(days)} on the road`;
+  if (side === "import") return days === 0 || days === null ? "landed at our own quay" : `landed at ${link.town.name}, then carted daily, ${formatDays(days)} on the road`;
+  return days === 0 || days === null ? "shipped from our own quay" : `carted daily to ${link.town.name}'s quay, ${formatDays(days)} on the road, then shipped`;
 };
 
-export const underwayText = (link: TradeLinkView, side: LinkSide): string => {
-  const { onRoad, arrivesIn, atQuay } = link.delivery;
-  const parts: string[] = [];
-  if (atQuay > 0) parts.push(side === "import" ? `${formatNumber(atQuay)} landed, waiting for wagons` : `${formatNumber(atQuay)} at the quay, waiting for a ship`);
-  if (onRoad > 0) parts.push(`${formatNumber(onRoad)} on the road${arrivesIn !== null ? `, next ${arrivesIn === 0 ? "today" : `in ${formatDays(arrivesIn)}`}` : ""}`);
-  return parts.join(" · ");
-};
+export const underwayText = (link: TradeLinkView, side: LinkSide): string =>
+  side === "export" && link.delivery.atQuay > 0 ? `${formatNumber(link.delivery.atQuay)} at the quay, waiting for a ship` : "";
 
 const theirPlace = (theirs: TheirStockView): string =>
   theirs.block === null ? "their shared stock" : `their ${theirs.block + 1}. ${theirs.keep ? keepTitle(theirs.keep) : "block"}`;
@@ -72,6 +69,46 @@ export const theirsText = (theirs: TheirStockView | null, side: LinkSide): strin
   if (side === "import") return `from ${theirPlace(theirs)} · ${formatNumber(theirs.fill)} there`;
   const full = theirs.size > 0 ? Math.round((theirs.fill / theirs.size) * 100) : 100;
   return `fills ${theirPlace(theirs)} · ${full}% full`;
+};
+
+export const cartsText = (kind: AgreementKind, carts: CartsView): string => {
+  const total = carts.from + carts.to;
+  if (kind === "town" && carts.from > 0 && carts.to > 0) return `${formatNumber(carts.from)} + ${formatNumber(carts.to)} carts`;
+  return `${formatNumber(total)} cart${total === 1 ? "" : "s"}`;
+};
+
+export const stateText = (state: AgreementState): string => {
+  switch (state.kind) {
+    case "idle":
+      return "idle";
+    case "refilling":
+      return `refilling, about ${formatDays(state.days)} to target`;
+    case "holding":
+      return "holding at target";
+    case "above":
+      return "above target, sending less";
+    case "covered":
+      return "standing by: the sources above cover it";
+    case "selling":
+      return "selling its surplus";
+  }
+};
+
+export const modeText = (mode: AgreementMode, kind: AgreementKind): string =>
+  mode.kind === "fixed" ? `fixed ${formatNumber(mode.daily)} a day` : kind === "portSale" ? "auto" : `auto, refills at ${mode.refill / 100}×${mode.hold > 100 ? `, holds ${mode.hold}%` : ""}`;
+
+export const dealText = (link: TradeLinkView): string => {
+  if (!link.deal) return "";
+  const { state, wanted, carts, carries } = link.deal;
+  const kind: AgreementKind = link.kind === "town" ? "town" : "portSale";
+  return `${stateText(state)} · aims ${formatNumber(wanted)} a day · ${cartsText(kind, carts)}, carry up to ${formatNumber(carries)}`;
+};
+
+export const agreementAim = (mode: AgreementMode, need: number, gap: number, taperDays: number): number => {
+  if (mode.kind === "fixed") return mode.daily;
+  const wanted = need + Math.floor(gap / taperDays);
+  const top = Math.max(Math.floor((need * mode.refill) / 100), Math.floor(Math.max(gap, 0) / taperDays));
+  return Math.min(Math.max(wanted, 0), top);
 };
 
 export const isProblem = (short: TradeShortfall): boolean => !["none", "noSurplus", "notShort"].includes(short);

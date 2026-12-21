@@ -1,3 +1,4 @@
+mod agreement;
 mod building;
 mod buildingkind;
 mod currency;
@@ -16,8 +17,8 @@ mod resource;
 mod river;
 mod road;
 mod settlement;
-mod wagon;
 
+pub use agreement::*;
 pub use building::*;
 pub use buildingkind::*;
 pub use currency::*;
@@ -36,7 +37,6 @@ pub use resource::*;
 pub use river::*;
 pub use road::*;
 pub use settlement::*;
-pub use wagon::*;
 
 use serde::{Deserialize, Serialize};
 

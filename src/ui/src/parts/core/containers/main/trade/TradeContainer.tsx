@@ -3,14 +3,14 @@ import { DEFAULT_TIME_RANGE } from "@/constants/timeRanges";
 import { useTrade } from "@/hooks/useTrade";
 import { setPact } from "@/services/sim-service";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/parts/core/components/ui/select";
-import { formatDays } from "@/utils/format";
+import { formatDays, formatNumber } from "@/utils/format";
 import PageTemplate from "../../../templates/PageTemplate/PageTemplate";
 import PageTitle from "../../../components/level-1/PageTitle/PageTitle";
 import Section from "../../../components/level-1/Section/Section";
 import TimeRangeFilter from "../../../components/level-1/TimeRangeFilter/TimeRangeFilter";
 import FlowTable from "../../../components/level-2/FlowTable/FlowTable";
 import PactTable from "../../../components/level-2/PactTable/PactTable";
-import WagonTable from "../../../components/level-2/WagonTable/WagonTable";
+import RouteTable from "../../../components/level-2/RouteTable/RouteTable";
 import LoadStatusContainer from "../../LoadStatusContainer";
 
 const TradeContainer = () => {
@@ -24,14 +24,14 @@ const TradeContainer = () => {
     return <LoadStatusContainer what="trade" error={null} />;
   }
 
-  const out = trade.wagons.filter((w) => w.place !== "home").length;
+  const carts = trade.routes.reduce((n, r) => n + r.deal.carts.from + r.deal.carts.to, 0);
   const period = trade.days === 0 ? "so far" : `last ${formatDays(trade.days)}`;
 
   return (
     <PageTemplate
       top={
         <div className="flex items-center gap-4">
-          <PageTitle title="Trade" subtitle={`${trade.kingdom.name} · ${trade.wagons.length} wagons, ${out} on the road`} />
+          <PageTitle title="Trade" subtitle={`${trade.kingdom.name} · ${formatNumber(carts)} carts on its trade routes`} />
           <Select value={trade.kingdom.id} onValueChange={setKingdomId}>
             <SelectTrigger size="sm" className="w-52 text-xs" aria-label="Kingdom">
               <SelectValue />
@@ -53,8 +53,8 @@ const TradeContainer = () => {
         <Section title="Goods moved" aside={period}>
           <FlowTable flows={trade.flows} />
         </Section>
-        <Section title="Wagons">
-          <WagonTable wagons={trade.wagons} />
+        <Section title="Trade routes" aside="carts are added and retired as the amounts change">
+          <RouteTable routes={trade.routes} />
         </Section>
       </div>
     </PageTemplate>

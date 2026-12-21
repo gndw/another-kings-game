@@ -15,6 +15,7 @@ pub const HOUSEHOLDS_FILE: &str = "households.ron";
 pub const KINGDOMS_FILE: &str = "kingdoms.ron";
 pub const START_FILE: &str = "start.ron";
 pub const ROADS_FILE: &str = "roads.ron";
+pub const AGREEMENTS_FILE: &str = "agreements.ron";
 pub const GROUNDS_FILE: &str = "grounds.ron";
 pub const CURRENCIES_FILE: &str = "currencies.ron";
 pub const RESOURCES_FILE: &str = "resources.ron";
@@ -61,6 +62,7 @@ pub struct DataDef {
     pub households: HouseholdsDef,
     pub kingdoms: Vec<KingdomDef>,
     pub roads: Vec<RoadDef>,
+    pub agreements: Vec<AgreementDef>,
     pub rivers: Vec<RiverDef>,
     pub mountains: Vec<MountainDef>,
     pub forests: Vec<ForestDef>,
@@ -168,6 +170,28 @@ pub struct StockPlanDef {
 }
 
 pub type StockDef = BTreeMap<String, StockPlanDef>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+pub enum AgreementKindDef {
+    Town,
+    PortSale,
+    PortPurchase,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum AgreementModeDef {
+    Auto { refill: u32, hold: u32 },
+    Fixed(u32),
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct AgreementDef {
+    pub resource: String,
+    pub kind: AgreementKindDef,
+    pub from: String,
+    pub to: String,
+    pub mode: AgreementModeDef,
+}
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct PopulationDef {
@@ -436,6 +460,7 @@ pub struct StateFiles {
     pub households: String,
     pub kingdoms: String,
     pub roads: String,
+    pub agreements: String,
 }
 
 impl StateFiles {
@@ -447,6 +472,7 @@ impl StateFiles {
             households: read(HOUSEHOLDS_FILE)?,
             kingdoms: read(KINGDOMS_FILE)?,
             roads: read(ROADS_FILE)?,
+            agreements: read(AGREEMENTS_FILE)?,
         })
     }
 }
@@ -470,6 +496,7 @@ pub struct DataSources<'a> {
     pub households: &'a str,
     pub kingdoms: &'a str,
     pub roads: &'a str,
+    pub agreements: &'a str,
 }
 
 fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
@@ -499,6 +526,7 @@ impl DataDef {
             households: parse(HOUSEHOLDS_FILE, src.households)?,
             kingdoms: parse(KINGDOMS_FILE, src.kingdoms)?,
             roads: parse(ROADS_FILE, src.roads)?,
+            agreements: parse(AGREEMENTS_FILE, src.agreements)?,
             rivers: land.rivers,
             mountains: land.mountains,
             forests: land.forests,
@@ -529,7 +557,80 @@ impl DataDef {
             households: &state.households,
             kingdoms: &state.kingdoms,
             roads: &state.roads,
+            agreements: &state.agreements,
         })
+    }
+
+    fn wanted_agreements(&self) -> BTreeSet<(AgreementKindDef, String, String, String)> {
+        let plan_of = |town: &str, resource: &str| self.settlements.iter().find(|s| s.id == town).and_then(|s| s.stock()).and_then(|st| st.get(resource));
+        let gives_to = |giver: &str, taker: &str, resource: &str| {
+            plan_of(giver, resource).is_some_and(|p| {
+                p.blocks.iter().flat_map(|b| b.exports.iter()).chain(p.shared.iter()).any(|l| matches!(l, TradeLinkDef::Town(t) if t == taker))
+            })
+        };
+        let mut wanted = BTreeSet::new();
+        for s in &self.settlements {
+            for (resource, plan) in s.stock().into_iter().flatten() {
+                for link in plan.blocks.iter().flat_map(|b| b.imports.iter()) {
+                    match link {
+                        TradeLinkDef::Town(giver) if gives_to(giver, &s.id, resource) => {
+                            wanted.insert((AgreementKindDef::Town, giver.clone(), s.id.clone(), resource.clone()));
+                        }
+                        TradeLinkDef::Port(at) if *at != s.id => {
+                            wanted.insert((AgreementKindDef::PortPurchase, at.clone(), s.id.clone(), resource.clone()));
+                        }
+                        _ => {}
+                    }
+                }
+                for link in plan.blocks.iter().flat_map(|b| b.exports.iter()).chain(plan.shared.iter()) {
+                    if let TradeLinkDef::Port(at) = link
+                        && *at != s.id
+                    {
+                        wanted.insert((AgreementKindDef::PortSale, s.id.clone(), at.clone(), resource.clone()));
+                    }
+                }
+            }
+        }
+        wanted
+    }
+
+    fn check_agreements(&self, problems: &mut Vec<String>, resource_ids: &HashSet<&str>, settlements_by_id: &HashMap<&str, &SettlementDef>) {
+        let wanted = self.wanted_agreements();
+        let mut seen = BTreeSet::new();
+        for a in &self.agreements {
+            let what = format!("agreement {:?} `{}` from `{}` to `{}`", a.kind, a.resource, a.from, a.to);
+            if !resource_ids.contains(a.resource.as_str()) {
+                problems.push(format!("{what} is for an unknown resource"));
+            }
+            for end in [&a.from, &a.to] {
+                if !settlements_by_id.contains_key(end.as_str()) {
+                    problems.push(format!("{what} refers to unknown settlement `{end}`"));
+                }
+            }
+            let key = (a.kind, a.from.clone(), a.to.clone(), a.resource.clone());
+            if !seen.insert(key.clone()) {
+                problems.push(format!("{what} is listed twice"));
+            }
+            if !wanted.contains(&key) {
+                problems.push(format!("{what} has no matching trade links in the towns' stock plans"));
+            }
+            match a.mode {
+                AgreementModeDef::Auto { refill, hold } if !REFILL_SPEEDS.contains(&refill) || !HOLD_LEVELS.contains(&hold) => {
+                    problems.push(format!("{what} has `Auto` with a `refill` not in {REFILL_SPEEDS:?} or a `hold` not in {HOLD_LEVELS:?}"))
+                }
+                AgreementModeDef::Fixed(0) => problems.push(format!("{what} is `Fixed` at 0 a day")),
+                _ => {}
+            }
+        }
+        for (kind, from, to, resource) in wanted.iter().filter(|k| !seen.contains(*k)) {
+            problems.push(format!("the trade of `{resource}` from `{from}` to `{to}` ({kind:?}) needs an entry in {AGREEMENTS_FILE}"));
+        }
+        for s in &self.settlements {
+            let yards = s.buildings.iter().filter(|sb| self.buildings.iter().any(|b| b.id == sb.kind && b.wagons.is_some())).count();
+            if yards > 1 {
+                problems.push(format!("settlement `{}` has more than one wagons building", s.id));
+            }
+        }
     }
 
     pub fn validate(&self) -> Result<(), DataError> {
@@ -862,7 +963,7 @@ impl DataDef {
                 if !kinds.insert(sb.kind.as_str()) {
                     problems.push(format!("settlement `{}` lists building `{}` twice; raise its count instead", s.id, sb.kind));
                 }
-                if sb.count == 0 {
+                if sb.count == 0 && !buildings_by_id.get(sb.kind.as_str()).is_some_and(|b| b.wagons.is_some()) {
                     problems.push(format!("settlement `{}` has 0 `{}`; leave it out instead", s.id, sb.kind));
                 }
                 let Some(b) = buildings_by_id.get(sb.kind.as_str()) else {
@@ -1115,6 +1216,7 @@ impl DataDef {
                 check_stock(&mut problems, &what, &s.id, &b.stock);
             }
         }
+        self.check_agreements(&mut problems, &resource_ids, &settlements_by_id);
 
         let mut road_pairs = HashSet::new();
         for r in &self.roads {
@@ -1388,7 +1490,7 @@ impl DataDef {
                     building.insert(BuildingLogistics::default());
                 }
                 if kind.is_some_and(|k| k.port.is_some()) {
-                    building.insert((BuildingPortHold::default(), BuildingPortLanded::default()));
+                    building.insert(BuildingPortHold::default());
                 }
                 if let Some(per_days) = kind.and_then(|k| k.per_days) {
                     building.insert(BuildingCycle::running(per_days));
@@ -1402,13 +1504,6 @@ impl DataDef {
                 let stockpile = amounts_by_id(&b.stockpile);
                 if kind.is_some_and(|k| k.capacity.is_some()) {
                     building.insert((BuildingStockpile(stockpile.clone()), BuildingRot::default()));
-                }
-                if let Some(w) = kind.and_then(|k| k.wagons) {
-                    let yard = building.id();
-                    for n in 1..=w.count * b.count {
-                        world.spawn((WagonYard(yard), WagonHome(entity), WagonNumber(n), WagonCapacity(w.capacity), WagonCargo::default(), WagonTrip::Home, WagonLegs::default()));
-                    }
-                    building = world.entity_mut(yard);
                 }
 
                 building.insert(BuildingHistory { held: stockpile, ..Default::default() });
@@ -1495,6 +1590,24 @@ impl DataDef {
                 stock.entry(resource_entity[r.id.as_str()]).or_default();
             }
             world.entity_mut(settlement_entities[s.id.as_str()]).insert(SettlementStock(stock));
+        }
+        for a in &self.agreements {
+            let kind = match a.kind {
+                AgreementKindDef::Town => AgreementKind::Town,
+                AgreementKindDef::PortSale => AgreementKind::PortSale,
+                AgreementKindDef::PortPurchase => AgreementKind::PortPurchase,
+            };
+            world.spawn((
+                AgreementRoute { kind, from: settlement_entities[a.from.as_str()], to: settlement_entities[a.to.as_str()] },
+                AgreementResource(resource_entity[a.resource.as_str()]),
+                match a.mode {
+                    AgreementModeDef::Auto { refill, hold } => AgreementMode::Auto { refill, hold },
+                    AgreementModeDef::Fixed(daily) => AgreementMode::Fixed(daily),
+                },
+                AgreementCarts::default(),
+                AgreementAim::default(),
+                AgreementHistory::default(),
+            ));
         }
         let position = |id: &str| self.settlements.iter().find(|s| s.id == id).map(|s| s.position);
         for r in &self.roads {

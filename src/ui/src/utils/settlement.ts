@@ -101,9 +101,9 @@ export const buildingStatus = (b: BuildingView, settlement: SettlementRowView, a
   }
 
   if (b.wagons) {
-    const { count, usable, out, filled } = b.wagons;
-    if (usable < count) return problem(`carters for only ${formatNumber(usable)} of ${formatNumber(count)} wagons`);
-    return fine(`${formatNumber(out)} of ${formatNumber(count)} wagons on the road${filled === null ? "" : ` · ${percent(filled)} full`}`);
+    const { count, usable, routes } = b.wagons;
+    if (usable < count) return problem(`carters for only ${formatNumber(usable)} of ${formatNumber(count)} carts`);
+    return fine(`${formatNumber(count)} carts on ${formatNumber(routes)} trade route${routes === 1 ? "" : "s"}`);
   }
 
   if (b.port) {

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { DEFAULT_TIME_RANGE } from "@/constants/timeRanges";
+import { useAgreement } from "@/hooks/useAgreement";
 import { useTownStocks } from "@/hooks/useTownStocks";
-import { setTownStock } from "@/services/sim-service";
+import { setAgreement, setTownStock } from "@/services/sim-service";
+import type { AgreementRequest } from "@/types";
 import { formatDays, formatNumber } from "@/utils/format";
 import { coverDays } from "@/utils/stock";
 import PageTemplate from "../../../templates/PageTemplate/PageTemplate";
@@ -9,6 +11,7 @@ import PageTitle from "../../../components/level-1/PageTitle/PageTitle";
 import ResourceTabs from "../../../components/level-1/ResourceTabs/ResourceTabs";
 import TimeRangeFilter from "../../../components/level-1/TimeRangeFilter/TimeRangeFilter";
 import WarningText from "../../../components/level-1/WarningText/WarningText";
+import AgreementDialog from "../../../components/level-2/AgreementDialog/AgreementDialog";
 import StockBoard from "../../../components/level-2/StockBoard/StockBoard";
 import LoadStatusContainer from "../../LoadStatusContainer";
 
@@ -24,6 +27,8 @@ const ResourcesContainer = ({ settlementId }: ResourcesContainerProps) => {
   const [timeRange, setTimeRange] = useState(DEFAULT_TIME_RANGE);
   const [changes, setChanges] = useState(0);
   const views = useTownStocks(settlementId, timeRange.days, changes);
+  const [request, setRequest] = useState<AgreementRequest | null>(null);
+  const agreement = useAgreement(request);
 
   if (!settlementId) {
     return (
@@ -73,11 +78,23 @@ const ResourcesContainer = ({ settlementId }: ResourcesContainerProps) => {
                 barHeight={single ? 640 : 360}
                 editable
                 onChangePlan={(plan) => setTownStock(view.id, view.resource.id, plan).then(() => setChanges((n) => n + 1))}
+                onOpenAgreement={setRequest}
               />
             </section>
           );
         })}
       </div>
+      <AgreementDialog
+        request={request}
+        view={agreement}
+        onClose={() => setRequest(null)}
+        onSave={(plan) =>
+          setAgreement(plan).then(() => {
+            setRequest(null);
+            setChanges((n) => n + 1);
+          })
+        }
+      />
     </PageTemplate>
   );
 };

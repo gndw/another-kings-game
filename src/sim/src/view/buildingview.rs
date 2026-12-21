@@ -54,7 +54,6 @@ pub struct PortView {
     pub full_ships_a_day: u32,
     pub hold: Vec<ResourceAmountView>,
     pub hold_limit: u32,
-    pub landed: Vec<ResourceAmountView>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -63,8 +62,7 @@ pub struct WagonsView {
     pub count: u32,
     pub capacity: u32,
     pub usable: u32,
-    pub out: u32,
-    pub filled: Option<f32>,
+    pub routes: u32,
 }
 
 impl WagonsView {
@@ -72,21 +70,15 @@ impl WagonsView {
         let b = world.entity(yard);
         let share = b.get::<BuildingStaff>().map_or(0.0, |s| s.share());
         let on = b.get::<BuildingEnabled>().is_none_or(|e| e.0);
-        let wagons = world.try_query::<(&WagonYard, &WagonTrip, &WagonLegs)>();
-        let (mut count, mut out, mut loaded, mut legs) = (0, 0, 0u64, 0u64);
-        for (_, trip, last) in wagons.iter().flat_map(|q| q.iter_manual(world)).filter(|(y, ..)| y.0 == yard) {
-            count += 1;
-            out += !matches!(trip, WagonTrip::Home) as u32;
-            loaded += last.0.iter().map(|l| l.loaded as u64).sum::<u64>();
-            legs += last.0.len() as u64;
+        let town = b.get::<BuildingSettlement>().map(|s| s.0);
+        let agreements = world.try_query::<(&AgreementRoute, &AgreementCarts)>();
+        let (mut count, mut routes) = (0, 0);
+        for (route, carts) in agreements.iter().flat_map(|q| q.iter_manual(world)) {
+            let fielded = town.map_or(0, |t| carts.of(route, t));
+            count += fielded;
+            routes += (fielded > 0) as u32;
         }
-        WagonsView {
-            count,
-            capacity,
-            usable: if on { (count as f32 * share).floor() as u32 } else { 0 },
-            out,
-            filled: (legs > 0).then(|| loaded as f32 / (legs * capacity as u64) as f32),
-        }
+        WagonsView { count, capacity, usable: if on { (count as f32 * share).floor() as u32 } else { 0 }, routes }
     }
 }
 
@@ -225,14 +217,9 @@ impl BuildingView {
                 for (&(_, r), &n) in &hold.0 {
                     *goods.entry(r).or_default() += n;
                 }
-                let mut waiting: BTreeMap<Entity, u32> = BTreeMap::new();
-                for (&(_, r), &n) in b.get::<BuildingPortLanded>().into_iter().flat_map(|l| l.0.iter()) {
-                    *waiting.entry(r).or_default() += n;
-                }
                 PortView {
                     buys_at: port.buys_at,
                     sells_at: port.sells_at,
-                    landed: ResourceAmountView::listed(world, &waiting),
                     ships_a_day: ships,
                     full_ships_a_day: kind.get::<BuildingKindLogistics>().map_or(0, |l| l.0 * count),
                     hold: ResourceAmountView::listed(world, &goods),

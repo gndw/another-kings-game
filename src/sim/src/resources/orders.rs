@@ -8,7 +8,6 @@ pub enum Give {
     Sell,
     Export(Entity),
     Overseas(Entity),
-    Landed(Entity),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

@@ -207,6 +207,7 @@ pub enum TradeShortfall {
     CantPay,
     NoPort,
     PortFull,
+    NoCarts,
 }
 
 #[derive(Debug, Clone, Copy, Default)]

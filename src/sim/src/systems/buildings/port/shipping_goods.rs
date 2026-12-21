@@ -10,7 +10,7 @@ use crate::systems::{KingdomStores, KingdomTreasuries};
 pub fn shipping_goods(
     coinage: Res<Coinage>,
     mut orders: ResMut<Orders>,
-    mut ports: Query<(Entity, &BuildingSettlement, &BuildingOfKind, &mut BuildingLogistics, &mut BuildingPortHold, &mut BuildingPortLanded)>,
+    mut ports: Query<(Entity, &BuildingSettlement, &BuildingOfKind, &mut BuildingLogistics, &mut BuildingPortHold)>,
     kinds: Query<&BuildingKindPort>,
     prices: Query<&ResourcePrice>,
     mut stores: KingdomStores,
@@ -25,7 +25,7 @@ pub fn shipping_goods(
     let own: Vec<(Order, u32)> = orders.0.iter().filter(|(o, n)| o.from == o.to && matches!(o.give, Give::Export(_)) && **n > 0).map(|(o, n)| (*o, *n)).collect();
     for (order, wanted) in own {
         let Give::Export(port) = order.give else { continue };
-        let Ok((.., logistics, mut hold, _)) = ports.get_mut(port) else { continue };
+        let Ok((.., logistics, mut hold)) = ports.get_mut(port) else { continue };
         let Some(town) = stores.town(order.from) else { continue };
         let took = stores.withdraw(&town, order.resource, wanted.min(hold.room(logistics.capacity)));
         if took == 0 {
@@ -44,7 +44,7 @@ pub fn shipping_goods(
     let bought: Vec<(Order, u32)> = orders.0.iter().filter(|(o, n)| matches!(o.give, Give::Overseas(_)) && **n > 0).map(|(o, n)| (*o, *n)).collect();
     for (order, wanted) in bought {
         let Give::Overseas(port) = order.give else { continue };
-        let Ok((_, _, of_kind, mut logistics, _, mut landed)) = ports.get_mut(port) else { continue };
+        let Ok((_, _, of_kind, mut logistics, _)) = ports.get_mut(port) else { continue };
         let Some(buyer) = stores.town(order.to) else { continue };
         let cost = (price(order.resource) as f64 * kinds.get(of_kind.0).map_or(1.0, |k| k.sells_at) as f64).ceil() as u64;
         let Some(mut treasury) = treasuries.of(order.to) else { continue };
@@ -58,11 +58,7 @@ pub fn shipping_goods(
             continue;
         }
         logistics.used += amount;
-        if order.to == order.from {
-            stores.store(&buyer, order.resource, amount);
-        } else {
-            *landed.0.entry((order.to, order.resource)).or_default() += amount;
-        }
+        stores.store(&buyer, order.resource, amount);
         let (goods, paid) = imported.entry((buyer.keeper, order.from)).or_default();
         *goods.entry(order.resource).or_default() += amount;
         *paid += money;
@@ -74,7 +70,7 @@ pub fn shipping_goods(
         }
     }
 
-    for (port, at, of_kind, mut logistics, mut hold, _) in &mut ports {
+    for (port, at, of_kind, mut logistics, mut hold) in &mut ports {
         let total = hold.total();
         if total == 0 {
             continue;

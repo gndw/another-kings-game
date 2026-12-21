@@ -306,15 +306,13 @@ export interface PortView {
   fullShipsADay: number;
   hold: ResourceAmountView[];
   holdLimit: number;
-  landed: ResourceAmountView[];
 }
 
 export interface WagonsView {
   count: number;
   capacity: number;
   usable: number;
-  out: number;
-  filled: number | null;
+  routes: number;
 }
 
 export interface TownRefView {
@@ -322,23 +320,13 @@ export interface TownRefView {
   name: string;
 }
 
-export interface WagonLegView {
-  from: string;
-  to: string;
-  loaded: number;
-}
-
-export interface WagonView {
+export interface RouteView {
   id: string;
-  number: number;
-  home: TownRefView;
-  capacity: number;
-  place: "home" | "out" | "back";
-  town: TownRefView | null;
-  day: number;
-  days: number;
-  cargo: ResourceAmountView[];
-  legs: WagonLegView[];
+  resource: ResourceRefView;
+  kind: AgreementKind;
+  from: TownRefView;
+  to: TownRefView;
+  deal: DealView;
 }
 
 export interface PartnerView {
@@ -365,7 +353,7 @@ export interface TradeView {
   kingdoms: KingdomRefView[];
   partners: PartnerView[];
   flows: FlowView[];
-  wagons: WagonView[];
+  routes: RouteView[];
   days: number;
 }
 
@@ -405,7 +393,78 @@ export interface TownChoiceView {
   port: boolean;
 }
 
-export type TradeShortfall = "none" | "noTradingHall" | "waiting" | "noPact" | "noRoute" | "noSurplus" | "notShort" | "cantPay" | "noPort" | "portFull";
+export type TradeShortfall = "none" | "noTradingHall" | "waiting" | "noPact" | "noRoute" | "noSurplus" | "notShort" | "cantPay" | "noPort" | "portFull" | "noCarts";
+
+export type AgreementKind = "town" | "portSale" | "portPurchase";
+
+export interface CartsView {
+  from: number;
+  to: number;
+}
+
+export type AgreementMode = { kind: "auto"; refill: number; hold: number } | { kind: "fixed"; daily: number };
+
+export type AgreementState = { kind: "idle" } | { kind: "refilling"; days: number } | { kind: "holding" } | { kind: "above" } | { kind: "covered" } | { kind: "selling" };
+
+export interface DealView {
+  mode: AgreementMode;
+  state: AgreementState;
+  wanted: number;
+  need: number;
+  carts: CartsView;
+  carries: number;
+}
+
+export interface YardView {
+  town: TownRefView;
+  hasYard: boolean;
+  carts: number;
+  carters: number;
+  cartersNeeded: number;
+}
+
+export interface AgreementView {
+  resource: ResourceRefView;
+  kind: AgreementKind;
+  from: TownRefView;
+  to: TownRefView;
+  exists: boolean;
+  roadDays: number | null;
+  capacity: number;
+  mode: AgreementMode;
+  deal: DealView | null;
+  refillSpeeds: number[];
+  holdLevels: number[];
+  taperDays: number;
+  needADay: number;
+  held: number;
+  targets: number[];
+  spare: number;
+  intoBlocks: StockKeep[];
+  intoBlock: number | null;
+  fromBlocks: StockKeep[];
+  fromBlock: number | null;
+  yards: YardView[];
+}
+
+export interface AgreementRequest {
+  resource: string;
+  kind: AgreementKind;
+  from: string;
+  to: string;
+  intoBlock?: number;
+  fromBlock?: number | null;
+}
+
+export interface AgreementPlan {
+  resource: string;
+  kind: AgreementKind;
+  from: string;
+  to: string;
+  intoBlock: number | null;
+  fromBlock: number | null;
+  mode: AgreementMode;
+}
 
 export interface TheirStockView {
   block: number | null;
@@ -416,8 +475,6 @@ export interface TheirStockView {
 
 export interface DeliveryView {
   roadDays: number | null;
-  onRoad: number;
-  arrivesIn: number | null;
   atQuay: number;
 }
 
@@ -430,6 +487,8 @@ export interface TradeLinkView {
   short: TradeShortfall;
   delivery: DeliveryView;
   theirs: TheirStockView | null;
+  carted: boolean;
+  deal: DealView | null;
 }
 
 export interface FlowLineView {

@@ -2,7 +2,7 @@ import { ArrowDownIcon, ArrowUpIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/parts/core/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/parts/core/components/ui/select";
-import type { StockBlockPlan, StockPlan, TownStockView, TradeLinkRef } from "@/types";
+import type { AgreementRequest, StockBlockPlan, StockPlan, TownStockView, TradeLinkRef, TradeLinkView } from "@/types";
 import { formatChange, formatNumber } from "@/utils/format";
 import { exportedTowns, importedTowns, keepTitle, moveUse } from "@/utils/stock";
 import FlowList from "../../level-1/FlowList/FlowList";
@@ -19,6 +19,7 @@ interface StockBoardProps {
   barHeight?: number;
   editable: boolean;
   onChangePlan: (plan: StockPlan) => void;
+  onOpenAgreement: (request: AgreementRequest) => void;
   onEditing?: (isEditing: boolean) => void;
 }
 
@@ -35,7 +36,7 @@ const Row = ({ left, center, right, height }: { left?: ReactNode; center: ReactN
   </>
 );
 
-const StockBoard = ({ view, period, barHeight = 640, editable, onChangePlan, onEditing }: StockBoardProps) => {
+const StockBoard = ({ view, period, barHeight = 640, editable, onChangePlan, onOpenAgreement, onEditing }: StockBoardProps) => {
 
   const plan = view.plan;
   const sizes = view.blocks.map((b) => b.size);
@@ -56,6 +57,28 @@ const StockBoard = ({ view, period, barHeight = 640, editable, onChangePlan, onE
 
   const comingIn = view.made + view.imported;
   const goingOut = view.used + view.spoiled + view.exported;
+  const request = (link: TradeLinkRef, import_: boolean, place: { intoBlock?: number; fromBlock?: number | null }): AgreementRequest | null => {
+    const here = view.id;
+    if (link.kind === "port" && link.town === here) return null;
+    const kind = link.kind === "town" ? "town" : import_ ? "portPurchase" : "portSale";
+    const [from, to] = import_ ? [link.town, here] : [here, link.town];
+    return { resource: view.resource.id, kind, from, to, ...place };
+  };
+  const addImport = (i: number, link: TradeLinkRef) => {
+    const r = request(link, true, { intoBlock: i });
+    if (r) onOpenAgreement(r);
+    else setBlock(i, { ...plan.blocks[i], imports: [...plan.blocks[i].imports, link] });
+  };
+  const addExport = (i: number | null, link: TradeLinkRef) => {
+    const r = request(link, false, { fromBlock: i });
+    if (r) onOpenAgreement(r);
+    else if (i === null) onChangePlan({ ...plan, shared: [...plan.shared, link] });
+    else setBlock(i, { ...plan.blocks[i], exports: [...plan.blocks[i].exports, link] });
+  };
+  const openLink = (link: TradeLinkView, import_: boolean) => {
+    const r = request({ kind: link.kind, town: link.town.id }, import_, {});
+    if (r) onOpenAgreement(r);
+  };
   const imported = importedTowns(plan);
   const exported = exportedTowns(plan);
   const exportBlocked = (own: TradeLinkRef[]) => [...imported, ...exported.filter((t) => !own.some((l) => l.kind === "town" && l.town === t))];
@@ -148,6 +171,8 @@ const StockBoard = ({ view, period, barHeight = 640, editable, onChangePlan, onE
                   period={period}
                   editable={editable}
                   onChange={(imports) => setBlock(i, { ...own, imports })}
+                  onAdd={(link) => addImport(i, link)}
+                  onOpenAgreement={(link) => openLink(link, true)}
                   onEditing={onEditing}
                 />
               }
@@ -190,6 +215,8 @@ const StockBoard = ({ view, period, barHeight = 640, editable, onChangePlan, onE
                     period={period}
                     editable={editable}
                     onChange={(exports) => setBlock(i, { ...own, exports })}
+                    onAdd={(link) => addExport(i, link)}
+                    onOpenAgreement={(link) => openLink(link, false)}
                     onEditing={onEditing}
                   />
                 </div>
@@ -231,6 +258,8 @@ const StockBoard = ({ view, period, barHeight = 640, editable, onChangePlan, onE
                 period={period}
                 editable={editable}
                 onChange={(shared) => onChangePlan({ ...plan, shared })}
+                onAdd={(link) => addExport(null, link)}
+                onOpenAgreement={(link) => openLink(link, false)}
                 onEditing={onEditing}
               />
             </div>

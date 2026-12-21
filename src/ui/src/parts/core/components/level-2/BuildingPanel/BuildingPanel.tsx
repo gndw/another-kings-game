@@ -119,7 +119,6 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
               </Section>
               <Section title="Hold" aside={`${formatNumber(port.hold.reduce((n, g) => n + g.amount, 0))} / ${formatNumber(port.holdLimit)}`}>
                 <p className="text-muted-foreground">{port.hold.length > 0 ? formatAmounts(port.hold) : "Empty"}. When it holds a week of shipping, exports wait.</p>
-                <p className="mt-1 text-muted-foreground">Landed for other towns, waiting for wagons: {port.landed.length > 0 ? formatAmounts(port.landed) : "none"}</p>
               </Section>
             </>
           )}
@@ -140,13 +139,12 @@ const BuildingPanel = ({ building, subBuildings, stats: allStats, ground, stores
             </>
           )}
           {wagons && (
-            <Section title="Wagons">
+            <Section title="Carts" aside="fitted to the town's trade agreements">
               <FactList
                 facts={[
-                  ["Wagons", `${formatNumber(wagons.count)}, ${formatNumber(wagons.capacity)} each`],
+                  ["Carts", `${formatNumber(wagons.count)}, ${formatNumber(wagons.capacity)} each`],
                   ["Carters for", `${formatNumber(wagons.usable)}`],
-                  ["On the road", formatNumber(wagons.out)],
-                  ["Last trips", wagons.filled === null ? "none yet" : `${Math.round(wagons.filled * 100)}% full on average`],
+                  ["Trade routes", formatNumber(wagons.routes)],
                 ]}
               />
             </Section>

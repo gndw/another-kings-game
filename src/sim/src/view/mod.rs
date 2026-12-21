@@ -1,4 +1,5 @@
 pub mod actionlogview;
+pub mod agreementview;
 pub mod balanceview;
 pub mod buildingstatsview;
 pub mod buildingview;
@@ -17,6 +18,7 @@ pub mod supplyview;
 pub mod tradeview;
 
 pub use actionlogview::*;
+pub use agreementview::*;
 pub use balanceview::*;
 pub use buildingstatsview::*;
 pub use buildingview::*;

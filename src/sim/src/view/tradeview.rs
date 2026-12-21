@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use bevy_ecs::prelude::*;
 use serde::Serialize;
 
-use super::{KingdomRefView, MoneyView, ResourceAmountView, ResourceRefView};
+use super::{AgreementKindView, DealView, KingdomRefView, MoneyView, ResourceRefView};
 use crate::components::*;
 use crate::resources::Give;
 
@@ -14,7 +14,7 @@ pub struct TradeView {
     pub kingdoms: Vec<KingdomRefView>,
     pub partners: Vec<PartnerView>,
     pub flows: Vec<FlowView>,
-    pub wagons: Vec<WagonView>,
+    pub routes: Vec<RouteView>,
     pub days: u32,
 }
 
@@ -48,25 +48,13 @@ pub struct TownRefView {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct WagonView {
+pub struct RouteView {
     pub id: String,
-    pub number: u32,
-    pub home: TownRefView,
-    pub capacity: u32,
-    pub place: &'static str,
-    pub town: Option<TownRefView>,
-    pub day: u32,
-    pub days: u32,
-    pub cargo: Vec<ResourceAmountView>,
-    pub legs: Vec<WagonLegView>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct WagonLegView {
-    pub from: String,
-    pub to: String,
-    pub loaded: u32,
+    pub resource: ResourceRefView,
+    pub kind: AgreementKindView,
+    pub from: TownRefView,
+    pub to: TownRefView,
+    pub deal: DealView,
 }
 
 impl TownRefView {
@@ -84,7 +72,7 @@ impl TradeView {
             Some(&(k, _)) => k,
             None => super::stockview::first_kingdom(world)?,
         };
-        let mut wagons = world.query::<(&WagonHome, &WagonNumber, &WagonCapacity, &WagonCargo, &WagonTrip, &WagonLegs)>();
+        let mut agreements = world.query::<(Entity, &AgreementRoute, &AgreementResource)>();
         let mut settlements = world.query::<(Entity, &SettlementTrades)>();
         let world = &*world;
         let kingdom_of = |s: Entity| world.get::<SettlementKingdom>(s).map(|k| k.0);
@@ -105,7 +93,7 @@ impl TradeView {
                     }
                     let how = match give {
                         Give::Export(_) => "export",
-                        Give::Overseas(_) | Give::Landed(_) => "overseas",
+                        Give::Overseas(_) => "overseas",
                         _ if kingdom_of(from) != kingdom_of(to) => "sale",
                         _ => "supply",
                     };
@@ -145,38 +133,25 @@ impl TradeView {
         let mut kingdom_refs: Vec<KingdomRefView> = all.iter().filter_map(|&(k, _)| KingdomRefView::of(world, k)).collect();
         kingdom_refs.sort_by(|a, b| a.name.cmp(&b.name));
 
-        let name = |s: Entity| world.get::<SettlementName>(s).map_or_else(String::new, |n| n.0.clone());
-        let mut list: Vec<WagonView> = wagons
+        let mut list: Vec<RouteView> = agreements
             .iter(world)
-            .filter(|(home, ..)| kingdom_of(home.0) == Some(kingdom))
-            .filter_map(|(home, number, capacity, cargo, trip, legs)| {
-                let home = TownRefView::of(world, home.0)?;
-                let (place, town, day, days) = match trip {
-                    WagonTrip::Home => ("home", None, 0, 0),
-                    WagonTrip::Out { to, day, days, .. } => ("out", TownRefView::of(world, *to), *day, *days),
-                    WagonTrip::Back { from, day, days, .. } => ("back", TownRefView::of(world, *from), *day, *days),
-                };
-                let mut goods: BTreeMap<Entity, u32> = BTreeMap::new();
-                for load in &cargo.0 {
-                    *goods.entry(load.order.resource).or_default() += load.amount;
-                }
-                Some(WagonView {
-                    id: format!("{}#{}", home.id, number.0),
-                    number: number.0,
-                    home,
-                    capacity: capacity.0,
-                    place,
-                    town,
-                    day,
-                    days,
-                    cargo: ResourceAmountView::listed(world, &goods),
-                    legs: legs.0.iter().map(|l| WagonLegView { from: name(l.from), to: name(l.to), loaded: l.loaded }).collect(),
+            .filter(|(_, route, _)| kingdom_of(route.from) == Some(kingdom) || kingdom_of(route.to) == Some(kingdom))
+            .filter_map(|(agreement, route, resource)| {
+                let (from, to) = (TownRefView::of(world, route.from)?, TownRefView::of(world, route.to)?);
+                let resource = ResourceRefView::of(world, resource.0)?;
+                Some(RouteView {
+                    id: format!("{}:{}:{}:{:?}", resource.id, from.id, to.id, route.kind),
+                    resource,
+                    kind: AgreementKindView::of(route.kind),
+                    from,
+                    to,
+                    deal: DealView::of(world, agreement)?,
                 })
             })
             .collect();
-        list.sort_by(|a, b| a.home.name.cmp(&b.home.name).then(a.number.cmp(&b.number)));
+        list.sort_by(|a, b| a.from.name.cmp(&b.from.name).then(a.to.name.cmp(&b.to.name)).then(a.resource.name.cmp(&b.resource.name)));
 
         let covered = settlements.iter(world).map(|(_, t)| t.last(days as usize).count() as u32).max().unwrap_or(0);
-        Some(TradeView { kingdom: KingdomRefView::of(world, kingdom)?, kingdoms: kingdom_refs, partners, flows: flow_list, wagons: list, days: covered })
+        Some(TradeView { kingdom: KingdomRefView::of(world, kingdom)?, kingdoms: kingdom_refs, partners, flows: flow_list, routes: list, days: covered })
     }
 }

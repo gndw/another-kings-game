@@ -9,6 +9,7 @@ pub struct TownStock<'w, 's> {
     pacts: Query<'w, 's, &'static KingdomPacts>,
     halls: Query<'w, 's, (&'static BuildingOfKind, &'static BuildingEnabled, &'static BuildingStaff)>,
     trading: Query<'w, 's, (), With<BuildingKindTradingHall>>,
+    histories: Query<'w, 's, &'static BuildingHistory>,
 }
 
 impl TownStock<'_, '_> {
@@ -37,5 +38,17 @@ impl TownStock<'_, '_> {
         buildings.iter().any(|b| {
             self.halls.get(b).is_ok_and(|(kind, on, staff)| self.trading.contains(kind.0) && on.0 && staff.share() > 0.0)
         })
+    }
+
+    pub fn made(&self, settlement: Entity, resource: Entity, days: usize) -> u32 {
+        let Ok((.., buildings)) = self.settlements.get(settlement) else { return 0 };
+        let (mut made, mut counted) = (0u64, 0usize);
+        for b in buildings.iter() {
+            let Ok(history) = self.histories.get(b) else { continue };
+            let last = history.last(days);
+            counted = counted.max(last.clone().count());
+            made += last.map(|d| d.produced.get(&resource).copied().unwrap_or(0) as u64).sum::<u64>();
+        }
+        if counted == 0 { 0 } else { (made / counted as u64) as u32 }
     }
 }
