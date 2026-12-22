@@ -1,3 +1,4 @@
+import { losingText } from "@/utils/migration";
 import type { BuildingStatsView, BuildingView, ResourceAmountView, SettlementRowView, SupplyView, WorkersView } from "@/types";
 import { formatNumber } from "./format";
 
@@ -164,6 +165,9 @@ export const settlementWarnings = (settlement: SettlementRowView, stats: Buildin
     if (b.rotSpeed !== null && b.rotSpeed >= FAST_ROT) warnings.push(`${nameOf(b)}: goods rot ${b.rotSpeed.toFixed(1)} times as fast, for lack of work`);
     if (isAtLimit(b)) warnings.push(`${nameOf(b)}: can't sell any more goods`);
   }
+
+  const losing = losingText(settlement.households.migration);
+  if (losing) warnings.push(losing);
 
   const losses = buildings.map(overflowLosses).filter((l) => l !== "").join(", ");
   if (stockpile.capacity > 0 && (losses || stockpile.used >= stockpile.capacity * NEARLY_ALL)) {

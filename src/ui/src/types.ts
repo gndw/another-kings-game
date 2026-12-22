@@ -246,6 +246,48 @@ export interface HouseholdsView {
   employed: number;
   goods: ResourceAmountView[];
   coins: CoinsView[];
+  migration: MigrationSummaryView;
+}
+
+export type MoveReason = "work" | "unhappy";
+
+export interface MigrationSummaryView {
+  days: number;
+  arrived: number;
+  left: number;
+  leftForWork: number;
+  leftUnhappy: number;
+}
+
+export interface MovedHouseholdsView {
+  class: string;
+  reason: MoveReason;
+  households: number;
+  people: number;
+}
+
+export interface MigrationGroupView {
+  town: string;
+  class: string;
+  reason: MoveReason;
+  households: number;
+  people: number;
+}
+
+export interface TravelView {
+  town: string;
+  class: string;
+  households: number;
+  people: number;
+  daysLeft: number;
+}
+
+export interface MigrationView {
+  days: number;
+  arrived: MigrationGroupView[];
+  left: MigrationGroupView[];
+  coming: TravelView[];
+  going: TravelView[];
 }
 
 export interface HouseholdClassView {
@@ -282,7 +324,7 @@ export interface ClockView {
   speeds: number[];
 }
 
-export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed" | "exported" | "imported" | "shipped";
+export type ActionKind = "consumed" | "produced" | "rotted" | "paid" | "retailed" | "exported" | "imported" | "shipped" | "left" | "arrived";
 
 export interface ActionLogEntryView {
   year: number;
@@ -297,6 +339,7 @@ export interface ActionLogEntryView {
   goods: ResourceAmountView[];
   money: CoinsView[] | null;
   town: string | null;
+  moved: MovedHouseholdsView | null;
 }
 
 export interface PortView {

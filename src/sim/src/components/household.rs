@@ -48,3 +48,20 @@ pub struct HouseholdFed(pub f32);
 
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct HouseholdHappiness(pub f32);
+
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct HouseholdJobless(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum HouseholdMoveReason {
+    Work,
+    Unhappy,
+}
+
+#[derive(Component, Debug, Clone, Copy)]
+pub struct HouseholdMoving {
+    pub from: Entity,
+    pub to: Entity,
+    pub days_left: u32,
+    pub reason: HouseholdMoveReason,
+}

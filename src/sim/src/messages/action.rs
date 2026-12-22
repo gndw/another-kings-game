@@ -1,6 +1,6 @@
 use bevy_ecs::prelude::*;
 
-use crate::components::ResourceAmount;
+use crate::components::{HouseholdMoveReason, ResourceAmount};
 
 #[derive(Message, Debug, Clone)]
 pub struct ActionMessage {
@@ -18,6 +18,16 @@ pub enum Action {
     Exported { goods: Vec<ResourceAmount>, to: Entity },
     Imported { goods: Vec<ResourceAmount>, from: Entity, money: u64 },
     Shipped { goods: Vec<ResourceAmount>, money: u64 },
+    Left { to: Entity, moved: Moved },
+    Arrived { from: Entity, moved: Moved },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Moved {
+    pub class: Entity,
+    pub reason: HouseholdMoveReason,
+    pub households: u32,
+    pub people: u32,
 }
 
 impl ActionMessage {

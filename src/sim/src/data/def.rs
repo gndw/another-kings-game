@@ -199,7 +199,17 @@ pub struct PopulationDef {
     pub name: String,
     pub decline_days: u32,
     pub recovery_days: u32,
+    pub migration: MigrationDef,
     pub lifestyles: Vec<LifestyleDef>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct MigrationDef {
+    pub jobless_days: u32,
+    pub unhappy_below: f32,
+    pub happier_by: f32,
+    pub leaving_share: u32,
+    pub foreign: u32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -767,6 +777,16 @@ impl DataDef {
             }
             if p.decline_days == 0 || p.recovery_days == 0 {
                 problems.push(format!("population `{}` has 0 `decline_days` or `recovery_days`; at least 1", p.id));
+            }
+            let m = &p.migration;
+            if m.jobless_days == 0 {
+                problems.push(format!("population `{}` migration has 0 `jobless_days`; at least 1", p.id));
+            }
+            if !(0.0..=2.0).contains(&m.unhappy_below) || !(0.0..=2.0).contains(&m.happier_by) {
+                problems.push(format!("population `{}` migration needs `unhappy_below` and `happier_by` from 0 to 2", p.id));
+            }
+            if !(1..=100).contains(&m.leaving_share) || m.foreign > 100 {
+                problems.push(format!("population `{}` migration needs `leaving_share` from 1 to 100 and `foreign` up to 100 (percent)", p.id));
             }
         }
 
@@ -1383,6 +1403,13 @@ impl DataDef {
                     PopulationName(p.name.clone()),
                     PopulationLifestyles(ways.into_iter().map(|(l, _)| l).collect()),
                     PopulationHappinessDays { decline: p.decline_days, recovery: p.recovery_days },
+                    PopulationMigration {
+                        jobless_days: p.migration.jobless_days,
+                        unhappy_below: p.migration.unhappy_below,
+                        happier_by: p.migration.happier_by,
+                        leaving_share: p.migration.leaving_share,
+                        foreign: p.migration.foreign,
+                    },
                 ))
                 .id();
             population_entity.insert(p.id.as_str(), population);
@@ -1464,6 +1491,7 @@ impl DataDef {
                     SettlementLocatedIn(land_entities[s.land.as_str()]),
                     SettlementStockOutcomes::default(),
                     SettlementTrades::default(),
+                    SettlementMigration::default(),
                 ))
                 .id();
             settlement_entities.insert(s.id.as_str(), entity);
@@ -1521,6 +1549,7 @@ impl DataDef {
                 HouseholdCoins(coinage.coins(h.money)),
                 HouseholdFed(1.0),
                 HouseholdHappiness(happiness),
+                HouseholdJobless::default(),
             ));
             if let Some(job) = h.job {
                 household.insert(HouseholdJob(building_entities[&(h.settlement, job)]));

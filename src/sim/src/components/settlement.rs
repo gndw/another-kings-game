@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, VecDeque};
 use bevy_ecs::prelude::*;
 
 use crate::resources::Give;
-use super::{BuildingSettlement, KingdomCapital, KingdomSettlements, LandSettlement, HouseholdSettlement, Point};
+use super::{BuildingSettlement, HouseholdMoveReason, KingdomCapital, KingdomSettlements, LandSettlement, HouseholdSettlement, Point};
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SettlementId(pub String);
@@ -272,5 +272,27 @@ impl SettlementTrades {
 
     pub fn last(&self, days: usize) -> impl Iterator<Item = &TradeDay> + Clone {
         self.days.iter().skip(self.days.len().saturating_sub(days))
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct MigrationMove {
+    pub town: Entity,
+    pub class: Entity,
+    pub reason: HouseholdMoveReason,
+    pub arrived: bool,
+    pub households: u32,
+    pub people: u32,
+}
+
+#[derive(Component, Debug, Clone, Default)]
+pub struct SettlementMigration {
+    pub today: Vec<MigrationMove>,
+    pub days: VecDeque<Vec<MigrationMove>>,
+}
+
+impl SettlementMigration {
+    pub fn last(&self, days: usize) -> impl Iterator<Item = &MigrationMove> + Clone {
+        self.days.iter().skip(self.days.len().saturating_sub(days)).flatten()
     }
 }

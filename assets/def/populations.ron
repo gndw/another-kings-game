@@ -4,6 +4,7 @@
         name: "Peasant",
         decline_days: 10,
         recovery_days: 30,
+        migration: (jobless_days: 14, unhappy_below: 0.6, happier_by: 0.15, leaving_share: 25, foreign: 50),
         lifestyles: [
             (
                 id: "comfortable",
@@ -64,6 +65,7 @@
         name: "Clerk",
         decline_days: 10,
         recovery_days: 30,
+        migration: (jobless_days: 14, unhappy_below: 0.6, happier_by: 0.15, leaving_share: 25, foreign: 50),
         lifestyles: [
             (
                 id: "comfortable",

@@ -1,10 +1,11 @@
-import type { ActionLogEntryView, BuildingStatsView, BuildingView, LandGroundView, SettlementRowView } from "@/types";
+import type { ActionLogEntryView, BuildingStatsView, BuildingView, LandGroundView, MigrationView, SettlementRowView } from "@/types";
 import { formatNumber, formatPeriod } from "@/utils/format";
 import { settlementWarnings, storeRows, subBuildingsOf } from "@/utils/settlement";
 import ActionLogList from "../../level-1/ActionLogList/ActionLogList";
 import BuildingList from "../../level-1/BuildingList/BuildingList";
 import GroundList from "../../level-1/GroundList/GroundList";
 import HouseholdCard from "../../level-1/HouseholdCard/HouseholdCard";
+import MigrationList from "../../level-1/MigrationList/MigrationList";
 import Section from "../../level-1/Section/Section";
 import StoreList from "../../level-1/StoreList/StoreList";
 import SupplyList from "../../level-1/SupplyList/SupplyList";
@@ -15,6 +16,7 @@ interface SettlementDetailsProps {
   grounds: LandGroundView[] | null;
   buildingStats: BuildingStatsView[] | null;
   actionLog: ActionLogEntryView[] | null;
+  migration: MigrationView | null;
 }
 
 const rank = (b: BuildingView, buildings: BuildingView[]) =>
@@ -22,7 +24,7 @@ const rank = (b: BuildingView, buildings: BuildingView[]) =>
 
 const COLUMN = "flex min-w-0 flex-col gap-4 rounded-sm border bg-card p-4 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0";
 
-const SettlementDetails = ({ settlement, grounds, buildingStats, actionLog }: SettlementDetailsProps) => {
+const SettlementDetails = ({ settlement, grounds, buildingStats, actionLog, migration }: SettlementDetailsProps) => {
 
   const period = formatPeriod(buildingStats);
   const warnings = settlementWarnings(settlement, buildingStats);
@@ -38,6 +40,11 @@ const SettlementDetails = ({ settlement, grounds, buildingStats, actionLog }: Se
         <Section title="Households">
           <HouseholdCard households={settlement.households} />
         </Section>
+        {migration && (
+          <Section title={`Migration · ${formatNumber(migration.days)} day${migration.days === 1 ? "" : "s"}`}>
+            <MigrationList migration={migration} />
+          </Section>
+        )}
         <Section title="Supply · a day">
           <SupplyList supply={settlement.supply} />
         </Section>

@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { AgreementKind, AgreementPlan, AgreementView, ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView, StockPlan, TownStockView, TradeView } from "../types";
+import type { AgreementKind, AgreementPlan, AgreementView, ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, MigrationView, LandRowView, MapView, SettlementRowView, StockPlan, TownStockView, TradeView } from "../types";
 
 export const getMap = () => invoke<MapView>("get_map");
 export const getLands = () => invoke<LandRowView[]>("get_lands");
@@ -15,6 +15,7 @@ export const setPact = (kingdomId: string, otherId: string, on: boolean) => invo
 export const getKingdoms = () => invoke<KingdomRowView[]>("get_kingdoms");
 export const getActionLog = (landId: string) => invoke<ActionLogEntryView[]>("get_action_log", { landId });
 export const getBuildingStats = (settlementId: string, days: number) => invoke<BuildingStatsView[]>("get_building_stats", { settlementId, days });
+export const getMigration = (settlementId: string, days: number) => invoke<MigrationView | null>("get_migration", { settlementId, days });
 export const getWeekStats = () => invoke<Record<string, BuildingStatsView[]>>("get_all_building_stats", { days: 7 });
 
 export const getClock = () => invoke<ClockView>("get_clock");

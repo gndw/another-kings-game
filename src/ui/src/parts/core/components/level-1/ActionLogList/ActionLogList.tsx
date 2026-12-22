@@ -1,5 +1,6 @@
 import type { ActionLogEntryView } from "@/types";
 import { formatCoins, formatDate, formatNumber } from "@/utils/format";
+import { householdsText, reasonText } from "@/utils/migration";
 
 interface ActionLogListProps {
   entries: ActionLogEntryView[];
@@ -23,6 +24,10 @@ const describe = (e: ActionLogEntryView): { tag: string; subject: string } => {
       return { tag: "Got", subject: `by wagon from ${e.town ?? "another town"}` };
     case "shipped":
       return { tag: "Shipped", subject: "to merchants overseas" };
+    case "left":
+      return { tag: "Left", subject: `${e.moved ? householdsText(e.moved.households, e.moved.people, e.moved.class) : "Households"} for ${e.town ?? "another town"}${e.moved ? `, ${reasonText(e.moved.reason)}` : ""}` };
+    case "arrived":
+      return { tag: "Came", subject: `${e.moved ? householdsText(e.moved.households, e.moved.people, e.moved.class) : "Households"} from ${e.town ?? "another town"}${e.moved ? `, ${reasonText(e.moved.reason)}` : ""}` };
   }
 };
 

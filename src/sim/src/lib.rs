@@ -11,7 +11,7 @@ use bevy_ecs::prelude::*;
 
 pub use data::{DataDef, DataError, DataSources, StateFiles};
 pub use resources::{ActionLog, Calendar, GameClock, GameDate};
-pub use view::{AgreementKindView, AgreementPlanView, AgreementView, ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView, LocalUseRefView, StockKeepView, StockPlanView, TownStockView, TradeLinkRefView, TradeView};
+pub use view::{MigrationView, AgreementKindView, AgreementPlanView, AgreementView, ActionLogEntryView, BuildingStatsView, ClockView, KingdomRowView, LandRowView, MapView, SettlementRowView, LocalUseRefView, StockKeepView, StockPlanView, TownStockView, TradeLinkRefView, TradeView};
 
 pub struct Simulation {
     world: World,
@@ -33,6 +33,8 @@ impl Simulation {
                 systems::fitting_carts,
                 systems::sowing_fields,
                 systems::feeding_households,
+                systems::settling_households,
+                systems::migrating_households,
                 systems::staffing_buildings,
                 systems::renewing_logistics,
                 systems::rotting_stockpiles,
@@ -66,7 +68,7 @@ impl Simulation {
         on_start.run(&mut world);
 
         let mut tick = Schedule::default();
-        tick.add_systems((systems::advancing_date, systems::recording_actions, systems::recording_history, systems::recording_trades, systems::recording_agreements).chain());
+        tick.add_systems((systems::advancing_date, systems::recording_actions, systems::recording_history, systems::recording_trades, systems::recording_agreements, systems::recording_migration).chain());
         Self { world, tick }
     }
 
@@ -306,6 +308,10 @@ impl Simulation {
 
     pub fn building_stats(&mut self, settlement_id: &str, days: u32) -> Vec<BuildingStatsView> {
         BuildingStatsView::of_settlement(&mut self.world, settlement_id, days)
+    }
+
+    pub fn migration(&mut self, settlement_id: &str, days: u32) -> Option<MigrationView> {
+        MigrationView::of_settlement(&mut self.world, settlement_id, days)
     }
 
     pub fn all_building_stats(&mut self, days: u32) -> BTreeMap<String, Vec<BuildingStatsView>> {

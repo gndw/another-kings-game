@@ -20,3 +20,12 @@ impl PopulationLifestyles {
         self.0.last().copied()
     }
 }
+
+#[derive(Component, Debug, Clone, Copy)]
+pub struct PopulationMigration {
+    pub jobless_days: u32,
+    pub unhappy_below: f32,
+    pub happier_by: f32,
+    pub leaving_share: u32,
+    pub foreign: u32,
+}

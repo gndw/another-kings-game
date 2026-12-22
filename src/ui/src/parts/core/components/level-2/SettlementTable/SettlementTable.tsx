@@ -7,7 +7,8 @@ import {
   TableRow,
 } from "@/parts/core/components/ui/table";
 import { Badge } from "@/parts/core/components/ui/badge";
-import { formatNumber } from "@/utils/format";
+import { balanceColor, formatChange, formatNumber } from "@/utils/format";
+import { migrationNet } from "@/utils/migration";
 import type { BuildingView, SettlementRowView } from "@/types";
 import HoverInfo from "@/parts/core/components/level-1/HoverInfo/HoverInfo";
 
@@ -36,6 +37,7 @@ const SettlementTable = ({ settlements, onOpen }: SettlementTableProps) => {
             <TableHead className={HEAD}>Kingdom</TableHead>
             <TableHead className={`text-right ${HEAD}`}>Households</TableHead>
             <TableHead className={`text-right ${HEAD}`}>People</TableHead>
+            <TableHead className={`text-right ${HEAD}`}>Moved · 30 days</TableHead>
             <TableHead className={HEAD}>Buildings</TableHead>
             <TableHead className={`text-right ${HEAD}`}>Stockpile</TableHead>
             <TableHead className={HEAD}>Id</TableHead>
@@ -44,7 +46,7 @@ const SettlementTable = ({ settlements, onOpen }: SettlementTableProps) => {
         <TableBody>
           {settlements.length === 0 && (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={9} className="py-6 text-center text-muted-foreground">No settlements.</TableCell>
+              <TableCell colSpan={10} className="py-6 text-center text-muted-foreground">No settlements.</TableCell>
             </TableRow>
           )}
           {settlements.map((s, i) => (
@@ -60,6 +62,11 @@ const SettlementTable = ({ settlements, onOpen }: SettlementTableProps) => {
               <TableCell className={s.kingdom ? "" : "text-muted-foreground"}>{s.kingdom?.name ?? "Unclaimed"}</TableCell>
               <TableCell className="text-right tabular-nums">{formatNumber(s.households.count)}</TableCell>
               <TableCell className="text-right tabular-nums">{formatNumber(s.households.people)}</TableCell>
+              <HoverInfo text={`Came: ${formatNumber(s.households.migration.arrived)}\nLeft: ${formatNumber(s.households.migration.left)}`}>
+                <TableCell className={`text-right tabular-nums ${balanceColor(migrationNet(s.households.migration))}`}>
+                  {formatChange(migrationNet(s.households.migration))}
+                </TableCell>
+              </HoverInfo>
               <TableCell className={s.buildings.length ? "text-xs" : "text-muted-foreground"}>
                 {s.buildings.length ? s.buildings.filter((b) => b.managedBy === null).map((b) => describeBuilding(b, s.buildings)).join(" · ") : "—"}
               </TableCell>

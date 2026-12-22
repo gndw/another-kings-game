@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use sim::{AgreementKindView, AgreementPlanView, AgreementView, ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles, StockPlanView, TownStockView, TradeView};
+use sim::{MigrationView, AgreementKindView, AgreementPlanView, AgreementView, ActionLogEntryView, BuildingStatsView, ClockView, DataDef, DataSources, KingdomRowView, LandRowView, MapView, SettlementRowView, Simulation, StateFiles, StockPlanView, TownStockView, TradeView};
 use tauri::{AppHandle, Emitter};
 
 const CALENDAR_RON: &str = include_str!("../../../assets/def/calendar.ron");
@@ -134,6 +134,11 @@ fn get_building_stats(state: tauri::State<'_, GameState>, settlement_id: String,
 }
 
 #[tauri::command]
+fn get_migration(state: tauri::State<'_, GameState>, settlement_id: String, days: u32) -> Option<MigrationView> {
+    state.0.lock().expect("simulation lock poisoned").migration(&settlement_id, days)
+}
+
+#[tauri::command]
 fn get_all_building_stats(state: tauri::State<'_, GameState>, days: u32) -> BTreeMap<String, Vec<BuildingStatsView>> {
     state.0.lock().expect("simulation lock poisoned").all_building_stats(days)
 }
@@ -213,6 +218,7 @@ pub fn run() {
             get_action_log,
             get_building_stats,
             get_all_building_stats,
+            get_migration,
             get_clock,
             set_speed,
             toggle_pause

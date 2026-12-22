@@ -2,7 +2,7 @@ use bevy_ecs::prelude::*;
 use serde::Serialize;
 
 use crate::components::*;
-use crate::messages::Action;
+use crate::messages::{Action, Moved};
 use crate::resources::{ActionLog, Calendar};
 use super::{CoinsView, KingdomRefView, ResourceAmountView};
 
@@ -21,6 +21,43 @@ pub struct ActionLogEntryView {
     pub goods: Vec<ResourceAmountView>,
     pub money: Option<Vec<CoinsView>>,
     pub town: Option<String>,
+    pub moved: Option<MovedHouseholdsView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MovedHouseholdsView {
+    pub class: String,
+    pub reason: MoveReasonView,
+    pub households: u32,
+    pub people: u32,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "camelCase")]
+pub enum MoveReasonView {
+    Work,
+    Unhappy,
+}
+
+impl MoveReasonView {
+    pub fn of(reason: HouseholdMoveReason) -> Self {
+        match reason {
+            HouseholdMoveReason::Work => Self::Work,
+            HouseholdMoveReason::Unhappy => Self::Unhappy,
+        }
+    }
+}
+
+impl MovedHouseholdsView {
+    fn of(world: &World, moved: &Moved) -> Option<Self> {
+        Some(MovedHouseholdsView {
+            class: world.get::<PopulationName>(moved.class)?.0.clone(),
+            reason: MoveReasonView::of(moved.reason),
+            households: moved.households,
+            people: moved.people,
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -34,6 +71,8 @@ pub enum ActionKindView {
     Exported,
     Imported,
     Shipped,
+    Left,
+    Arrived,
 }
 
 impl ActionLogEntryView {
@@ -63,6 +102,8 @@ impl ActionLogEntryView {
                     Action::Exported { goods, .. } => (ActionKindView::Exported, goods),
                     Action::Imported { goods, .. } => (ActionKindView::Imported, goods),
                     Action::Shipped { goods, .. } => (ActionKindView::Shipped, goods),
+                    Action::Left { .. } => (ActionKindView::Left, &nothing),
+                    Action::Arrived { .. } => (ActionKindView::Arrived, &nothing),
                 };
                 let money = match e.action {
                     Action::Paid { money } | Action::Retailed { money, .. } | Action::Shipped { money, .. } => Some(CoinsView::of_sum(world, money)),
@@ -70,7 +111,10 @@ impl ActionLogEntryView {
                     _ => None,
                 };
                 let town = match e.action {
-                    Action::Exported { to: town, .. } | Action::Imported { from: town, .. } => world.get::<SettlementName>(town).map(|n| n.0.clone()),
+                    Action::Exported { to: town, .. }
+                    | Action::Imported { from: town, .. }
+                    | Action::Left { to: town, .. }
+                    | Action::Arrived { from: town, .. } => world.get::<SettlementName>(town).map(|n| n.0.clone()),
                     _ => None,
                 };
                 Some(ActionLogEntryView {
@@ -81,11 +125,15 @@ impl ActionLogEntryView {
                     land_id: land_id.to_string(),
                     kingdom: e.kingdom.and_then(|k| KingdomRefView::of(world, k)),
                     settlement_id: world.get::<SettlementId>(e.settlement)?.0.clone(),
-                    building: building_name(e.building)?,
+                    building: building_name(e.building).unwrap_or_else(|| "Households".to_string()),
                     kind,
                     goods: goods.iter().filter_map(|a| ResourceAmountView::of(world, a.resource, a.amount)).collect(),
                     money,
                     town,
+                    moved: match &e.action {
+                        Action::Left { moved, .. } | Action::Arrived { moved, .. } => MovedHouseholdsView::of(world, moved),
+                        _ => None,
+                    },
                 })
             })
             .collect()

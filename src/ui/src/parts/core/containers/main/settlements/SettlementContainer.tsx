@@ -5,6 +5,7 @@ import { useActionLog } from "@/hooks/useActionLog";
 import { useBuildingStats } from "@/hooks/useBuildingStats";
 import { useDay } from "@/hooks/useDay";
 import { useLoad } from "@/hooks/useLoad";
+import { useMigration } from "@/hooks/useMigration";
 import { getLands, getSettlements } from "@/services/sim-service";
 import { Button } from "@/parts/core/components/ui/button";
 import PageTemplate from "../../../templates/PageTemplate/PageTemplate";
@@ -25,6 +26,7 @@ const SettlementContainer = ({ settlementId, onBack }: SettlementContainerProps)
   const { data: lands } = useLoad(getLands);
   const [timeRange, setTimeRange] = useState(DEFAULT_TIME_RANGE);
   const buildingStats = useBuildingStats(settlementId, timeRange.days);
+  const migration = useMigration(settlementId, timeRange.days);
   const settlement = data?.find((s) => s.id === settlementId) ?? null;
   const actionLog = useActionLog(settlement?.landId ?? null);
 
@@ -49,6 +51,7 @@ const SettlementContainer = ({ settlementId, onBack }: SettlementContainerProps)
         grounds={lands?.find((l) => l.id === settlement.landId)?.grounds ?? null}
         buildingStats={buildingStats}
         actionLog={actionLog}
+        migration={migration}
       />
     </PageTemplate>
   );

@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::components::*;
 use crate::resources::Routes;
-use super::{BalanceView, BuildingView, CoinsView, KingdomRefView, ResourceAmountView, StockpileView, SupplyView};
+use super::{MigrationSummaryView, BalanceView, BuildingView, CoinsView, KingdomRefView, ResourceAmountView, StockpileView, SupplyView};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,6 +35,7 @@ pub struct HouseholdsView {
     pub employed: u32,
     pub goods: Vec<ResourceAmountView>,
     pub coins: Vec<CoinsView>,
+    pub migration: MigrationSummaryView,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -57,7 +58,7 @@ pub struct HouseholdLifestyleView {
 
 impl HouseholdsView {
     pub fn of_settlement(world: &World, settlement: Entity) -> Self {
-        let mut view = HouseholdsView { count: 0, happiness: None, classes: Vec::new(), lifestyles: Vec::new(), people: 0, employed: 0, goods: Vec::new(), coins: Vec::new() };
+        let mut view = HouseholdsView { count: 0, happiness: None, classes: Vec::new(), lifestyles: Vec::new(), people: 0, employed: 0, goods: Vec::new(), coins: Vec::new(), migration: MigrationSummaryView::of(world, settlement) };
         let mut classes: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut lifestyles: BTreeMap<Entity, u32> = BTreeMap::new();
         let mut goods: BTreeMap<Entity, u32> = BTreeMap::new();
