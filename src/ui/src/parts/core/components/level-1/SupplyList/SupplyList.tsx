@@ -38,9 +38,9 @@ const describePotential = (s: SupplyView): string => {
 
 const SupplyList = ({ supply }: SupplyListProps) => {
 
-  const used = supply.filter((s) => s.uses > 0);
+  const used = supply.filter((s) => s.uses > 0 || s.makes > 0 || s.potential > 0 || s.imports > 0 || s.exports > 0);
   if (used.length === 0) {
-    return <div className="text-muted-foreground">Uses nothing</div>;
+    return <div className="text-muted-foreground">Makes and uses nothing</div>;
   }
 
   return (
@@ -56,7 +56,7 @@ const SupplyList = ({ supply }: SupplyListProps) => {
         return (
           <div key={s.id} className="col-span-5 grid grid-cols-subgrid">
             <span className="text-left font-semibold">{s.name}</span>
-            <span>{formatNumber(s.uses)}</span>
+            <span>{s.uses > 0 ? formatNumber(s.uses) : "–"}</span>
             {s.potential > 0 ? (
               <HoverInfo text={describePotential(s)}>
                 <span className="cursor-help" style={workStyle(s)}>

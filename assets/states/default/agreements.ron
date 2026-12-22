@@ -1,4 +1,11 @@
 [
     (resource: "wood", kind: Town, from: "ashwood", to: "brightvale", mode: Auto(refill: 200, hold: 100)),
     (resource: "wood", kind: Town, from: "ashwood", to: "kingsport", mode: Auto(refill: 200, hold: 100)),
+    (resource: "wood", kind: PortPurchase, from: "kingsport", to: "brightvale", mode: Auto(refill: 200, hold: 100)),
+    (resource: "wood", kind: Town, from: "greyspire", to: "brightvale", mode: Auto(refill: 200, hold: 100)),
+    (resource: "crop", kind: PortSale, from: "ashwood", to: "kingsport", mode: Auto(refill: 200, hold: 100)),
+    (resource: "crop", kind: PortSale, from: "brightvale", to: "kingsport", mode: Auto(refill: 200, hold: 100)),
+    (resource: "crop", kind: PortSale, from: "greyspire", to: "kingsport", mode: Auto(refill: 200, hold: 100)),
+    (resource: "iron_ore", kind: PortSale, from: "greyspire", to: "kingsport", mode: Auto(refill: 200, hold: 100)),
+    (resource: "livestock", kind: PortSale, from: "brightvale", to: "kingsport", mode: Auto(refill: 200, hold: 100)),
 ]
