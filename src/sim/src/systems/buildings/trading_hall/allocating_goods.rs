@@ -157,6 +157,21 @@ pub fn allocating_goods(
         }
     }
 
+    let outranks = |a: &Request, b: &Request| {
+        a.resource == b.resource
+            && a.to != b.to
+            && towns.iter().any(|g| {
+                let r = a.resource;
+                let takes = |to| stock.plan(to, r).is_some_and(|p| p.imports_from(g.settlement));
+                takes(a.to) && takes(b.to) && stock.plan(g.settlement, r).is_some_and(|p| p.serves_before(a.to, b.to))
+            })
+    };
+    let mut queue = Vec::with_capacity(requests.len());
+    while !requests.is_empty() {
+        let next = (0..requests.len()).find(|&i| !requests.iter().any(|o| outranks(o, &requests[i]))).unwrap_or(0);
+        queue.push(requests.remove(next));
+    }
+
     let mut spare_fully = spare.clone();
     let mut port_room_fully = port_room.clone();
 
@@ -171,7 +186,7 @@ pub fn allocating_goods(
     let mut ordered: BTreeMap<Order, u32> = BTreeMap::new();
     let mut gave: BTreeMap<(Entity, Entity, Entity), (u32, TradeShortfall)> = BTreeMap::new();
     let mut asked: BTreeSet<(Entity, Entity, Entity)> = BTreeSet::new();
-    for Request { to, resource: r, need, held, sizes } in requests {
+    for Request { to, resource: r, need, held, sizes } in queue {
         let Some(plan) = stock.plan(to, r) else { continue };
         let mut covered = 0;
         let mut covered_fully = 0;

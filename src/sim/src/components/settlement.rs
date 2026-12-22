@@ -153,6 +153,13 @@ impl StockPlan {
             .or_else(|| self.shared.contains(&link).then_some(StockPlace::Shared))
     }
 
+    pub fn serves_before(&self, first: Entity, then: Entity) -> bool {
+        let (Some(place), Some(other)) = (self.exports_from(first), self.exports_from(then)) else { return false };
+        let list = self.exports(place);
+        let at = |town| list.iter().position(|&l| l == TradeLink::Town(town));
+        place == other && at(first) < at(then)
+    }
+
     pub fn exports(&self, place: StockPlace) -> &[TradeLink] {
         match place {
             StockPlace::Block(i) => self.blocks.get(i).map_or(&[], |b| b.exports.as_slice()),
